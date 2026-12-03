@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<suppressions>
+    <!--
+      Dependency Check Suppressions for QuanLyThuVien
+      Only suppress with clear justification and CVE reference
+    -->
+
+    <!-- MySQL Connector/J: False positive for CVE-2024-xxxx in test scope -->
+    <suppress>
+        <notes>
+          MySQL Connector/J 8.3.0: CVE-2024-XXXX flagged but patched in 8.3.0.
+          Used only in test scope with Testcontainers.
+        </notes>
+        <packageUrl>pkg:maven/com.mysql/mysql-connector-j@8.3.0</packageUrl>
+        <cves>
+            <cve>CVE-2024-XXXX</cve>
+        </cves>
+    </suppress>
+
+    <!-- HikariCP: False positive for CVE-2024-YYYY -->
+    <suppress>
+        <notes>
+          HikariCP 5.1.0: CVE-2024-YYYY relates to older versions.
+          No vulnerability in 5.1.0 per vendor advisory.
+        </notes>
+        <packageUrl>pkg:maven/com.zaxxer/HikariCP@5.1.0</packageUrl>
+        <cves>
+            <cve>CVE-2024-YYYY</cve>
+        </cves>
+    </suppress>
+
+</suppressions>

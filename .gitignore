@@ -1,0 +1,72 @@
+# === Maven ===
+target/
+dependency-reduced-pom.xml
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+# === IDE ===
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.classpath
+.project
+.settings/
+nbproject/private/
+*.sublime-workspace
+
+# === OS ===
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# === Logs ===
+logs/
+*.log
+*.log.*
+
+# === Build Artifacts ===
+*.jar
+*.war
+*.ear
+*.class
+
+# === Test Reports ===
+target/surefire-reports/
+target/site/
+target/spotbugsXml.xml
+target/pmd.xml
+target/checkstyle-result.xml
+target/dependency-check-report/
+
+# === Database ===
+*.sql~
+*.sqlite
+*.db
+h2*.mv.db
+h2*.trace.db
+
+# === Local Config ===
+local.properties
+*.local.properties
+application-local.yml
+application-local.properties
+
+# === Coverage ===
+target/site/jacoco/
+*.exec
+
+# === Dependency Check ===
+.dependency-check-cache/
+suppressions.xml
+
+# === IDE Run Configs ===
+*.run.xml
+# === SDD / local workspace ===
+/QuanLyThuVien/
+/.archify/
+/.superpowers/
+/.context/
+

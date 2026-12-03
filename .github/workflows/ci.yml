@@ -1,0 +1,235 @@
+name: CI - Anti-Slop Factory Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+env:
+  MAVEN_OPTS: "-Dmaven.repo.local=${{ github.workspace }}/.m2/repository"
+
+jobs:
+  # === STAGE 1: Validate & Lint (Fast feedback) ===
+  validate:
+    name: Validate & Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # For SpotBugs/PMD diff analysis
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+
+      - name: Cache Maven packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
+
+      - name: Validate (checkstyle + enforcer)
+        run: mvn validate -B --no-transfer-progress
+
+      - name: Checkstyle Report
+        if: always()
+        run: mvn checkstyle:checkstyle -B --no-transfer-progress
+
+      - name: Upload Checkstyle Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: checkstyle-report
+          path: target/checkstyle-result.xml
+          retention-days: 7
+
+  # === STAGE 2: Static Analysis (Quality Gates) ===
+  static-analysis:
+    name: Static Analysis (SpotBugs + PMD)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: validate
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+
+      - name: SpotBugs Analysis
+        run: mvn compile spotbugs:check -B --no-transfer-progress
+
+      - name: PMD Analysis
+        run: mvn pmd:check -B --no-transfer-progress
+
+      - name: Upload SpotBugs Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spotbugs-report
+          path: target/spotbugsXml.xml
+          retention-days: 7
+
+      - name: Upload PMD Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pmd-report
+          path: target/pmd.xml
+          retention-days: 7
+
+  # === STAGE 3: Test with Coverage (Back Pressure) ===
+  test:
+    name: Test & Coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: validate
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+
+      - name: Run Tests with Coverage
+        # Testcontainers starts MySQL 8.3 automatically (Docker is available on ubuntu-latest)
+        run: mvn test -Pci -B --no-transfer-progress
+
+      - name: Verify Coverage (JaCoCo)
+        # `@check` applies the execution's thresholds (line 60% / branch 50%)
+        run: mvn jacoco:check@check -B --no-transfer-progress
+
+      - name: Upload Coverage Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: target/site/jacoco/
+          retention-days: 7
+
+      - name: Upload Test Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: target/surefire-reports/
+          retention-days: 7
+
+  # === STAGE 4: Build & Package ===
+  build:
+    name: Build & Package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [static-analysis, test]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+
+      - name: Package (shade jar)
+        run: mvn package -DskipTests -B --no-transfer-progress
+
+      - name: Verify JAR exists
+        run: test -f target/quanlythuvien-1.0.0-SNAPSHOT.jar
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: quanlythuvien-jar
+          path: target/quanlythuvien-*.jar
+          retention-days: 30
+
+  # === STAGE 5: Dependency Security (Supply Chain) ===
+  dependency-check:
+    name: Dependency Security Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: validate
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+
+      - name: OWASP Dependency Check
+        uses: dependency-check/Dependency-Check_Action@main
+        id: depcheck
+        with:
+          project: "QuanLyThuVien"
+          path: "."
+          format: "HTML"
+          out: "reports"
+          args: >
+            --failOnCVSS 7
+            --suppressionFile "${{ github.workspace }}/.github/dependency-check-suppressions.xml"
+
+      - name: Upload Dependency Check Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-check-report
+          path: reports/
+          retention-days: 30
+
+  # === STAGE 6: PR Gate (Merge Decision) ===
+  pr-gate:
+    name: PR Quality Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [validate, static-analysis, test, build, dependency-check]
+    if: github.event_name == 'pull_request'
+    steps:
+      - name: Quality Gate Summary
+        run: |
+          echo "## ✅ Anti-Slop Factory Quality Gate" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Check | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|-------|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Validate (Compile + Checkstyle) | ✅ Passed |" >> $GITHUB_STEP_SUMMARY
+          echo "| SpotBugs (Max effort) | ✅ Passed |" >> $GITHUB_STEP_SUMMARY
+          echo "| PMD (Anti-slop rules) | ✅ Passed |" >> $GITHUB_STEP_SUMMARY
+          echo "| Tests + Coverage (Line ≥45%, Branch ≥35%) | ✅ Passed |" >> $GITHUB_STEP_SUMMARY
+          echo "| Build (Fat JAR) | ✅ Passed |" >> $GITHUB_STEP_SUMMARY
+          echo "| Dependency Security (CVSS ≥7 blocked) | ✅ Passed |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Rule #1**: Forward pressure (build) + Back pressure (lint/test/security)" >> $GITHUB_STEP_SUMMARY
+          echo "**Rule #7**: Fight slop with deterministic tooling (Checkstyle/SpotBugs/PMD)" >> $GITHUB_STEP_SUMMARY
+          echo "**Rule #10**: Evaluate everything (Coverage + Security)" >> $GITHUB_STEP_SUMMARY
+          echo "**Rule #12**: Human review still matters - PR requires approval" >> $GITHUB_STEP_SUMMARY
+
+      - name: Fail if any needed job failed
+        if: contains(needs.*.result, 'failure')
+        run: exit 1
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true

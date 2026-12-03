@@ -1,0 +1,4198 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "standard",
+  "startedAt": "2026-11-24T04:04:25.969Z",
+  "specification": {
+    "path": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\workflow-usecase-v41-20261124-110257\\candidate.json",
+    "sha256": "b36008fdea9adae1625e547f799b53f6d806fa00813e0fa93b8cda1314ae3970",
+    "bytes": 8715
+  },
+  "artifact": {
+    "path": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\workflow-usecase-v41-20261124-110257\\usecase-workflow-v41.html",
+    "sha256": "2dff46ce08f229b4cfe411823e7cfda20fd373eb74d10061be98189c354d516b",
+    "bytes": 890866
+  },
+  "stages": {
+    "validate": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": null,
+      "execution": "embedded-in-deliver",
+      "command": [
+        "C:\\Users\\Lenovo\\AppData\\Roaming\\fnm\\node-versions\\v26.13.1\\installation\\node.exe",
+        "C:\\Users\\Lenovo\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "deliver",
+        "workflow",
+        "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\workflow-usecase-v41-20261124-110257\\candidate.json",
+        "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\workflow-usecase-v41-20261124-110257\\usecase-workflow-v41.html",
+        "--quality",
+        "standard",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "validate",
+        "specification": {
+          "sha256": "b36008fdea9adae1625e547f799b53f6d806fa00813e0fa93b8cda1314ae3970",
+          "bytes": 8715
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "standard",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 28,
+          "compositionIssues": [
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_approve",
+                "from": "approve",
+                "to": "procure",
+                "label": "duyệt đơn",
+                "collectionIndex": 1,
+                "artifactIndex": 2
+              },
+              "otherRelationship": {
+                "id": "e_return_done",
+                "from": "inspect",
+                "to": "notify",
+                "label": "đã đóng phiếu",
+                "collectionIndex": 26,
+                "artifactIndex": 27
+              },
+              "point": [
+                1267,
+                690
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_approve",
+                "from": "approve",
+                "to": "procure",
+                "label": "duyệt đơn",
+                "collectionIndex": 1,
+                "artifactIndex": 2
+              },
+              "otherRelationship": {
+                "id": "e_revenue",
+                "from": "fees",
+                "to": "reports",
+                "label": "doanh thu phạt",
+                "collectionIndex": 27,
+                "artifactIndex": 28
+              },
+              "point": [
+                1284.6,
+                786
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_borrow",
+                "from": "check",
+                "to": "borrow",
+                "label": "còn bản + hợp lệ",
+                "collectionIndex": 2,
+                "artifactIndex": 3
+              },
+              "otherRelationship": {
+                "id": "e_pick",
+                "from": "reserve",
+                "to": "pick",
+                "label": "đặt trước",
+                "collectionIndex": 17,
+                "artifactIndex": 18
+              },
+              "point": [
+                599.7,
+                480
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_borrow",
+                "from": "check",
+                "to": "borrow",
+                "label": "còn bản + hợp lệ",
+                "collectionIndex": 2,
+                "artifactIndex": 3
+              },
+              "otherRelationship": {
+                "id": "e_pickup",
+                "from": "reserve",
+                "to": "pickup",
+                "label": "có bản → QR",
+                "collectionIndex": 18,
+                "artifactIndex": 19
+              },
+              "point": [
+                599.7,
+                420
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_borrow",
+                "from": "check",
+                "to": "borrow",
+                "label": "còn bản + hợp lệ",
+                "collectionIndex": 2,
+                "artifactIndex": 3
+              },
+              "otherRelationship": {
+                "id": "e_stock",
+                "from": "procure",
+                "to": "catalog",
+                "label": "sinh bản sao + vị trí",
+                "collectionIndex": 29,
+                "artifactIndex": 30
+              },
+              "point": [
+                599.7,
+                648
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_desk",
+                "from": "desk",
+                "to": "borrow",
+                "label": "thủ thư lập hộ",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "e_pick",
+                "from": "reserve",
+                "to": "pick",
+                "label": "đặt trước",
+                "collectionIndex": 17,
+                "artifactIndex": 18
+              },
+              "point": [
+                605.2,
+                480
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_desk",
+                "from": "desk",
+                "to": "borrow",
+                "label": "thủ thư lập hộ",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "e_stock",
+                "from": "procure",
+                "to": "catalog",
+                "label": "sinh bản sao + vị trí",
+                "collectionIndex": 29,
+                "artifactIndex": 30
+              },
+              "point": [
+                701.2,
+                648
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_inspect",
+                "from": "returnreq",
+                "to": "inspect",
+                "label": "chờ hậu kiểm",
+                "collectionIndex": 12,
+                "artifactIndex": 13
+              },
+              "otherRelationship": {
+                "id": "e_renewed",
+                "from": "renew",
+                "to": "notify",
+                "label": "hạn trả mới",
+                "collectionIndex": 22,
+                "artifactIndex": 23
+              },
+              "point": [
+                1037,
+                408
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_inspect",
+                "from": "returnreq",
+                "to": "inspect",
+                "label": "chờ hậu kiểm",
+                "collectionIndex": 12,
+                "artifactIndex": 13
+              },
+              "otherRelationship": {
+                "id": "e_stock",
+                "from": "procure",
+                "to": "catalog",
+                "label": "sinh bản sao + vị trí",
+                "collectionIndex": 29,
+                "artifactIndex": 30
+              },
+              "point": [
+                1037,
+                648
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_overdue_notify",
+                "from": "overdue",
+                "to": "notify",
+                "label": "quá hạn",
+                "collectionIndex": 16,
+                "artifactIndex": 17
+              },
+              "otherRelationship": {
+                "id": "e_revenue",
+                "from": "fees",
+                "to": "reports",
+                "label": "doanh thu phạt",
+                "collectionIndex": 27,
+                "artifactIndex": 28
+              },
+              "point": [
+                1323.6,
+                1260
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_overdue_notify",
+                "from": "overdue",
+                "to": "notify",
+                "label": "quá hạn",
+                "collectionIndex": 16,
+                "artifactIndex": 17
+              },
+              "otherRelationship": {
+                "id": "e_waive",
+                "from": "fees",
+                "to": "waive",
+                "label": "xin miễn",
+                "collectionIndex": 30,
+                "artifactIndex": 31
+              },
+              "point": [
+                1389.8,
+                1260
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_overdue_notify",
+                "from": "overdue",
+                "to": "notify",
+                "label": "quá hạn",
+                "collectionIndex": 16,
+                "artifactIndex": 17
+              },
+              "otherRelationship": {
+                "id": "e_waived",
+                "from": "waive",
+                "to": "fees",
+                "label": "đã miễn",
+                "collectionIndex": 31,
+                "artifactIndex": 32
+              },
+              "point": [
+                1416.5,
+                1070
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_pick",
+                "from": "reserve",
+                "to": "pick",
+                "label": "đặt trước",
+                "collectionIndex": 17,
+                "artifactIndex": 18
+              },
+              "otherRelationship": {
+                "id": "e_stock",
+                "from": "procure",
+                "to": "catalog",
+                "label": "sinh bản sao + vị trí",
+                "collectionIndex": 29,
+                "artifactIndex": 30
+              },
+              "point": [
+                935,
+                648
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_reserve",
+                "from": "check",
+                "to": "reserve",
+                "label": "hết bản",
+                "collectionIndex": 23,
+                "artifactIndex": 24
+              },
+              "otherRelationship": {
+                "id": "e_stock",
+                "from": "procure",
+                "to": "catalog",
+                "label": "sinh bản sao + vị trí",
+                "collectionIndex": 29,
+                "artifactIndex": 30
+              },
+              "point": [
+                506.2,
+                648
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_return_done",
+                "from": "inspect",
+                "to": "notify",
+                "label": "đã đóng phiếu",
+                "collectionIndex": 26,
+                "artifactIndex": 27
+              },
+              "otherRelationship": {
+                "id": "e_revenue",
+                "from": "fees",
+                "to": "reports",
+                "label": "doanh thu phạt",
+                "collectionIndex": 27,
+                "artifactIndex": 28
+              },
+              "point": [
+                1267,
+                786
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_return_done",
+                "from": "inspect",
+                "to": "notify",
+                "label": "đã đóng phiếu",
+                "collectionIndex": 26,
+                "artifactIndex": 27
+              },
+              "otherRelationship": {
+                "id": "e_stock",
+                "from": "procure",
+                "to": "catalog",
+                "label": "sinh bản sao + vị trí",
+                "collectionIndex": 29,
+                "artifactIndex": 30
+              },
+              "point": [
+                1267,
+                648
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_revenue",
+                "from": "fees",
+                "to": "reports",
+                "label": "doanh thu phạt",
+                "collectionIndex": 27,
+                "artifactIndex": 28
+              },
+              "otherRelationship": {
+                "id": "e_waive",
+                "from": "fees",
+                "to": "waive",
+                "label": "xin miễn",
+                "collectionIndex": 30,
+                "artifactIndex": 31
+              },
+              "point": [
+                1323.6,
+                1112
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_revenue",
+                "from": "fees",
+                "to": "reports",
+                "label": "doanh thu phạt",
+                "collectionIndex": 27,
+                "artifactIndex": 28
+              },
+              "otherRelationship": {
+                "id": "e_waived",
+                "from": "waive",
+                "to": "fees",
+                "label": "đã miễn",
+                "collectionIndex": 31,
+                "artifactIndex": 32
+              },
+              "point": [
+                1323.6,
+                1070
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/ambiguous-corridor",
+              "relationship": {
+                "id": "e_borrow_notify",
+                "from": "borrow",
+                "to": "notify",
+                "label": "phiếu mới",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "otherRelationship": {
+                "id": "e_reserve_notify",
+                "from": "reserve",
+                "to": "notify",
+                "label": "sách về · giữ 72h",
+                "collectionIndex": 24,
+                "artifactIndex": 25
+              },
+              "segmentIndex": 1,
+              "otherSegmentIndex": 2,
+              "overlapLength": 348.2,
+              "from": [
+                709.2,
+                184
+              ],
+              "to": [
+                1057.4,
+                184
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/ambiguous-corridor",
+              "relationship": {
+                "id": "e_cancel_res",
+                "from": "reserve",
+                "to": "notify",
+                "label": "UC-19 huỷ",
+                "collectionIndex": 4,
+                "artifactIndex": 5
+              },
+              "otherRelationship": {
+                "id": "e_pickup",
+                "from": "reserve",
+                "to": "pickup",
+                "label": "có bản → QR",
+                "collectionIndex": 18,
+                "artifactIndex": 19
+              },
+              "segmentIndex": 0,
+              "otherSegmentIndex": 0,
+              "overlapLength": 8,
+              "from": [
+                581.2,
+                420
+              ],
+              "to": [
+                589.2,
+                420
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/ambiguous-corridor",
+              "relationship": {
+                "id": "e_cancel_res",
+                "from": "reserve",
+                "to": "notify",
+                "label": "UC-19 huỷ",
+                "collectionIndex": 4,
+                "artifactIndex": 5
+              },
+              "otherRelationship": {
+                "id": "e_reserve_notify",
+                "from": "reserve",
+                "to": "notify",
+                "label": "sách về · giữ 72h",
+                "collectionIndex": 24,
+                "artifactIndex": 25
+              },
+              "segmentIndex": 1,
+              "otherSegmentIndex": 1,
+              "overlapLength": 210,
+              "from": [
+                597.2,
+                192
+              ],
+              "to": [
+                597.2,
+                402
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/ambiguous-corridor",
+              "relationship": {
+                "id": "e_catalog",
+                "from": "catalog",
+                "to": "search",
+                "label": "dữ liệu danh mục",
+                "collectionIndex": 5,
+                "artifactIndex": 6
+              },
+              "otherRelationship": {
+                "id": "e_search",
+                "from": "login",
+                "to": "search",
+                "label": "vào tra cứu",
+                "collectionIndex": 28,
+                "artifactIndex": 29
+              },
+              "segmentIndex": 2,
+              "otherSegmentIndex": 2,
+              "overlapLength": 94,
+              "from": [
+                407.2,
+                340
+              ],
+              "to": [
+                407.2,
+                434
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/ambiguous-corridor",
+              "relationship": {
+                "id": "e_check",
+                "from": "search",
+                "to": "check",
+                "label": "chọn tài liệu",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "e_login",
+                "from": "visitor",
+                "to": "login",
+                "label": "đăng nhập",
+                "collectionIndex": 13,
+                "artifactIndex": 14
+              },
+              "segmentIndex": 1,
+              "otherSegmentIndex": 3,
+              "overlapLength": 8,
+              "from": [
+                135,
+                290
+              ],
+              "to": [
+                143,
+                290
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/ambiguous-corridor",
+              "relationship": {
+                "id": "e_check",
+                "from": "search",
+                "to": "check",
+                "label": "chọn tài liệu",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "e_new_login",
+                "from": "register",
+                "to": "login",
+                "label": "",
+                "collectionIndex": 14,
+                "artifactIndex": 15
+              },
+              "segmentIndex": 1,
+              "otherSegmentIndex": 3,
+              "overlapLength": 8,
+              "from": [
+                166.8,
+                290
+              ],
+              "to": [
+                174.8,
+                290
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/ambiguous-corridor",
+              "relationship": {
+                "id": "e_fine",
+                "from": "inspect",
+                "to": "fine",
+                "label": "trễ / hỏng / mất",
+                "collectionIndex": 8,
+                "artifactIndex": 9
+              },
+              "otherRelationship": {
+                "id": "e_overdue_notify",
+                "from": "overdue",
+                "to": "notify",
+                "label": "quá hạn",
+                "collectionIndex": 16,
+                "artifactIndex": 17
+              },
+              "segmentIndex": 2,
+              "otherSegmentIndex": 1,
+              "overlapLength": 69.7,
+              "from": [
+                1077.7,
+                1260
+              ],
+              "to": [
+                1147.4,
+                1260
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/ambiguous-corridor",
+              "relationship": {
+                "id": "e_fine",
+                "from": "inspect",
+                "to": "fine",
+                "label": "trễ / hỏng / mất",
+                "collectionIndex": 8,
+                "artifactIndex": 9
+              },
+              "otherRelationship": {
+                "id": "e_return_done",
+                "from": "inspect",
+                "to": "notify",
+                "label": "đã đóng phiếu",
+                "collectionIndex": 26,
+                "artifactIndex": 27
+              },
+              "segmentIndex": 0,
+              "otherSegmentIndex": 0,
+              "overlapLength": 53.7,
+              "from": [
+                1008,
+                834
+              ],
+              "to": [
+                1061.7,
+                834
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/arrowhead-collision",
+              "relationship": {
+                "id": "e_catalog",
+                "from": "catalog",
+                "to": "search",
+                "label": "dữ liệu danh mục",
+                "collectionIndex": 5,
+                "artifactIndex": 6
+              },
+              "otherRelationship": {
+                "id": "e_search",
+                "from": "login",
+                "to": "search",
+                "label": "vào tra cứu",
+                "collectionIndex": 28,
+                "artifactIndex": 29
+              },
+              "distancePx": 0,
+              "minimumPx": 9.799999999999999,
+              "endpoints": [
+                [
+                  423.2,
+                  332
+                ],
+                [
+                  423.2,
+                  332
+                ]
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/desktop-readability",
+              "nodeId": "visitor",
+              "owner": {
+                "kind": "node",
+                "id": "visitor"
+              },
+              "viewportWidth": 1440,
+              "viewportHeight": 900,
+              "availableDiagramWidth": 930,
+              "budgetBasis": "legacy-930",
+              "readerContract": "declared-wide-v1",
+              "requestedTargetPx": null,
+              "requestedTargetMet": null,
+              "budgetLimit": "legacy",
+              "viewBoxWidth": 1518,
+              "scale": 0.6126482213438735,
+              "text": "chưa đăng nhập",
+              "detail": "context",
+              "sourceFontPx": 8,
+              "projectedFontPx": 4.901185770750988,
+              "minimumProjectedFontPx": 6
+            }
+          ]
+        }
+      }
+    },
+    "deliver": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 1644,
+      "command": [
+        "C:\\Users\\Lenovo\\AppData\\Roaming\\fnm\\node-versions\\v26.13.1\\installation\\node.exe",
+        "C:\\Users\\Lenovo\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "deliver",
+        "workflow",
+        "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\workflow-usecase-v41-20261124-110257\\candidate.json",
+        "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\workflow-usecase-v41-20261124-110257\\usecase-workflow-v41.html",
+        "--quality",
+        "standard",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "receiptId": "227cc536-2a7f-4f74-8648-3c0bfbdc008a",
+        "ok": true,
+        "command": "deliver",
+        "type": "workflow",
+        "input": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\workflow-usecase-v41-20261124-110257\\candidate.json",
+        "output": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\workflow-usecase-v41-20261124-110257\\usecase-workflow-v41.html",
+        "specification": {
+          "sha256": "b36008fdea9adae1625e547f799b53f6d806fa00813e0fa93b8cda1314ae3970",
+          "bytes": 8715
+        },
+        "artifact": {
+          "sha256": "2dff46ce08f229b4cfe411823e7cfda20fd373eb74d10061be98189c354d516b",
+          "bytes": 890866
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "standard",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 28,
+          "compositionIssues": [
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_approve",
+                "from": "approve",
+                "to": "procure",
+                "label": "duyệt đơn",
+                "collectionIndex": 1,
+                "artifactIndex": 2
+              },
+              "otherRelationship": {
+                "id": "e_return_done",
+                "from": "inspect",
+                "to": "notify",
+                "label": "đã đóng phiếu",
+                "collectionIndex": 26,
+                "artifactIndex": 27
+              },
+              "point": [
+                1267,
+                690
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_approve",
+                "from": "approve",
+                "to": "procure",
+                "label": "duyệt đơn",
+                "collectionIndex": 1,
+                "artifactIndex": 2
+              },
+              "otherRelationship": {
+                "id": "e_revenue",
+                "from": "fees",
+                "to": "reports",
+                "label": "doanh thu phạt",
+                "collectionIndex": 27,
+                "artifactIndex": 28
+              },
+              "point": [
+                1284.6,
+                786
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_borrow",
+                "from": "check",
+                "to": "borrow",
+                "label": "còn bản + hợp lệ",
+                "collectionIndex": 2,
+                "artifactIndex": 3
+              },
+              "otherRelationship": {
+                "id": "e_pick",
+                "from": "reserve",
+                "to": "pick",
+                "label": "đặt trước",
+                "collectionIndex": 17,
+                "artifactIndex": 18
+              },
+              "point": [
+                599.7,
+                480
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_borrow",
+                "from": "check",
+                "to": "borrow",
+                "label": "còn bản + hợp lệ",
+                "collectionIndex": 2,
+                "artifactIndex": 3
+              },
+              "otherRelationship": {
+                "id": "e_pickup",
+                "from": "reserve",
+                "to": "pickup",
+                "label": "có bản → QR",
+                "collectionIndex": 18,
+                "artifactIndex": 19
+              },
+              "point": [
+                599.7,
+                420
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_borrow",
+                "from": "check",
+                "to": "borrow",
+                "label": "còn bản + hợp lệ",
+                "collectionIndex": 2,
+                "artifactIndex": 3
+              },
+              "otherRelationship": {
+                "id": "e_stock",
+                "from": "procure",
+                "to": "catalog",
+                "label": "sinh bản sao + vị trí",
+                "collectionIndex": 29,
+                "artifactIndex": 30
+              },
+              "point": [
+                599.7,
+                648
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_desk",
+                "from": "desk",
+                "to": "borrow",
+                "label": "thủ thư lập hộ",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "e_pick",
+                "from": "reserve",
+                "to": "pick",
+                "label": "đặt trước",
+                "collectionIndex": 17,
+                "artifactIndex": 18
+              },
+              "point": [
+                605.2,
+                480
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_desk",
+                "from": "desk",
+                "to": "borrow",
+                "label": "thủ thư lập hộ",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "e_stock",
+                "from": "procure",
+                "to": "catalog",
+                "label": "sinh bản sao + vị trí",
+                "collectionIndex": 29,
+                "artifactIndex": 30
+              },
+              "point": [
+                701.2,
+                648
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_inspect",
+                "from": "returnreq",
+                "to": "inspect",
+                "label": "chờ hậu kiểm",
+                "collectionIndex": 12,
+                "artifactIndex": 13
+              },
+              "otherRelationship": {
+                "id": "e_renewed",
+                "from": "renew",
+                "to": "notify",
+                "label": "hạn trả mới",
+                "collectionIndex": 22,
+                "artifactIndex": 23
+              },
+              "point": [
+                1037,
+                408
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_inspect",
+                "from": "returnreq",
+                "to": "inspect",
+                "label": "chờ hậu kiểm",
+                "collectionIndex": 12,
+                "artifactIndex": 13
+              },
+              "otherRelationship": {
+                "id": "e_stock",
+                "from": "procure",
+                "to": "catalog",
+                "label": "sinh bản sao + vị trí",
+                "collectionIndex": 29,
+                "artifactIndex": 30
+              },
+              "point": [
+                1037,
+                648
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_overdue_notify",
+                "from": "overdue",
+                "to": "notify",
+                "label": "quá hạn",
+                "collectionIndex": 16,
+                "artifactIndex": 17
+              },
+              "otherRelationship": {
+                "id": "e_revenue",
+                "from": "fees",
+                "to": "reports",
+                "label": "doanh thu phạt",
+                "collectionIndex": 27,
+                "artifactIndex": 28
+              },
+              "point": [
+                1323.6,
+                1260
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_overdue_notify",
+                "from": "overdue",
+                "to": "notify",
+                "label": "quá hạn",
+                "collectionIndex": 16,
+                "artifactIndex": 17
+              },
+              "otherRelationship": {
+                "id": "e_waive",
+                "from": "fees",
+                "to": "waive",
+                "label": "xin miễn",
+                "collectionIndex": 30,
+                "artifactIndex": 31
+              },
+              "point": [
+                1389.8,
+                1260
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_overdue_notify",
+                "from": "overdue",
+                "to": "notify",
+                "label": "quá hạn",
+                "collectionIndex": 16,
+                "artifactIndex": 17
+              },
+              "otherRelationship": {
+                "id": "e_waived",
+                "from": "waive",
+                "to": "fees",
+                "label": "đã miễn",
+                "collectionIndex": 31,
+                "artifactIndex": 32
+              },
+              "point": [
+                1416.5,
+                1070
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_pick",
+                "from": "reserve",
+                "to": "pick",
+                "label": "đặt trước",
+                "collectionIndex": 17,
+                "artifactIndex": 18
+              },
+              "otherRelationship": {
+                "id": "e_stock",
+                "from": "procure",
+                "to": "catalog",
+                "label": "sinh bản sao + vị trí",
+                "collectionIndex": 29,
+                "artifactIndex": 30
+              },
+              "point": [
+                935,
+                648
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_reserve",
+                "from": "check",
+                "to": "reserve",
+                "label": "hết bản",
+                "collectionIndex": 23,
+                "artifactIndex": 24
+              },
+              "otherRelationship": {
+                "id": "e_stock",
+                "from": "procure",
+                "to": "catalog",
+                "label": "sinh bản sao + vị trí",
+                "collectionIndex": 29,
+                "artifactIndex": 30
+              },
+              "point": [
+                506.2,
+                648
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_return_done",
+                "from": "inspect",
+                "to": "notify",
+                "label": "đã đóng phiếu",
+                "collectionIndex": 26,
+                "artifactIndex": 27
+              },
+              "otherRelationship": {
+                "id": "e_revenue",
+                "from": "fees",
+                "to": "reports",
+                "label": "doanh thu phạt",
+                "collectionIndex": 27,
+                "artifactIndex": 28
+              },
+              "point": [
+                1267,
+                786
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_return_done",
+                "from": "inspect",
+                "to": "notify",
+                "label": "đã đóng phiếu",
+                "collectionIndex": 26,
+                "artifactIndex": 27
+              },
+              "otherRelationship": {
+                "id": "e_stock",
+                "from": "procure",
+                "to": "catalog",
+                "label": "sinh bản sao + vị trí",
+                "collectionIndex": 29,
+                "artifactIndex": 30
+              },
+              "point": [
+                1267,
+                648
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_revenue",
+                "from": "fees",
+                "to": "reports",
+                "label": "doanh thu phạt",
+                "collectionIndex": 27,
+                "artifactIndex": 28
+              },
+              "otherRelationship": {
+                "id": "e_waive",
+                "from": "fees",
+                "to": "waive",
+                "label": "xin miễn",
+                "collectionIndex": 30,
+                "artifactIndex": 31
+              },
+              "point": [
+                1323.6,
+                1112
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_revenue",
+                "from": "fees",
+                "to": "reports",
+                "label": "doanh thu phạt",
+                "collectionIndex": 27,
+                "artifactIndex": 28
+              },
+              "otherRelationship": {
+                "id": "e_waived",
+                "from": "waive",
+                "to": "fees",
+                "label": "đã miễn",
+                "collectionIndex": 31,
+                "artifactIndex": 32
+              },
+              "point": [
+                1323.6,
+                1070
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/ambiguous-corridor",
+              "relationship": {
+                "id": "e_borrow_notify",
+                "from": "borrow",
+                "to": "notify",
+                "label": "phiếu mới",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "otherRelationship": {
+                "id": "e_reserve_notify",
+                "from": "reserve",
+                "to": "notify",
+                "label": "sách về · giữ 72h",
+                "collectionIndex": 24,
+                "artifactIndex": 25
+              },
+              "segmentIndex": 1,
+              "otherSegmentIndex": 2,
+              "overlapLength": 348.2,
+              "from": [
+                709.2,
+                184
+              ],
+              "to": [
+                1057.4,
+                184
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/ambiguous-corridor",
+              "relationship": {
+                "id": "e_cancel_res",
+                "from": "reserve",
+                "to": "notify",
+                "label": "UC-19 huỷ",
+                "collectionIndex": 4,
+                "artifactIndex": 5
+              },
+              "otherRelationship": {
+                "id": "e_pickup",
+                "from": "reserve",
+                "to": "pickup",
+                "label": "có bản → QR",
+                "collectionIndex": 18,
+                "artifactIndex": 19
+              },
+              "segmentIndex": 0,
+              "otherSegmentIndex": 0,
+              "overlapLength": 8,
+              "from": [
+                581.2,
+                420
+              ],
+              "to": [
+                589.2,
+                420
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/ambiguous-corridor",
+              "relationship": {
+                "id": "e_cancel_res",
+                "from": "reserve",
+                "to": "notify",
+                "label": "UC-19 huỷ",
+                "collectionIndex": 4,
+                "artifactIndex": 5
+              },
+              "otherRelationship": {
+                "id": "e_reserve_notify",
+                "from": "reserve",
+                "to": "notify",
+                "label": "sách về · giữ 72h",
+                "collectionIndex": 24,
+                "artifactIndex": 25
+              },
+              "segmentIndex": 1,
+              "otherSegmentIndex": 1,
+              "overlapLength": 210,
+              "from": [
+                597.2,
+                192
+              ],
+              "to": [
+                597.2,
+                402
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/ambiguous-corridor",
+              "relationship": {
+                "id": "e_catalog",
+                "from": "catalog",
+                "to": "search",
+                "label": "dữ liệu danh mục",
+                "collectionIndex": 5,
+                "artifactIndex": 6
+              },
+              "otherRelationship": {
+                "id": "e_search",
+                "from": "login",
+                "to": "search",
+                "label": "vào tra cứu",
+                "collectionIndex": 28,
+                "artifactIndex": 29
+              },
+              "segmentIndex": 2,
+              "otherSegmentIndex": 2,
+              "overlapLength": 94,
+              "from": [
+                407.2,
+                340
+              ],
+              "to": [
+                407.2,
+                434
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/ambiguous-corridor",
+              "relationship": {
+                "id": "e_check",
+                "from": "search",
+                "to": "check",
+                "label": "chọn tài liệu",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "e_login",
+                "from": "visitor",
+                "to": "login",
+                "label": "đăng nhập",
+                "collectionIndex": 13,
+                "artifactIndex": 14
+              },
+              "segmentIndex": 1,
+              "otherSegmentIndex": 3,
+              "overlapLength": 8,
+              "from": [
+                135,
+                290
+              ],
+              "to": [
+                143,
+                290
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/ambiguous-corridor",
+              "relationship": {
+                "id": "e_check",
+                "from": "search",
+                "to": "check",
+                "label": "chọn tài liệu",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "e_new_login",
+                "from": "register",
+                "to": "login",
+                "label": "",
+                "collectionIndex": 14,
+                "artifactIndex": 15
+              },
+              "segmentIndex": 1,
+              "otherSegmentIndex": 3,
+              "overlapLength": 8,
+              "from": [
+                166.8,
+                290
+              ],
+              "to": [
+                174.8,
+                290
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/ambiguous-corridor",
+              "relationship": {
+                "id": "e_fine",
+                "from": "inspect",
+                "to": "fine",
+                "label": "trễ / hỏng / mất",
+                "collectionIndex": 8,
+                "artifactIndex": 9
+              },
+              "otherRelationship": {
+                "id": "e_overdue_notify",
+                "from": "overdue",
+                "to": "notify",
+                "label": "quá hạn",
+                "collectionIndex": 16,
+                "artifactIndex": 17
+              },
+              "segmentIndex": 2,
+              "otherSegmentIndex": 1,
+              "overlapLength": 69.7,
+              "from": [
+                1077.7,
+                1260
+              ],
+              "to": [
+                1147.4,
+                1260
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/ambiguous-corridor",
+              "relationship": {
+                "id": "e_fine",
+                "from": "inspect",
+                "to": "fine",
+                "label": "trễ / hỏng / mất",
+                "collectionIndex": 8,
+                "artifactIndex": 9
+              },
+              "otherRelationship": {
+                "id": "e_return_done",
+                "from": "inspect",
+                "to": "notify",
+                "label": "đã đóng phiếu",
+                "collectionIndex": 26,
+                "artifactIndex": 27
+              },
+              "segmentIndex": 0,
+              "otherSegmentIndex": 0,
+              "overlapLength": 53.7,
+              "from": [
+                1008,
+                834
+              ],
+              "to": [
+                1061.7,
+                834
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/arrowhead-collision",
+              "relationship": {
+                "id": "e_catalog",
+                "from": "catalog",
+                "to": "search",
+                "label": "dữ liệu danh mục",
+                "collectionIndex": 5,
+                "artifactIndex": 6
+              },
+              "otherRelationship": {
+                "id": "e_search",
+                "from": "login",
+                "to": "search",
+                "label": "vào tra cứu",
+                "collectionIndex": 28,
+                "artifactIndex": 29
+              },
+              "distancePx": 0,
+              "minimumPx": 9.799999999999999,
+              "endpoints": [
+                [
+                  423.2,
+                  332
+                ],
+                [
+                  423.2,
+                  332
+                ]
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/desktop-readability",
+              "nodeId": "visitor",
+              "owner": {
+                "kind": "node",
+                "id": "visitor"
+              },
+              "viewportWidth": 1440,
+              "viewportHeight": 900,
+              "availableDiagramWidth": 930,
+              "budgetBasis": "legacy-930",
+              "readerContract": "declared-wide-v1",
+              "requestedTargetPx": null,
+              "requestedTargetMet": null,
+              "budgetLimit": "legacy",
+              "viewBoxWidth": 1518,
+              "scale": 0.6126482213438735,
+              "text": "chưa đăng nhập",
+              "detail": "context",
+              "sourceFontPx": 8,
+              "projectedFontPx": 4.901185770750988,
+              "minimumProjectedFontPx": 6
+            }
+          ]
+        },
+        "diagnostics": [
+          {
+            "code": "i18n/locale-fallback",
+            "severity": "warning",
+            "message": "meta.locale \"vi\" has no bundled catalog and no usable meta.translations; the Viewer chrome and <html lang> fall back to English.",
+            "subject": {
+              "diagramType": "workflow",
+              "path": "/meta/locale"
+            },
+            "evidence": {
+              "locale": "vi",
+              "bundledLocales": [
+                "en",
+                "zh-CN",
+                "zh-TW",
+                "es",
+                "ko",
+                "ar"
+              ]
+            },
+            "supportedFixes": [
+              "Supply meta.translations for this locale.",
+              "Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar."
+            ]
+          }
+        ],
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      },
+      "stderr": "archify: meta.locale \"vi\" has no bundled catalog and no usable meta.translations; the Viewer chrome and <html lang> fall back to English."
+    },
+    "check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 200,
+      "command": [
+        "C:\\Users\\Lenovo\\AppData\\Roaming\\fnm\\node-versions\\v26.13.1\\installation\\node.exe",
+        "C:\\Users\\Lenovo\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "check",
+        "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\workflow-usecase-v41-20261124-110257\\usecase-workflow-v41.html",
+        "--require-provenance"
+      ],
+      "receipt": {
+        "ok": true,
+        "file": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\workflow-usecase-v41-20261124-110257\\usecase-workflow-v41.html",
+        "artifact": {
+          "sha256": "2dff46ce08f229b4cfe411823e7cfda20fd373eb74d10061be98189c354d516b",
+          "bytes": 890866
+        },
+        "checks": [
+          {
+            "name": "single_svg",
+            "ok": true,
+            "details": [
+              "found 1 <svg> block(s)"
+            ]
+          },
+          {
+            "name": "finite_svg",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "orthogonal_arrows",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "label_route_clearance",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "relationship_crossings",
+            "ok": true,
+            "details": [
+              "[composition/proper-crossing] standard relationship id \"e_approve\" (\"approve\" -> \"procure\") crosses relationship id \"e_return_done\" (\"inspect\" -> \"notify\") at [1267, 690]",
+              "[composition/proper-crossing] standard relationship id \"e_approve\" (\"approve\" -> \"procure\") crosses relationship id \"e_revenue\" (\"fees\" -> \"reports\") at [1284.6, 786]",
+              "[composition/proper-crossing] standard relationship id \"e_borrow\" (\"check\" -> \"borrow\") crosses relationship id \"e_pick\" (\"reserve\" -> \"pick\") at [599.7, 480]",
+              "[composition/proper-crossing] standard relationship id \"e_borrow\" (\"check\" -> \"borrow\") crosses relationship id \"e_pickup\" (\"reserve\" -> \"pickup\") at [599.7, 420]",
+              "[composition/proper-crossing] standard relationship id \"e_borrow\" (\"check\" -> \"borrow\") crosses relationship id \"e_stock\" (\"procure\" -> \"catalog\") at [599.7, 648]",
+              "[composition/proper-crossing] standard relationship id \"e_desk\" (\"desk\" -> \"borrow\") crosses relationship id \"e_pick\" (\"reserve\" -> \"pick\") at [605.2, 480]",
+              "[composition/proper-crossing] standard relationship id \"e_desk\" (\"desk\" -> \"borrow\") crosses relationship id \"e_stock\" (\"procure\" -> \"catalog\") at [701.2, 648]",
+              "[composition/proper-crossing] standard relationship id \"e_inspect\" (\"returnreq\" -> \"inspect\") crosses relationship id \"e_renewed\" (\"renew\" -> \"notify\") at [1037, 408]",
+              "[composition/proper-crossing] standard relationship id \"e_inspect\" (\"returnreq\" -> \"inspect\") crosses relationship id \"e_stock\" (\"procure\" -> \"catalog\") at [1037, 648]",
+              "[composition/proper-crossing] standard relationship id \"e_overdue_notify\" (\"overdue\" -> \"notify\") crosses relationship id \"e_revenue\" (\"fees\" -> \"reports\") at [1323.6, 1260]",
+              "[composition/proper-crossing] standard relationship id \"e_overdue_notify\" (\"overdue\" -> \"notify\") crosses relationship id \"e_waive\" (\"fees\" -> \"waive\") at [1389.8, 1260]",
+              "[composition/proper-crossing] standard relationship id \"e_overdue_notify\" (\"overdue\" -> \"notify\") crosses relationship id \"e_waived\" (\"waive\" -> \"fees\") at [1416.5, 1070]",
+              "[composition/proper-crossing] standard relationship id \"e_pick\" (\"reserve\" -> \"pick\") crosses relationship id \"e_stock\" (\"procure\" -> \"catalog\") at [935, 648]",
+              "[composition/proper-crossing] standard relationship id \"e_reserve\" (\"check\" -> \"reserve\") crosses relationship id \"e_stock\" (\"procure\" -> \"catalog\") at [506.2, 648]",
+              "[composition/proper-crossing] standard relationship id \"e_return_done\" (\"inspect\" -> \"notify\") crosses relationship id \"e_revenue\" (\"fees\" -> \"reports\") at [1267, 786]",
+              "[composition/proper-crossing] standard relationship id \"e_return_done\" (\"inspect\" -> \"notify\") crosses relationship id \"e_stock\" (\"procure\" -> \"catalog\") at [1267, 648]",
+              "[composition/proper-crossing] standard relationship id \"e_revenue\" (\"fees\" -> \"reports\") crosses relationship id \"e_waive\" (\"fees\" -> \"waive\") at [1323.6, 1112]",
+              "[composition/proper-crossing] standard relationship id \"e_revenue\" (\"fees\" -> \"reports\") crosses relationship id \"e_waived\" (\"waive\" -> \"fees\") at [1323.6, 1070]"
+            ]
+          },
+          {
+            "name": "relationship_corridors",
+            "ok": true,
+            "details": [
+              "[composition/ambiguous-corridor] standard relationship id \"e_borrow_notify\" (\"borrow\" -> \"notify\") shares a 348.2px corridor with relationship id \"e_reserve_notify\" (\"reserve\" -> \"notify\") at [709.2, 184] -> [1057.4, 184]",
+              "[composition/ambiguous-corridor] standard relationship id \"e_cancel_res\" (\"reserve\" -> \"notify\") shares a 8px corridor with relationship id \"e_pickup\" (\"reserve\" -> \"pickup\") at [581.2, 420] -> [589.2, 420]",
+              "[composition/ambiguous-corridor] standard relationship id \"e_cancel_res\" (\"reserve\" -> \"notify\") shares a 210px corridor with relationship id \"e_reserve_notify\" (\"reserve\" -> \"notify\") at [597.2, 192] -> [597.2, 402]",
+              "[composition/ambiguous-corridor] standard relationship id \"e_catalog\" (\"catalog\" -> \"search\") shares a 94px corridor with relationship id \"e_search\" (\"login\" -> \"search\") at [407.2, 340] -> [407.2, 434]",
+              "[composition/ambiguous-corridor] standard relationship id \"e_check\" (\"search\" -> \"check\") shares a 8px corridor with relationship id \"e_login\" (\"visitor\" -> \"login\") at [135, 290] -> [143, 290]",
+              "[composition/ambiguous-corridor] standard relationship id \"e_check\" (\"search\" -> \"check\") shares a 8px corridor with relationship id \"e_new_login\" (\"register\" -> \"login\") at [166.8, 290] -> [174.8, 290]",
+              "[composition/ambiguous-corridor] standard relationship id \"e_fine\" (\"inspect\" -> \"fine\") shares a 69.7px corridor with relationship id \"e_overdue_notify\" (\"overdue\" -> \"notify\") at [1077.7, 1260] -> [1147.4, 1260]",
+              "[composition/ambiguous-corridor] standard relationship id \"e_fine\" (\"inspect\" -> \"fine\") shares a 53.7px corridor with relationship id \"e_return_done\" (\"inspect\" -> \"notify\") at [1008, 834] -> [1061.7, 834]",
+              "[composition/arrowhead-collision] standard relationship id \"e_catalog\" (\"catalog\" -> \"search\") and relationship id \"e_search\" (\"login\" -> \"search\") have incoming arrowheads 0px apart (minimum 9.799999999999999px) — enlarge or reposition the destination, or choose separate toSide ports."
+            ]
+          },
+          {
+            "name": "container_border_runs",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "route_rhythm",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "legend_clearance",
+            "ok": true,
+            "details": []
+          }
+        ],
+        "composition": {
+          "schemaVersion": 1,
+          "profile": "standard",
+          "status": "pass",
+          "summary": {
+            "errors": 0,
+            "warnings": 28
+          },
+          "metrics": {
+            "properCrossings": 18,
+            "resolvedCrossovers": 0,
+            "ambiguousCorridors": 8,
+            "arrowheadCollisions": 1,
+            "containerBorderRuns": 0,
+            "labelRouteClearanceIssues": 0,
+            "labelCanvasOverflowIssues": 0,
+            "minLabelRouteClearance": 4.8,
+            "desktopReadabilityIssues": 1,
+            "viewportHeightIssues": 0,
+            "minProjectedNodeTextPx": 4.901185770750988,
+            "maxBends": 1,
+            "routesOverSuggestedBends": 0,
+            "maxStretch": 1.277,
+            "routesOverSuggestedStretch": 0,
+            "minSegmentPx": 8,
+            "minInteriorSegmentPx": null,
+            "shortSegmentCount": 25,
+            "shortEndpointSegmentCount": 25,
+            "shortInteriorSegmentCount": 0,
+            "microSegmentCount": 0
+          },
+          "suggestedLimits": {
+            "bendsPerRelationship": 2,
+            "stretch": 1.35,
+            "segmentPx": 16,
+            "microSegmentPx": 8
+          },
+          "routeReview": {
+            "crossings": [],
+            "detours": []
+          },
+          "leadingSpace": {
+            "measured": false,
+            "reviewSuggested": false
+          },
+          "desktopReadability": {
+            "budgetBasis": "legacy-930",
+            "readerContract": "declared-wide-v1",
+            "availableDiagramWidth": 930,
+            "actualBudgetPx": 930,
+            "limit": "legacy",
+            "requestedTargetPx": null,
+            "requestedTargetMet": null,
+            "hardFloorPx": 6,
+            "hardFloorMet": false,
+            "minimumOwner": {
+              "kind": "node",
+              "id": "visitor"
+            },
+            "minimumSourceTextPx": 8,
+            "minimumProjectedTextPx": 4.901185770750988,
+            "semanticTextCount": 81
+          },
+          "issues": [
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_approve",
+                "from": "approve",
+                "to": "procure",
+                "label": "duyệt đơn",
+                "collectionIndex": 1,
+                "artifactIndex": 2
+              },
+              "otherRelationship": {
+                "id": "e_return_done",
+                "from": "inspect",
+                "to": "notify",
+                "label": "đã đóng phiếu",
+                "collectionIndex": 26,
+                "artifactIndex": 27
+              },
+              "point": [
+                1267,
+                690
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_approve",
+                "from": "approve",
+                "to": "procure",
+                "label": "duyệt đơn",
+                "collectionIndex": 1,
+                "artifactIndex": 2
+              },
+              "otherRelationship": {
+                "id": "e_revenue",
+                "from": "fees",
+                "to": "reports",
+                "label": "doanh thu phạt",
+                "collectionIndex": 27,
+                "artifactIndex": 28
+              },
+              "point": [
+                1284.6,
+                786
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_borrow",
+                "from": "check",
+                "to": "borrow",
+                "label": "còn bản + hợp lệ",
+                "collectionIndex": 2,
+                "artifactIndex": 3
+              },
+              "otherRelationship": {
+                "id": "e_pick",
+                "from": "reserve",
+                "to": "pick",
+                "label": "đặt trước",
+                "collectionIndex": 17,
+                "artifactIndex": 18
+              },
+              "point": [
+                599.7,
+                480
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_borrow",
+                "from": "check",
+                "to": "borrow",
+                "label": "còn bản + hợp lệ",
+                "collectionIndex": 2,
+                "artifactIndex": 3
+              },
+              "otherRelationship": {
+                "id": "e_pickup",
+                "from": "reserve",
+                "to": "pickup",
+                "label": "có bản → QR",
+                "collectionIndex": 18,
+                "artifactIndex": 19
+              },
+              "point": [
+                599.7,
+                420
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_borrow",
+                "from": "check",
+                "to": "borrow",
+                "label": "còn bản + hợp lệ",
+                "collectionIndex": 2,
+                "artifactIndex": 3
+              },
+              "otherRelationship": {
+                "id": "e_stock",
+                "from": "procure",
+                "to": "catalog",
+                "label": "sinh bản sao + vị trí",
+                "collectionIndex": 29,
+                "artifactIndex": 30
+              },
+              "point": [
+                599.7,
+                648
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_desk",
+                "from": "desk",
+                "to": "borrow",
+                "label": "thủ thư lập hộ",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "e_pick",
+                "from": "reserve",
+                "to": "pick",
+                "label": "đặt trước",
+                "collectionIndex": 17,
+                "artifactIndex": 18
+              },
+              "point": [
+                605.2,
+                480
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_desk",
+                "from": "desk",
+                "to": "borrow",
+                "label": "thủ thư lập hộ",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "id": "e_stock",
+                "from": "procure",
+                "to": "catalog",
+                "label": "sinh bản sao + vị trí",
+                "collectionIndex": 29,
+                "artifactIndex": 30
+              },
+              "point": [
+                701.2,
+                648
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_inspect",
+                "from": "returnreq",
+                "to": "inspect",
+                "label": "chờ hậu kiểm",
+                "collectionIndex": 12,
+                "artifactIndex": 13
+              },
+              "otherRelationship": {
+                "id": "e_renewed",
+                "from": "renew",
+                "to": "notify",
+                "label": "hạn trả mới",
+                "collectionIndex": 22,
+                "artifactIndex": 23
+              },
+              "point": [
+                1037,
+                408
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_inspect",
+                "from": "returnreq",
+                "to": "inspect",
+                "label": "chờ hậu kiểm",
+                "collectionIndex": 12,
+                "artifactIndex": 13
+              },
+              "otherRelationship": {
+                "id": "e_stock",
+                "from": "procure",
+                "to": "catalog",
+                "label": "sinh bản sao + vị trí",
+                "collectionIndex": 29,
+                "artifactIndex": 30
+              },
+              "point": [
+                1037,
+                648
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_overdue_notify",
+                "from": "overdue",
+                "to": "notify",
+                "label": "quá hạn",
+                "collectionIndex": 16,
+                "artifactIndex": 17
+              },
+              "otherRelationship": {
+                "id": "e_revenue",
+                "from": "fees",
+                "to": "reports",
+                "label": "doanh thu phạt",
+                "collectionIndex": 27,
+                "artifactIndex": 28
+              },
+              "point": [
+                1323.6,
+                1260
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_overdue_notify",
+                "from": "overdue",
+                "to": "notify",
+                "label": "quá hạn",
+                "collectionIndex": 16,
+                "artifactIndex": 17
+              },
+              "otherRelationship": {
+                "id": "e_waive",
+                "from": "fees",
+                "to": "waive",
+                "label": "xin miễn",
+                "collectionIndex": 30,
+                "artifactIndex": 31
+              },
+              "point": [
+                1389.8,
+                1260
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_overdue_notify",
+                "from": "overdue",
+                "to": "notify",
+                "label": "quá hạn",
+                "collectionIndex": 16,
+                "artifactIndex": 17
+              },
+              "otherRelationship": {
+                "id": "e_waived",
+                "from": "waive",
+                "to": "fees",
+                "label": "đã miễn",
+                "collectionIndex": 31,
+                "artifactIndex": 32
+              },
+              "point": [
+                1416.5,
+                1070
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_pick",
+                "from": "reserve",
+                "to": "pick",
+                "label": "đặt trước",
+                "collectionIndex": 17,
+                "artifactIndex": 18
+              },
+              "otherRelationship": {
+                "id": "e_stock",
+                "from": "procure",
+                "to": "catalog",
+                "label": "sinh bản sao + vị trí",
+                "collectionIndex": 29,
+                "artifactIndex": 30
+              },
+              "point": [
+                935,
+                648
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_reserve",
+                "from": "check",
+                "to": "reserve",
+                "label": "hết bản",
+                "collectionIndex": 23,
+                "artifactIndex": 24
+              },
+              "otherRelationship": {
+                "id": "e_stock",
+                "from": "procure",
+                "to": "catalog",
+                "label": "sinh bản sao + vị trí",
+                "collectionIndex": 29,
+                "artifactIndex": 30
+              },
+              "point": [
+                506.2,
+                648
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_return_done",
+                "from": "inspect",
+                "to": "notify",
+                "label": "đã đóng phiếu",
+                "collectionIndex": 26,
+                "artifactIndex": 27
+              },
+              "otherRelationship": {
+                "id": "e_revenue",
+                "from": "fees",
+                "to": "reports",
+                "label": "doanh thu phạt",
+                "collectionIndex": 27,
+                "artifactIndex": 28
+              },
+              "point": [
+                1267,
+                786
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_return_done",
+                "from": "inspect",
+                "to": "notify",
+                "label": "đã đóng phiếu",
+                "collectionIndex": 26,
+                "artifactIndex": 27
+              },
+              "otherRelationship": {
+                "id": "e_stock",
+                "from": "procure",
+                "to": "catalog",
+                "label": "sinh bản sao + vị trí",
+                "collectionIndex": 29,
+                "artifactIndex": 30
+              },
+              "point": [
+                1267,
+                648
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_revenue",
+                "from": "fees",
+                "to": "reports",
+                "label": "doanh thu phạt",
+                "collectionIndex": 27,
+                "artifactIndex": 28
+              },
+              "otherRelationship": {
+                "id": "e_waive",
+                "from": "fees",
+                "to": "waive",
+                "label": "xin miễn",
+                "collectionIndex": 30,
+                "artifactIndex": 31
+              },
+              "point": [
+                1323.6,
+                1112
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "e_revenue",
+                "from": "fees",
+                "to": "reports",
+                "label": "doanh thu phạt",
+                "collectionIndex": 27,
+                "artifactIndex": 28
+              },
+              "otherRelationship": {
+                "id": "e_waived",
+                "from": "waive",
+                "to": "fees",
+                "label": "đã miễn",
+                "collectionIndex": 31,
+                "artifactIndex": 32
+              },
+              "point": [
+                1323.6,
+                1070
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/ambiguous-corridor",
+              "relationship": {
+                "id": "e_borrow_notify",
+                "from": "borrow",
+                "to": "notify",
+                "label": "phiếu mới",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "otherRelationship": {
+                "id": "e_reserve_notify",
+                "from": "reserve",
+                "to": "notify",
+                "label": "sách về · giữ 72h",
+                "collectionIndex": 24,
+                "artifactIndex": 25
+              },
+              "segmentIndex": 1,
+              "otherSegmentIndex": 2,
+              "overlapLength": 348.2,
+              "from": [
+                709.2,
+                184
+              ],
+              "to": [
+                1057.4,
+                184
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/ambiguous-corridor",
+              "relationship": {
+                "id": "e_cancel_res",
+                "from": "reserve",
+                "to": "notify",
+                "label": "UC-19 huỷ",
+                "collectionIndex": 4,
+                "artifactIndex": 5
+              },
+              "otherRelationship": {
+                "id": "e_pickup",
+                "from": "reserve",
+                "to": "pickup",
+                "label": "có bản → QR",
+                "collectionIndex": 18,
+                "artifactIndex": 19
+              },
+              "segmentIndex": 0,
+              "otherSegmentIndex": 0,
+              "overlapLength": 8,
+              "from": [
+                581.2,
+                420
+              ],
+              "to": [
+                589.2,
+                420
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/ambiguous-corridor",
+              "relationship": {
+                "id": "e_cancel_res",
+                "from": "reserve",
+                "to": "notify",
+                "label": "UC-19 huỷ",
+                "collectionIndex": 4,
+                "artifactIndex": 5
+              },
+              "otherRelationship": {
+                "id": "e_reserve_notify",
+                "from": "reserve",
+                "to": "notify",
+                "label": "sách về · giữ 72h",
+                "collectionIndex": 24,
+                "artifactIndex": 25
+              },
+              "segmentIndex": 1,
+              "otherSegmentIndex": 1,
+              "overlapLength": 210,
+              "from": [
+                597.2,
+                192
+              ],
+              "to": [
+                597.2,
+                402
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/ambiguous-corridor",
+              "relationship": {
+                "id": "e_catalog",
+                "from": "catalog",
+                "to": "search",
+                "label": "dữ liệu danh mục",
+                "collectionIndex": 5,
+                "artifactIndex": 6
+              },
+              "otherRelationship": {
+                "id": "e_search",
+                "from": "login",
+                "to": "search",
+                "label": "vào tra cứu",
+                "collectionIndex": 28,
+                "artifactIndex": 29
+              },
+              "segmentIndex": 2,
+              "otherSegmentIndex": 2,
+              "overlapLength": 94,
+              "from": [
+                407.2,
+                340
+              ],
+              "to": [
+                407.2,
+                434
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/ambiguous-corridor",
+              "relationship": {
+                "id": "e_check",
+                "from": "search",
+                "to": "check",
+                "label": "chọn tài liệu",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "e_login",
+                "from": "visitor",
+                "to": "login",
+                "label": "đăng nhập",
+                "collectionIndex": 13,
+                "artifactIndex": 14
+              },
+              "segmentIndex": 1,
+              "otherSegmentIndex": 3,
+              "overlapLength": 8,
+              "from": [
+                135,
+                290
+              ],
+              "to": [
+                143,
+                290
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/ambiguous-corridor",
+              "relationship": {
+                "id": "e_check",
+                "from": "search",
+                "to": "check",
+                "label": "chọn tài liệu",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "e_new_login",
+                "from": "register",
+                "to": "login",
+                "label": "",
+                "collectionIndex": 14,
+                "artifactIndex": 15
+              },
+              "segmentIndex": 1,
+              "otherSegmentIndex": 3,
+              "overlapLength": 8,
+              "from": [
+                166.8,
+                290
+              ],
+              "to": [
+                174.8,
+                290
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/ambiguous-corridor",
+              "relationship": {
+                "id": "e_fine",
+                "from": "inspect",
+                "to": "fine",
+                "label": "trễ / hỏng / mất",
+                "collectionIndex": 8,
+                "artifactIndex": 9
+              },
+              "otherRelationship": {
+                "id": "e_overdue_notify",
+                "from": "overdue",
+                "to": "notify",
+                "label": "quá hạn",
+                "collectionIndex": 16,
+                "artifactIndex": 17
+              },
+              "segmentIndex": 2,
+              "otherSegmentIndex": 1,
+              "overlapLength": 69.7,
+              "from": [
+                1077.7,
+                1260
+              ],
+              "to": [
+                1147.4,
+                1260
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/ambiguous-corridor",
+              "relationship": {
+                "id": "e_fine",
+                "from": "inspect",
+                "to": "fine",
+                "label": "trễ / hỏng / mất",
+                "collectionIndex": 8,
+                "artifactIndex": 9
+              },
+              "otherRelationship": {
+                "id": "e_return_done",
+                "from": "inspect",
+                "to": "notify",
+                "label": "đã đóng phiếu",
+                "collectionIndex": 26,
+                "artifactIndex": 27
+              },
+              "segmentIndex": 0,
+              "otherSegmentIndex": 0,
+              "overlapLength": 53.7,
+              "from": [
+                1008,
+                834
+              ],
+              "to": [
+                1061.7,
+                834
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/arrowhead-collision",
+              "relationship": {
+                "id": "e_catalog",
+                "from": "catalog",
+                "to": "search",
+                "label": "dữ liệu danh mục",
+                "collectionIndex": 5,
+                "artifactIndex": 6
+              },
+              "otherRelationship": {
+                "id": "e_search",
+                "from": "login",
+                "to": "search",
+                "label": "vào tra cứu",
+                "collectionIndex": 28,
+                "artifactIndex": 29
+              },
+              "distancePx": 0,
+              "minimumPx": 9.799999999999999,
+              "endpoints": [
+                [
+                  423.2,
+                  332
+                ],
+                [
+                  423.2,
+                  332
+                ]
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/desktop-readability",
+              "nodeId": "visitor",
+              "owner": {
+                "kind": "node",
+                "id": "visitor"
+              },
+              "viewportWidth": 1440,
+              "viewportHeight": 900,
+              "availableDiagramWidth": 930,
+              "budgetBasis": "legacy-930",
+              "readerContract": "declared-wide-v1",
+              "requestedTargetPx": null,
+              "requestedTargetMet": null,
+              "budgetLimit": "legacy",
+              "viewBoxWidth": 1518,
+              "scale": 0.6126482213438735,
+              "text": "chưa đăng nhập",
+              "detail": "context",
+              "sourceFontPx": 8,
+              "projectedFontPx": 4.901185770750988,
+              "minimumProjectedFontPx": 6
+            }
+          ]
+        },
+        "provenance": "current",
+        "deliveryReceiptId": "227cc536-2a7f-4f74-8648-3c0bfbdc008a"
+      }
+    },
+    "browser-check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 1686,
+      "command": [
+        "C:\\Users\\Lenovo\\AppData\\Roaming\\fnm\\node-versions\\v26.13.1\\installation\\node.exe",
+        "C:\\Users\\Lenovo\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "browser-check",
+        "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\workflow-usecase-v41-20261124-110257\\usecase-workflow-v41.html",
+        "--json",
+        "--require-provenance"
+      ],
+      "execution": "in-process",
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "browser-check",
+        "evidenceKind": "automated-browser",
+        "status": "pass",
+        "visualReview": "not-requested",
+        "provenance": "current",
+        "deliveryReceiptId": "227cc536-2a7f-4f74-8648-3c0bfbdc008a",
+        "artifact": {
+          "path": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\workflow-usecase-v41-20261124-110257\\usecase-workflow-v41.html",
+          "sha256": "2dff46ce08f229b4cfe411823e7cfda20fd373eb74d10061be98189c354d516b",
+          "bytes": 890866
+        },
+        "state": {
+          "detail": "read",
+          "motion": "still"
+        },
+        "chrome": {
+          "status": "available",
+          "executable": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
+        },
+        "diagnostics": [],
+        "containment": {
+          "status": "pass",
+          "policy": "fit-or-reader-declared-readable-vertical-scroll",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 1530,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "width-first",
+              "ok": true,
+              "readerWidth": 1376,
+              "diagramWidth": 1346,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 78,
+                "diagramChromePx": 78,
+                "svgPx": 1362,
+                "cardsPx": 0,
+                "viewBoxHeight": 1536
+              },
+              "viewBoxWidth": 1518,
+              "workflowLanes": [
+                {
+                  "frameId": "lane-2",
+                  "heightPx": 349,
+                  "nodeCount": 6,
+                  "nodeIds": [
+                    "catalog",
+                    "desk",
+                    "inspect",
+                    "pick",
+                    "procure",
+                    "reports"
+                  ],
+                  "nodeSpanPx": 181,
+                  "spaceAboveNodesPx": 165,
+                  "spaceBelowNodesPx": 4
+                },
+                {
+                  "frameId": "lane-1",
+                  "heightPx": 250,
+                  "nodeCount": 9,
+                  "nodeIds": [
+                    "login",
+                    "profile",
+                    "reserve",
+                    "search",
+                    "borrow",
+                    "pickup",
+                    "renew",
+                    "returnreq",
+                    "notify"
+                  ],
+                  "nodeSpanPx": 138,
+                  "spaceAboveNodesPx": 108,
+                  "spaceBelowNodesPx": 4
+                },
+                {
+                  "frameId": "lane-3",
+                  "heightPx": 222,
+                  "nodeCount": 3,
+                  "nodeIds": [
+                    "accounts",
+                    "approve",
+                    "waive"
+                  ],
+                  "nodeSpanPx": 117,
+                  "spaceAboveNodesPx": 101,
+                  "spaceBelowNodesPx": 4
+                },
+                {
+                  "frameId": "lane-4",
+                  "heightPx": 222,
+                  "nodeCount": 5,
+                  "nodeIds": [
+                    "check",
+                    "handover",
+                    "overdue",
+                    "fees",
+                    "fine"
+                  ],
+                  "nodeSpanPx": 124,
+                  "spaceAboveNodesPx": 94,
+                  "spaceBelowNodesPx": 4
+                },
+                {
+                  "frameId": "lane-0",
+                  "heightPx": 92,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "visitor",
+                    "register"
+                  ],
+                  "nodeSpanPx": 46,
+                  "spaceAboveNodesPx": 36,
+                  "spaceBelowNodesPx": 10
+                }
+              ],
+              "minimumProjectedNodeTextPx": 7.0935441370223975,
+              "minimumProjectedNonEdgeTextPx": 7.0935441370223975,
+              "minimumProjectedEdgeTextPx": 7.0935441370223975,
+              "minimumProjectedNodeText": "chưa đăng nhập",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "visitor"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 1758,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "width-first",
+              "ok": true,
+              "readerWidth": 1536,
+              "diagramWidth": 1506,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 1524,
+                "cardsPx": 0,
+                "viewBoxHeight": 1536
+              },
+              "viewBoxWidth": 1518,
+              "workflowLanes": [
+                {
+                  "frameId": "lane-2",
+                  "heightPx": 391,
+                  "nodeCount": 6,
+                  "nodeIds": [
+                    "catalog",
+                    "desk",
+                    "inspect",
+                    "pick",
+                    "procure",
+                    "reports"
+                  ],
+                  "nodeSpanPx": 202,
+                  "spaceAboveNodesPx": 185,
+                  "spaceBelowNodesPx": 4
+                },
+                {
+                  "frameId": "lane-1",
+                  "heightPx": 280,
+                  "nodeCount": 9,
+                  "nodeIds": [
+                    "login",
+                    "profile",
+                    "reserve",
+                    "search",
+                    "borrow",
+                    "pickup",
+                    "renew",
+                    "returnreq",
+                    "notify"
+                  ],
+                  "nodeSpanPx": 155,
+                  "spaceAboveNodesPx": 121,
+                  "spaceBelowNodesPx": 4
+                },
+                {
+                  "frameId": "lane-3",
+                  "heightPx": 248,
+                  "nodeCount": 3,
+                  "nodeIds": [
+                    "accounts",
+                    "approve",
+                    "waive"
+                  ],
+                  "nodeSpanPx": 131,
+                  "spaceAboveNodesPx": 113,
+                  "spaceBelowNodesPx": 4
+                },
+                {
+                  "frameId": "lane-4",
+                  "heightPx": 248,
+                  "nodeCount": 5,
+                  "nodeIds": [
+                    "check",
+                    "handover",
+                    "overdue",
+                    "fees",
+                    "fine"
+                  ],
+                  "nodeSpanPx": 139,
+                  "spaceAboveNodesPx": 105,
+                  "spaceBelowNodesPx": 4
+                },
+                {
+                  "frameId": "lane-0",
+                  "heightPx": 103,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "visitor",
+                    "register"
+                  ],
+                  "nodeSpanPx": 52,
+                  "spaceAboveNodesPx": 41,
+                  "spaceBelowNodesPx": 11
+                }
+              ],
+              "minimumProjectedNodeTextPx": 7.936758893280633,
+              "minimumProjectedNonEdgeTextPx": 7.936758893280633,
+              "minimumProjectedEdgeTextPx": 7.936758893280633,
+              "minimumProjectedNodeText": "chưa đăng nhập",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "visitor"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 2082,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "width-first",
+              "ok": true,
+              "readerWidth": 1856,
+              "diagramWidth": 1826,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 1848,
+                "cardsPx": 0,
+                "viewBoxHeight": 1536
+              },
+              "viewBoxWidth": 1518,
+              "workflowLanes": [
+                {
+                  "frameId": "lane-2",
+                  "heightPx": 474,
+                  "nodeCount": 6,
+                  "nodeIds": [
+                    "catalog",
+                    "desk",
+                    "inspect",
+                    "pick",
+                    "procure",
+                    "reports"
+                  ],
+                  "nodeSpanPx": 245,
+                  "spaceAboveNodesPx": 224,
+                  "spaceBelowNodesPx": 5
+                },
+                {
+                  "frameId": "lane-1",
+                  "heightPx": 339,
+                  "nodeCount": 9,
+                  "nodeIds": [
+                    "login",
+                    "profile",
+                    "reserve",
+                    "search",
+                    "borrow",
+                    "pickup",
+                    "renew",
+                    "returnreq",
+                    "notify"
+                  ],
+                  "nodeSpanPx": 188,
+                  "spaceAboveNodesPx": 147,
+                  "spaceBelowNodesPx": 5
+                },
+                {
+                  "frameId": "lane-3",
+                  "heightPx": 301,
+                  "nodeCount": 3,
+                  "nodeIds": [
+                    "accounts",
+                    "approve",
+                    "waive"
+                  ],
+                  "nodeSpanPx": 159,
+                  "spaceAboveNodesPx": 137,
+                  "spaceBelowNodesPx": 5
+                },
+                {
+                  "frameId": "lane-4",
+                  "heightPx": 301,
+                  "nodeCount": 5,
+                  "nodeIds": [
+                    "check",
+                    "handover",
+                    "overdue",
+                    "fees",
+                    "fine"
+                  ],
+                  "nodeSpanPx": 168,
+                  "spaceAboveNodesPx": 128,
+                  "spaceBelowNodesPx": 5
+                },
+                {
+                  "frameId": "lane-0",
+                  "heightPx": 125,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "visitor",
+                    "register"
+                  ],
+                  "nodeSpanPx": 63,
+                  "spaceAboveNodesPx": 49,
+                  "spaceBelowNodesPx": 13
+                }
+              ],
+              "minimumProjectedNodeTextPx": 8,
+              "minimumProjectedNonEdgeTextPx": 8,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "chưa đăng nhập",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "visitor"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 2145,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "width-first",
+              "ok": true,
+              "readerWidth": 1920,
+              "diagramWidth": 1870,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 94,
+                "diagramChromePx": 94,
+                "svgPx": 1892,
+                "cardsPx": 0,
+                "viewBoxHeight": 1536
+              },
+              "viewBoxWidth": 1518,
+              "workflowLanes": [
+                {
+                  "frameId": "lane-2",
+                  "heightPx": 485,
+                  "nodeCount": 6,
+                  "nodeIds": [
+                    "catalog",
+                    "desk",
+                    "inspect",
+                    "pick",
+                    "procure",
+                    "reports"
+                  ],
+                  "nodeSpanPx": 251,
+                  "spaceAboveNodesPx": 229,
+                  "spaceBelowNodesPx": 5
+                },
+                {
+                  "frameId": "lane-1",
+                  "heightPx": 347,
+                  "nodeCount": 9,
+                  "nodeIds": [
+                    "login",
+                    "profile",
+                    "reserve",
+                    "search",
+                    "borrow",
+                    "pickup",
+                    "renew",
+                    "returnreq",
+                    "notify"
+                  ],
+                  "nodeSpanPx": 192,
+                  "spaceAboveNodesPx": 150,
+                  "spaceBelowNodesPx": 5
+                },
+                {
+                  "frameId": "lane-3",
+                  "heightPx": 308,
+                  "nodeCount": 3,
+                  "nodeIds": [
+                    "accounts",
+                    "approve",
+                    "waive"
+                  ],
+                  "nodeSpanPx": 163,
+                  "spaceAboveNodesPx": 140,
+                  "spaceBelowNodesPx": 5
+                },
+                {
+                  "frameId": "lane-4",
+                  "heightPx": 308,
+                  "nodeCount": 5,
+                  "nodeIds": [
+                    "check",
+                    "handover",
+                    "overdue",
+                    "fees",
+                    "fine"
+                  ],
+                  "nodeSpanPx": 172,
+                  "spaceAboveNodesPx": 131,
+                  "spaceBelowNodesPx": 5
+                },
+                {
+                  "frameId": "lane-0",
+                  "heightPx": 128,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "visitor",
+                    "register"
+                  ],
+                  "nodeSpanPx": 64,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 14
+                }
+              ],
+              "minimumProjectedNodeTextPx": 8,
+              "minimumProjectedNonEdgeTextPx": 8,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "chưa đăng nhập",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "visitor"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "themeStates": {
+          "status": "pass",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1440,
+              "height": 900,
+              "requestedTheme": "dark",
+              "resolvedTheme": "dark",
+              "ok": true
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "requestedTheme": "dark",
+              "resolvedTheme": "dark",
+              "ok": true
+            }
+          ]
+        },
+        "readability": {
+          "status": "pass",
+          "minimumProjectedNodeTextPx": 6,
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 1530,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "width-first",
+              "ok": true,
+              "readerWidth": 1376,
+              "diagramWidth": 1346,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 78,
+                "diagramChromePx": 78,
+                "svgPx": 1362,
+                "cardsPx": 0,
+                "viewBoxHeight": 1536
+              },
+              "viewBoxWidth": 1518,
+              "workflowLanes": [
+                {
+                  "frameId": "lane-2",
+                  "heightPx": 349,
+                  "nodeCount": 6,
+                  "nodeIds": [
+                    "catalog",
+                    "desk",
+                    "inspect",
+                    "pick",
+                    "procure",
+                    "reports"
+                  ],
+                  "nodeSpanPx": 181,
+                  "spaceAboveNodesPx": 165,
+                  "spaceBelowNodesPx": 4
+                },
+                {
+                  "frameId": "lane-1",
+                  "heightPx": 250,
+                  "nodeCount": 9,
+                  "nodeIds": [
+                    "login",
+                    "profile",
+                    "reserve",
+                    "search",
+                    "borrow",
+                    "pickup",
+                    "renew",
+                    "returnreq",
+                    "notify"
+                  ],
+                  "nodeSpanPx": 138,
+                  "spaceAboveNodesPx": 108,
+                  "spaceBelowNodesPx": 4
+                },
+                {
+                  "frameId": "lane-3",
+                  "heightPx": 222,
+                  "nodeCount": 3,
+                  "nodeIds": [
+                    "accounts",
+                    "approve",
+                    "waive"
+                  ],
+                  "nodeSpanPx": 117,
+                  "spaceAboveNodesPx": 101,
+                  "spaceBelowNodesPx": 4
+                },
+                {
+                  "frameId": "lane-4",
+                  "heightPx": 222,
+                  "nodeCount": 5,
+                  "nodeIds": [
+                    "check",
+                    "handover",
+                    "overdue",
+                    "fees",
+                    "fine"
+                  ],
+                  "nodeSpanPx": 124,
+                  "spaceAboveNodesPx": 94,
+                  "spaceBelowNodesPx": 4
+                },
+                {
+                  "frameId": "lane-0",
+                  "heightPx": 92,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "visitor",
+                    "register"
+                  ],
+                  "nodeSpanPx": 46,
+                  "spaceAboveNodesPx": 36,
+                  "spaceBelowNodesPx": 10
+                }
+              ],
+              "minimumProjectedNodeTextPx": 7.0935441370223975,
+              "minimumProjectedNonEdgeTextPx": 7.0935441370223975,
+              "minimumProjectedEdgeTextPx": 7.0935441370223975,
+              "minimumProjectedNodeText": "chưa đăng nhập",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "visitor"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 1758,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "width-first",
+              "ok": true,
+              "readerWidth": 1536,
+              "diagramWidth": 1506,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 1524,
+                "cardsPx": 0,
+                "viewBoxHeight": 1536
+              },
+              "viewBoxWidth": 1518,
+              "workflowLanes": [
+                {
+                  "frameId": "lane-2",
+                  "heightPx": 391,
+                  "nodeCount": 6,
+                  "nodeIds": [
+                    "catalog",
+                    "desk",
+                    "inspect",
+                    "pick",
+                    "procure",
+                    "reports"
+                  ],
+                  "nodeSpanPx": 202,
+                  "spaceAboveNodesPx": 185,
+                  "spaceBelowNodesPx": 4
+                },
+                {
+                  "frameId": "lane-1",
+                  "heightPx": 280,
+                  "nodeCount": 9,
+                  "nodeIds": [
+                    "login",
+                    "profile",
+                    "reserve",
+                    "search",
+                    "borrow",
+                    "pickup",
+                    "renew",
+                    "returnreq",
+                    "notify"
+                  ],
+                  "nodeSpanPx": 155,
+                  "spaceAboveNodesPx": 121,
+                  "spaceBelowNodesPx": 4
+                },
+                {
+                  "frameId": "lane-3",
+                  "heightPx": 248,
+                  "nodeCount": 3,
+                  "nodeIds": [
+                    "accounts",
+                    "approve",
+                    "waive"
+                  ],
+                  "nodeSpanPx": 131,
+                  "spaceAboveNodesPx": 113,
+                  "spaceBelowNodesPx": 4
+                },
+                {
+                  "frameId": "lane-4",
+                  "heightPx": 248,
+                  "nodeCount": 5,
+                  "nodeIds": [
+                    "check",
+                    "handover",
+                    "overdue",
+                    "fees",
+                    "fine"
+                  ],
+                  "nodeSpanPx": 139,
+                  "spaceAboveNodesPx": 105,
+                  "spaceBelowNodesPx": 4
+                },
+                {
+                  "frameId": "lane-0",
+                  "heightPx": 103,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "visitor",
+                    "register"
+                  ],
+                  "nodeSpanPx": 52,
+                  "spaceAboveNodesPx": 41,
+                  "spaceBelowNodesPx": 11
+                }
+              ],
+              "minimumProjectedNodeTextPx": 7.936758893280633,
+              "minimumProjectedNonEdgeTextPx": 7.936758893280633,
+              "minimumProjectedEdgeTextPx": 7.936758893280633,
+              "minimumProjectedNodeText": "chưa đăng nhập",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "visitor"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 2082,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "width-first",
+              "ok": true,
+              "readerWidth": 1856,
+              "diagramWidth": 1826,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 1848,
+                "cardsPx": 0,
+                "viewBoxHeight": 1536
+              },
+              "viewBoxWidth": 1518,
+              "workflowLanes": [
+                {
+                  "frameId": "lane-2",
+                  "heightPx": 474,
+                  "nodeCount": 6,
+                  "nodeIds": [
+                    "catalog",
+                    "desk",
+                    "inspect",
+                    "pick",
+                    "procure",
+                    "reports"
+                  ],
+                  "nodeSpanPx": 245,
+                  "spaceAboveNodesPx": 224,
+                  "spaceBelowNodesPx": 5
+                },
+                {
+                  "frameId": "lane-1",
+                  "heightPx": 339,
+                  "nodeCount": 9,
+                  "nodeIds": [
+                    "login",
+                    "profile",
+                    "reserve",
+                    "search",
+                    "borrow",
+                    "pickup",
+                    "renew",
+                    "returnreq",
+                    "notify"
+                  ],
+                  "nodeSpanPx": 188,
+                  "spaceAboveNodesPx": 147,
+                  "spaceBelowNodesPx": 5
+                },
+                {
+                  "frameId": "lane-3",
+                  "heightPx": 301,
+                  "nodeCount": 3,
+                  "nodeIds": [
+                    "accounts",
+                    "approve",
+                    "waive"
+                  ],
+                  "nodeSpanPx": 159,
+                  "spaceAboveNodesPx": 137,
+                  "spaceBelowNodesPx": 5
+                },
+                {
+                  "frameId": "lane-4",
+                  "heightPx": 301,
+                  "nodeCount": 5,
+                  "nodeIds": [
+                    "check",
+                    "handover",
+                    "overdue",
+                    "fees",
+                    "fine"
+                  ],
+                  "nodeSpanPx": 168,
+                  "spaceAboveNodesPx": 128,
+                  "spaceBelowNodesPx": 5
+                },
+                {
+                  "frameId": "lane-0",
+                  "heightPx": 125,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "visitor",
+                    "register"
+                  ],
+                  "nodeSpanPx": 63,
+                  "spaceAboveNodesPx": 49,
+                  "spaceBelowNodesPx": 13
+                }
+              ],
+              "minimumProjectedNodeTextPx": 8,
+              "minimumProjectedNonEdgeTextPx": 8,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "chưa đăng nhập",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "visitor"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 2145,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "width-first",
+              "ok": true,
+              "readerWidth": 1920,
+              "diagramWidth": 1870,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 94,
+                "diagramChromePx": 94,
+                "svgPx": 1892,
+                "cardsPx": 0,
+                "viewBoxHeight": 1536
+              },
+              "viewBoxWidth": 1518,
+              "workflowLanes": [
+                {
+                  "frameId": "lane-2",
+                  "heightPx": 485,
+                  "nodeCount": 6,
+                  "nodeIds": [
+                    "catalog",
+                    "desk",
+                    "inspect",
+                    "pick",
+                    "procure",
+                    "reports"
+                  ],
+                  "nodeSpanPx": 251,
+                  "spaceAboveNodesPx": 229,
+                  "spaceBelowNodesPx": 5
+                },
+                {
+                  "frameId": "lane-1",
+                  "heightPx": 347,
+                  "nodeCount": 9,
+                  "nodeIds": [
+                    "login",
+                    "profile",
+                    "reserve",
+                    "search",
+                    "borrow",
+                    "pickup",
+                    "renew",
+                    "returnreq",
+                    "notify"
+                  ],
+                  "nodeSpanPx": 192,
+                  "spaceAboveNodesPx": 150,
+                  "spaceBelowNodesPx": 5
+                },
+                {
+                  "frameId": "lane-3",
+                  "heightPx": 308,
+                  "nodeCount": 3,
+                  "nodeIds": [
+                    "accounts",
+                    "approve",
+                    "waive"
+                  ],
+                  "nodeSpanPx": 163,
+                  "spaceAboveNodesPx": 140,
+                  "spaceBelowNodesPx": 5
+                },
+                {
+                  "frameId": "lane-4",
+                  "heightPx": 308,
+                  "nodeCount": 5,
+                  "nodeIds": [
+                    "check",
+                    "handover",
+                    "overdue",
+                    "fees",
+                    "fine"
+                  ],
+                  "nodeSpanPx": 172,
+                  "spaceAboveNodesPx": 131,
+                  "spaceBelowNodesPx": 5
+                },
+                {
+                  "frameId": "lane-0",
+                  "heightPx": 128,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "visitor",
+                    "register"
+                  ],
+                  "nodeSpanPx": 64,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 14
+                }
+              ],
+              "minimumProjectedNodeTextPx": 8,
+              "minimumProjectedNonEdgeTextPx": 8,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "chưa đăng nhập",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "visitor"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "viewerChrome": {
+          "status": "pass",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 1530,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "width-first",
+              "ok": true,
+              "readerWidth": 1376,
+              "diagramWidth": 1346,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 78,
+                "diagramChromePx": 78,
+                "svgPx": 1362,
+                "cardsPx": 0,
+                "viewBoxHeight": 1536
+              },
+              "viewBoxWidth": 1518,
+              "workflowLanes": [
+                {
+                  "frameId": "lane-2",
+                  "heightPx": 349,
+                  "nodeCount": 6,
+                  "nodeIds": [
+                    "catalog",
+                    "desk",
+                    "inspect",
+                    "pick",
+                    "procure",
+                    "reports"
+                  ],
+                  "nodeSpanPx": 181,
+                  "spaceAboveNodesPx": 165,
+                  "spaceBelowNodesPx": 4
+                },
+                {
+                  "frameId": "lane-1",
+                  "heightPx": 250,
+                  "nodeCount": 9,
+                  "nodeIds": [
+                    "login",
+                    "profile",
+                    "reserve",
+                    "search",
+                    "borrow",
+                    "pickup",
+                    "renew",
+                    "returnreq",
+                    "notify"
+                  ],
+                  "nodeSpanPx": 138,
+                  "spaceAboveNodesPx": 108,
+                  "spaceBelowNodesPx": 4
+                },
+                {
+                  "frameId": "lane-3",
+                  "heightPx": 222,
+                  "nodeCount": 3,
+                  "nodeIds": [
+                    "accounts",
+                    "approve",
+                    "waive"
+                  ],
+                  "nodeSpanPx": 117,
+                  "spaceAboveNodesPx": 101,
+                  "spaceBelowNodesPx": 4
+                },
+                {
+                  "frameId": "lane-4",
+                  "heightPx": 222,
+                  "nodeCount": 5,
+                  "nodeIds": [
+                    "check",
+                    "handover",
+                    "overdue",
+                    "fees",
+                    "fine"
+                  ],
+                  "nodeSpanPx": 124,
+                  "spaceAboveNodesPx": 94,
+                  "spaceBelowNodesPx": 4
+                },
+                {
+                  "frameId": "lane-0",
+                  "heightPx": 92,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "visitor",
+                    "register"
+                  ],
+                  "nodeSpanPx": 46,
+                  "spaceAboveNodesPx": 36,
+                  "spaceBelowNodesPx": 10
+                }
+              ],
+              "minimumProjectedNodeTextPx": 7.0935441370223975,
+              "minimumProjectedNonEdgeTextPx": 7.0935441370223975,
+              "minimumProjectedEdgeTextPx": 7.0935441370223975,
+              "minimumProjectedNodeText": "chưa đăng nhập",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "visitor"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 1758,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "width-first",
+              "ok": true,
+              "readerWidth": 1536,
+              "diagramWidth": 1506,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 1524,
+                "cardsPx": 0,
+                "viewBoxHeight": 1536
+              },
+              "viewBoxWidth": 1518,
+              "workflowLanes": [
+                {
+                  "frameId": "lane-2",
+                  "heightPx": 391,
+                  "nodeCount": 6,
+                  "nodeIds": [
+                    "catalog",
+                    "desk",
+                    "inspect",
+                    "pick",
+                    "procure",
+                    "reports"
+                  ],
+                  "nodeSpanPx": 202,
+                  "spaceAboveNodesPx": 185,
+                  "spaceBelowNodesPx": 4
+                },
+                {
+                  "frameId": "lane-1",
+                  "heightPx": 280,
+                  "nodeCount": 9,
+                  "nodeIds": [
+                    "login",
+                    "profile",
+                    "reserve",
+                    "search",
+                    "borrow",
+                    "pickup",
+                    "renew",
+                    "returnreq",
+                    "notify"
+                  ],
+                  "nodeSpanPx": 155,
+                  "spaceAboveNodesPx": 121,
+                  "spaceBelowNodesPx": 4
+                },
+                {
+                  "frameId": "lane-3",
+                  "heightPx": 248,
+                  "nodeCount": 3,
+                  "nodeIds": [
+                    "accounts",
+                    "approve",
+                    "waive"
+                  ],
+                  "nodeSpanPx": 131,
+                  "spaceAboveNodesPx": 113,
+                  "spaceBelowNodesPx": 4
+                },
+                {
+                  "frameId": "lane-4",
+                  "heightPx": 248,
+                  "nodeCount": 5,
+                  "nodeIds": [
+                    "check",
+                    "handover",
+                    "overdue",
+                    "fees",
+                    "fine"
+                  ],
+                  "nodeSpanPx": 139,
+                  "spaceAboveNodesPx": 105,
+                  "spaceBelowNodesPx": 4
+                },
+                {
+                  "frameId": "lane-0",
+                  "heightPx": 103,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "visitor",
+                    "register"
+                  ],
+                  "nodeSpanPx": 52,
+                  "spaceAboveNodesPx": 41,
+                  "spaceBelowNodesPx": 11
+                }
+              ],
+              "minimumProjectedNodeTextPx": 7.936758893280633,
+              "minimumProjectedNonEdgeTextPx": 7.936758893280633,
+              "minimumProjectedEdgeTextPx": 7.936758893280633,
+              "minimumProjectedNodeText": "chưa đăng nhập",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "visitor"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 2082,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "width-first",
+              "ok": true,
+              "readerWidth": 1856,
+              "diagramWidth": 1826,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 1848,
+                "cardsPx": 0,
+                "viewBoxHeight": 1536
+              },
+              "viewBoxWidth": 1518,
+              "workflowLanes": [
+                {
+                  "frameId": "lane-2",
+                  "heightPx": 474,
+                  "nodeCount": 6,
+                  "nodeIds": [
+                    "catalog",
+                    "desk",
+                    "inspect",
+                    "pick",
+                    "procure",
+                    "reports"
+                  ],
+                  "nodeSpanPx": 245,
+                  "spaceAboveNodesPx": 224,
+                  "spaceBelowNodesPx": 5
+                },
+                {
+                  "frameId": "lane-1",
+                  "heightPx": 339,
+                  "nodeCount": 9,
+                  "nodeIds": [
+                    "login",
+                    "profile",
+                    "reserve",
+                    "search",
+                    "borrow",
+                    "pickup",
+                    "renew",
+                    "returnreq",
+                    "notify"
+                  ],
+                  "nodeSpanPx": 188,
+                  "spaceAboveNodesPx": 147,
+                  "spaceBelowNodesPx": 5
+                },
+                {
+                  "frameId": "lane-3",
+                  "heightPx": 301,
+                  "nodeCount": 3,
+                  "nodeIds": [
+                    "accounts",
+                    "approve",
+                    "waive"
+                  ],
+                  "nodeSpanPx": 159,
+                  "spaceAboveNodesPx": 137,
+                  "spaceBelowNodesPx": 5
+                },
+                {
+                  "frameId": "lane-4",
+                  "heightPx": 301,
+                  "nodeCount": 5,
+                  "nodeIds": [
+                    "check",
+                    "handover",
+                    "overdue",
+                    "fees",
+                    "fine"
+                  ],
+                  "nodeSpanPx": 168,
+                  "spaceAboveNodesPx": 128,
+                  "spaceBelowNodesPx": 5
+                },
+                {
+                  "frameId": "lane-0",
+                  "heightPx": 125,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "visitor",
+                    "register"
+                  ],
+                  "nodeSpanPx": 63,
+                  "spaceAboveNodesPx": 49,
+                  "spaceBelowNodesPx": 13
+                }
+              ],
+              "minimumProjectedNodeTextPx": 8,
+              "minimumProjectedNonEdgeTextPx": 8,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "chưa đăng nhập",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "visitor"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 2145,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "width-first",
+              "ok": true,
+              "readerWidth": 1920,
+              "diagramWidth": 1870,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 94,
+                "diagramChromePx": 94,
+                "svgPx": 1892,
+                "cardsPx": 0,
+                "viewBoxHeight": 1536
+              },
+              "viewBoxWidth": 1518,
+              "workflowLanes": [
+                {
+                  "frameId": "lane-2",
+                  "heightPx": 485,
+                  "nodeCount": 6,
+                  "nodeIds": [
+                    "catalog",
+                    "desk",
+                    "inspect",
+                    "pick",
+                    "procure",
+                    "reports"
+                  ],
+                  "nodeSpanPx": 251,
+                  "spaceAboveNodesPx": 229,
+                  "spaceBelowNodesPx": 5
+                },
+                {
+                  "frameId": "lane-1",
+                  "heightPx": 347,
+                  "nodeCount": 9,
+                  "nodeIds": [
+                    "login",
+                    "profile",
+                    "reserve",
+                    "search",
+                    "borrow",
+                    "pickup",
+                    "renew",
+                    "returnreq",
+                    "notify"
+                  ],
+                  "nodeSpanPx": 192,
+                  "spaceAboveNodesPx": 150,
+                  "spaceBelowNodesPx": 5
+                },
+                {
+                  "frameId": "lane-3",
+                  "heightPx": 308,
+                  "nodeCount": 3,
+                  "nodeIds": [
+                    "accounts",
+                    "approve",
+                    "waive"
+                  ],
+                  "nodeSpanPx": 163,
+                  "spaceAboveNodesPx": 140,
+                  "spaceBelowNodesPx": 5
+                },
+                {
+                  "frameId": "lane-4",
+                  "heightPx": 308,
+                  "nodeCount": 5,
+                  "nodeIds": [
+                    "check",
+                    "handover",
+                    "overdue",
+                    "fees",
+                    "fine"
+                  ],
+                  "nodeSpanPx": 172,
+                  "spaceAboveNodesPx": 131,
+                  "spaceBelowNodesPx": 5
+                },
+                {
+                  "frameId": "lane-0",
+                  "heightPx": 128,
+                  "nodeCount": 2,
+                  "nodeIds": [
+                    "visitor",
+                    "register"
+                  ],
+                  "nodeSpanPx": 64,
+                  "spaceAboveNodesPx": 51,
+                  "spaceBelowNodesPx": 14
+                }
+              ],
+              "minimumProjectedNodeTextPx": 8,
+              "minimumProjectedNonEdgeTextPx": 8,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "chưa đăng nhập",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "visitor"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "captures": {
+          "status": "not-requested",
+          "screenshots": [],
+          "contactSheet": null
+        },
+        "sidecars": {
+          "receipt": "usecase-workflow-v41.browser-check.json",
+          "files": []
+        }
+      }
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "diagnostics": [
+    {
+      "code": "i18n/locale-fallback",
+      "severity": "warning",
+      "message": "meta.locale \"vi\" has no bundled catalog and no usable meta.translations; the Viewer chrome and <html lang> fall back to English.",
+      "subject": {
+        "diagramType": "workflow",
+        "path": "/meta/locale"
+      },
+      "evidence": {
+        "locale": "vi",
+        "bundledLocales": [
+          "en",
+          "zh-CN",
+          "zh-TW",
+          "es",
+          "ko",
+          "ar"
+        ]
+      },
+      "supportedFixes": [
+        "Supply meta.translations for this locale.",
+        "Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar."
+      ]
+    }
+  ],
+  "evidence": {
+    "receipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\workflow-usecase-v41-20261124-110257\\usecase-workflow-v41.finalize.json",
+    "summaryReceipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\workflow-usecase-v41-20261124-110257\\usecase-workflow-v41.finalize-summary.json",
+    "browserCheckReceipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\workflow-usecase-v41-20261124-110257\\usecase-workflow-v41.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "finishedAt": "2026-11-24T04:04:30.138Z",
+  "durationMs": 4169,
+  "update": {
+    "status": "update_available",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.3.0",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.0",
+    "severity": "normal",
+    "summary": "Adds Code Analysis & Architecture Diagnosis, Story walkthroughs and 1080p video, PR walkthroughs, automatic architecture placement, and lighter installs.",
+    "checkedAt": "2026-11-24T04:03:52.973Z",
+    "source": "cache",
+    "noticeRequired": true,
+    "noticeText": "Archify update: 3.2.0 → 3.3.0. A previous check at 2026-11-24T04:03:52.973Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.0. Would you like me to update Archify?",
+    "eventKey": "archify@sha256:00e4ff53267aee7dabf22ed333360cd3e380db20271a50264ae146ee25cf2538"
+  }
+}

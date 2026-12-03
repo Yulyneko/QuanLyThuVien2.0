@@ -1,0 +1,2990 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "class",
+  "quality": "standard",
+  "startedAt": "2026-11-24T04:04:01.584Z",
+  "specification": {
+    "path": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\class-domain-v41-20261124-110257\\candidate.json",
+    "sha256": "0b2e51f3e16d27d81fe3f120e52c4fe3d24d18982b687234fc3883494e1c3197",
+    "bytes": 15661
+  },
+  "artifact": {
+    "path": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\class-domain-v41-20261124-110257\\class-diagram-v41.html",
+    "sha256": "5a6ed3985816a7d40bd18da5c6aa2d2a2959922edf710818233015a0c7c20709",
+    "bytes": 964547
+  },
+  "stages": {
+    "validate": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": null,
+      "execution": "embedded-in-deliver",
+      "command": [
+        "C:\\Users\\Lenovo\\AppData\\Roaming\\fnm\\node-versions\\v26.13.1\\installation\\node.exe",
+        "C:\\Users\\Lenovo\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "deliver",
+        "class",
+        "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\class-domain-v41-20261124-110257\\candidate.json",
+        "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\class-domain-v41-20261124-110257\\class-diagram-v41.html",
+        "--quality",
+        "standard",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "validate",
+        "specification": {
+          "sha256": "0b2e51f3e16d27d81fe3f120e52c4fe3d24d18982b687234fc3883494e1c3197",
+          "bytes": 15661
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "standard",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 21,
+          "compositionIssues": [
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_observer",
+                "from": "notification_center",
+                "to": "library_observer",
+                "label": "phát sự kiện",
+                "collectionIndex": 13,
+                "artifactIndex": 14
+              },
+              "otherRelationship": {
+                "id": "r_factory",
+                "from": "document_factory",
+                "to": "document_item",
+                "label": "tạo lớp con",
+                "collectionIndex": 34,
+                "artifactIndex": 30
+              },
+              "point": [
+                1028,
+                1456.5
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_copy_slot",
+                "from": "document_copy",
+                "to": "slot",
+                "label": "nằm tại ô",
+                "collectionIndex": 20,
+                "artifactIndex": 18
+              },
+              "otherRelationship": {
+                "id": "r_res_doc",
+                "from": "reservation",
+                "to": "document_item",
+                "label": "tài liệu",
+                "collectionIndex": 32,
+                "artifactIndex": 28
+              },
+              "point": [
+                1036,
+                445
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_copy_slot",
+                "from": "document_copy",
+                "to": "slot",
+                "label": "nằm tại ô",
+                "collectionIndex": 20,
+                "artifactIndex": 18
+              },
+              "otherRelationship": {
+                "id": "r_factory",
+                "from": "document_factory",
+                "to": "document_item",
+                "label": "tạo lớp con",
+                "collectionIndex": 34,
+                "artifactIndex": 30
+              },
+              "point": [
+                1028,
+                445
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_loan_copy",
+                "from": "loan",
+                "to": "document_copy",
+                "label": "mượn bản sao",
+                "collectionIndex": 24,
+                "artifactIndex": 20
+              },
+              "otherRelationship": {
+                "id": "r_fine_type",
+                "from": "fine_record",
+                "to": "fine_type",
+                "label": "loại phạt",
+                "collectionIndex": 29,
+                "artifactIndex": 25
+              },
+              "point": [
+                494,
+                694
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_loan_copy",
+                "from": "loan",
+                "to": "document_copy",
+                "label": "mượn bản sao",
+                "collectionIndex": 24,
+                "artifactIndex": 20
+              },
+              "otherRelationship": {
+                "id": "r_notify_person",
+                "from": "notification_center",
+                "to": "person",
+                "label": "gửi tới người nhận",
+                "collectionIndex": 35,
+                "artifactIndex": 31
+              },
+              "point": [
+                494,
+                838
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_loan_lib",
+                "from": "loan",
+                "to": "librarian",
+                "label": "người xử lý",
+                "collectionIndex": 26,
+                "artifactIndex": 22
+              },
+              "otherRelationship": {
+                "id": "r_res_reader",
+                "from": "reservation",
+                "to": "reader",
+                "label": "người đặt",
+                "collectionIndex": 31,
+                "artifactIndex": 27
+              },
+              "point": [
+                331.8,
+                1067
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_loan_lib",
+                "from": "loan",
+                "to": "librarian",
+                "label": "người xử lý",
+                "collectionIndex": 26,
+                "artifactIndex": 22
+              },
+              "otherRelationship": {
+                "id": "r_qr_reader",
+                "from": "qr_token",
+                "to": "reader",
+                "label": "chủ token",
+                "collectionIndex": 40,
+                "artifactIndex": 35
+              },
+              "point": [
+                331.8,
+                1153
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_loan_status",
+                "from": "loan",
+                "to": "loan_status",
+                "label": "trạng thái",
+                "collectionIndex": 27,
+                "artifactIndex": 23
+              },
+              "otherRelationship": {
+                "id": "r_fine_type",
+                "from": "fine_record",
+                "to": "fine_type",
+                "label": "loại phạt",
+                "collectionIndex": 29,
+                "artifactIndex": 25
+              },
+              "point": [
+                747,
+                929
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_loan_status",
+                "from": "loan",
+                "to": "loan_status",
+                "label": "trạng thái",
+                "collectionIndex": 27,
+                "artifactIndex": 23
+              },
+              "otherRelationship": {
+                "id": "r_qr_copy",
+                "from": "qr_token",
+                "to": "document_copy",
+                "label": "QR bản sao",
+                "collectionIndex": 41,
+                "artifactIndex": 36
+              },
+              "point": [
+                621,
+                929
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_fine_loan",
+                "from": "fine_record",
+                "to": "loan",
+                "label": "của phiếu",
+                "collectionIndex": 28,
+                "artifactIndex": 24
+              },
+              "otherRelationship": {
+                "id": "r_notify_person",
+                "from": "notification_center",
+                "to": "person",
+                "label": "gửi tới người nhận",
+                "collectionIndex": 35,
+                "artifactIndex": 31
+              },
+              "point": [
+                331.8,
+                838
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_fine_type",
+                "from": "fine_record",
+                "to": "fine_type",
+                "label": "loại phạt",
+                "collectionIndex": 29,
+                "artifactIndex": 25
+              },
+              "otherRelationship": {
+                "id": "r_res_reader",
+                "from": "reservation",
+                "to": "reader",
+                "label": "người đặt",
+                "collectionIndex": 31,
+                "artifactIndex": 27
+              },
+              "point": [
+                747,
+                1067
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_fine_type",
+                "from": "fine_record",
+                "to": "fine_type",
+                "label": "loại phạt",
+                "collectionIndex": 29,
+                "artifactIndex": 25
+              },
+              "otherRelationship": {
+                "id": "r_notify_person",
+                "from": "notification_center",
+                "to": "person",
+                "label": "gửi tới người nhận",
+                "collectionIndex": 35,
+                "artifactIndex": 31
+              },
+              "point": [
+                747,
+                838
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_fine_type",
+                "from": "fine_record",
+                "to": "fine_type",
+                "label": "loại phạt",
+                "collectionIndex": 29,
+                "artifactIndex": 25
+              },
+              "otherRelationship": {
+                "id": "r_qr_copy",
+                "from": "qr_token",
+                "to": "document_copy",
+                "label": "QR bản sao",
+                "collectionIndex": 41,
+                "artifactIndex": 36
+              },
+              "point": [
+                621,
+                694
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_res_reader",
+                "from": "reservation",
+                "to": "reader",
+                "label": "người đặt",
+                "collectionIndex": 31,
+                "artifactIndex": 27
+              },
+              "otherRelationship": {
+                "id": "r_factory",
+                "from": "document_factory",
+                "to": "document_item",
+                "label": "tạo lớp con",
+                "collectionIndex": 34,
+                "artifactIndex": 30
+              },
+              "point": [
+                1028,
+                1127
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_res_reader",
+                "from": "reservation",
+                "to": "reader",
+                "label": "người đặt",
+                "collectionIndex": 31,
+                "artifactIndex": 27
+              },
+              "otherRelationship": {
+                "id": "r_notify_person",
+                "from": "notification_center",
+                "to": "person",
+                "label": "gửi tới người nhận",
+                "collectionIndex": 35,
+                "artifactIndex": 31
+              },
+              "point": [
+                1063,
+                1127
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_res_reader",
+                "from": "reservation",
+                "to": "reader",
+                "label": "người đặt",
+                "collectionIndex": 31,
+                "artifactIndex": 27
+              },
+              "otherRelationship": {
+                "id": "r_qr_copy",
+                "from": "qr_token",
+                "to": "document_copy",
+                "label": "QR bản sao",
+                "collectionIndex": 41,
+                "artifactIndex": 36
+              },
+              "point": [
+                621,
+                1067
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_res_doc",
+                "from": "reservation",
+                "to": "document_item",
+                "label": "tài liệu",
+                "collectionIndex": 32,
+                "artifactIndex": 28
+              },
+              "otherRelationship": {
+                "id": "r_notify_person",
+                "from": "notification_center",
+                "to": "person",
+                "label": "gửi tới người nhận",
+                "collectionIndex": 35,
+                "artifactIndex": 31
+              },
+              "point": [
+                1063,
+                1101
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_factory",
+                "from": "document_factory",
+                "to": "document_item",
+                "label": "tạo lớp con",
+                "collectionIndex": 34,
+                "artifactIndex": 30
+              },
+              "otherRelationship": {
+                "id": "r_notify_person",
+                "from": "notification_center",
+                "to": "person",
+                "label": "gửi tới người nhận",
+                "collectionIndex": 35,
+                "artifactIndex": 31
+              },
+              "point": [
+                1028,
+                838
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_factory",
+                "from": "document_factory",
+                "to": "document_item",
+                "label": "tạo lớp con",
+                "collectionIndex": 34,
+                "artifactIndex": 30
+              },
+              "otherRelationship": {
+                "id": "r_res_service",
+                "from": "reservation_service",
+                "to": "reservation",
+                "label": "quản lý hàng đợi",
+                "collectionIndex": 43,
+                "artifactIndex": 38
+              },
+              "point": [
+                1028,
+                1448.5
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_notify_person",
+                "from": "notification_center",
+                "to": "person",
+                "label": "gửi tới người nhận",
+                "collectionIndex": 35,
+                "artifactIndex": 31
+              },
+              "otherRelationship": {
+                "id": "r_qr_copy",
+                "from": "qr_token",
+                "to": "document_copy",
+                "label": "QR bản sao",
+                "collectionIndex": 41,
+                "artifactIndex": 36
+              },
+              "point": [
+                621,
+                838
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_notify_person",
+                "from": "notification_center",
+                "to": "person",
+                "label": "gửi tới người nhận",
+                "collectionIndex": 35,
+                "artifactIndex": 31
+              },
+              "otherRelationship": {
+                "id": "r_res_service",
+                "from": "reservation_service",
+                "to": "reservation",
+                "label": "quản lý hàng đợi",
+                "collectionIndex": 43,
+                "artifactIndex": 38
+              },
+              "point": [
+                1063,
+                1153
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "deliver": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 1456,
+      "command": [
+        "C:\\Users\\Lenovo\\AppData\\Roaming\\fnm\\node-versions\\v26.13.1\\installation\\node.exe",
+        "C:\\Users\\Lenovo\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "deliver",
+        "class",
+        "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\class-domain-v41-20261124-110257\\candidate.json",
+        "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\class-domain-v41-20261124-110257\\class-diagram-v41.html",
+        "--quality",
+        "standard",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "receiptId": "973f95ba-696d-46d6-8fd2-a240c481a027",
+        "ok": true,
+        "command": "deliver",
+        "type": "class",
+        "input": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\class-domain-v41-20261124-110257\\candidate.json",
+        "output": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\class-domain-v41-20261124-110257\\class-diagram-v41.html",
+        "specification": {
+          "sha256": "0b2e51f3e16d27d81fe3f120e52c4fe3d24d18982b687234fc3883494e1c3197",
+          "bytes": 15661
+        },
+        "artifact": {
+          "sha256": "5a6ed3985816a7d40bd18da5c6aa2d2a2959922edf710818233015a0c7c20709",
+          "bytes": 964547
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "standard",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 21,
+          "compositionIssues": [
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_observer",
+                "from": "notification_center",
+                "to": "library_observer",
+                "label": "phát sự kiện",
+                "collectionIndex": 13,
+                "artifactIndex": 14
+              },
+              "otherRelationship": {
+                "id": "r_factory",
+                "from": "document_factory",
+                "to": "document_item",
+                "label": "tạo lớp con",
+                "collectionIndex": 34,
+                "artifactIndex": 30
+              },
+              "point": [
+                1028,
+                1456.5
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_copy_slot",
+                "from": "document_copy",
+                "to": "slot",
+                "label": "nằm tại ô",
+                "collectionIndex": 20,
+                "artifactIndex": 18
+              },
+              "otherRelationship": {
+                "id": "r_res_doc",
+                "from": "reservation",
+                "to": "document_item",
+                "label": "tài liệu",
+                "collectionIndex": 32,
+                "artifactIndex": 28
+              },
+              "point": [
+                1036,
+                445
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_copy_slot",
+                "from": "document_copy",
+                "to": "slot",
+                "label": "nằm tại ô",
+                "collectionIndex": 20,
+                "artifactIndex": 18
+              },
+              "otherRelationship": {
+                "id": "r_factory",
+                "from": "document_factory",
+                "to": "document_item",
+                "label": "tạo lớp con",
+                "collectionIndex": 34,
+                "artifactIndex": 30
+              },
+              "point": [
+                1028,
+                445
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_loan_copy",
+                "from": "loan",
+                "to": "document_copy",
+                "label": "mượn bản sao",
+                "collectionIndex": 24,
+                "artifactIndex": 20
+              },
+              "otherRelationship": {
+                "id": "r_fine_type",
+                "from": "fine_record",
+                "to": "fine_type",
+                "label": "loại phạt",
+                "collectionIndex": 29,
+                "artifactIndex": 25
+              },
+              "point": [
+                494,
+                694
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_loan_copy",
+                "from": "loan",
+                "to": "document_copy",
+                "label": "mượn bản sao",
+                "collectionIndex": 24,
+                "artifactIndex": 20
+              },
+              "otherRelationship": {
+                "id": "r_notify_person",
+                "from": "notification_center",
+                "to": "person",
+                "label": "gửi tới người nhận",
+                "collectionIndex": 35,
+                "artifactIndex": 31
+              },
+              "point": [
+                494,
+                838
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_loan_lib",
+                "from": "loan",
+                "to": "librarian",
+                "label": "người xử lý",
+                "collectionIndex": 26,
+                "artifactIndex": 22
+              },
+              "otherRelationship": {
+                "id": "r_res_reader",
+                "from": "reservation",
+                "to": "reader",
+                "label": "người đặt",
+                "collectionIndex": 31,
+                "artifactIndex": 27
+              },
+              "point": [
+                331.8,
+                1067
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_loan_lib",
+                "from": "loan",
+                "to": "librarian",
+                "label": "người xử lý",
+                "collectionIndex": 26,
+                "artifactIndex": 22
+              },
+              "otherRelationship": {
+                "id": "r_qr_reader",
+                "from": "qr_token",
+                "to": "reader",
+                "label": "chủ token",
+                "collectionIndex": 40,
+                "artifactIndex": 35
+              },
+              "point": [
+                331.8,
+                1153
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_loan_status",
+                "from": "loan",
+                "to": "loan_status",
+                "label": "trạng thái",
+                "collectionIndex": 27,
+                "artifactIndex": 23
+              },
+              "otherRelationship": {
+                "id": "r_fine_type",
+                "from": "fine_record",
+                "to": "fine_type",
+                "label": "loại phạt",
+                "collectionIndex": 29,
+                "artifactIndex": 25
+              },
+              "point": [
+                747,
+                929
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_loan_status",
+                "from": "loan",
+                "to": "loan_status",
+                "label": "trạng thái",
+                "collectionIndex": 27,
+                "artifactIndex": 23
+              },
+              "otherRelationship": {
+                "id": "r_qr_copy",
+                "from": "qr_token",
+                "to": "document_copy",
+                "label": "QR bản sao",
+                "collectionIndex": 41,
+                "artifactIndex": 36
+              },
+              "point": [
+                621,
+                929
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_fine_loan",
+                "from": "fine_record",
+                "to": "loan",
+                "label": "của phiếu",
+                "collectionIndex": 28,
+                "artifactIndex": 24
+              },
+              "otherRelationship": {
+                "id": "r_notify_person",
+                "from": "notification_center",
+                "to": "person",
+                "label": "gửi tới người nhận",
+                "collectionIndex": 35,
+                "artifactIndex": 31
+              },
+              "point": [
+                331.8,
+                838
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_fine_type",
+                "from": "fine_record",
+                "to": "fine_type",
+                "label": "loại phạt",
+                "collectionIndex": 29,
+                "artifactIndex": 25
+              },
+              "otherRelationship": {
+                "id": "r_res_reader",
+                "from": "reservation",
+                "to": "reader",
+                "label": "người đặt",
+                "collectionIndex": 31,
+                "artifactIndex": 27
+              },
+              "point": [
+                747,
+                1067
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_fine_type",
+                "from": "fine_record",
+                "to": "fine_type",
+                "label": "loại phạt",
+                "collectionIndex": 29,
+                "artifactIndex": 25
+              },
+              "otherRelationship": {
+                "id": "r_notify_person",
+                "from": "notification_center",
+                "to": "person",
+                "label": "gửi tới người nhận",
+                "collectionIndex": 35,
+                "artifactIndex": 31
+              },
+              "point": [
+                747,
+                838
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_fine_type",
+                "from": "fine_record",
+                "to": "fine_type",
+                "label": "loại phạt",
+                "collectionIndex": 29,
+                "artifactIndex": 25
+              },
+              "otherRelationship": {
+                "id": "r_qr_copy",
+                "from": "qr_token",
+                "to": "document_copy",
+                "label": "QR bản sao",
+                "collectionIndex": 41,
+                "artifactIndex": 36
+              },
+              "point": [
+                621,
+                694
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_res_reader",
+                "from": "reservation",
+                "to": "reader",
+                "label": "người đặt",
+                "collectionIndex": 31,
+                "artifactIndex": 27
+              },
+              "otherRelationship": {
+                "id": "r_factory",
+                "from": "document_factory",
+                "to": "document_item",
+                "label": "tạo lớp con",
+                "collectionIndex": 34,
+                "artifactIndex": 30
+              },
+              "point": [
+                1028,
+                1127
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_res_reader",
+                "from": "reservation",
+                "to": "reader",
+                "label": "người đặt",
+                "collectionIndex": 31,
+                "artifactIndex": 27
+              },
+              "otherRelationship": {
+                "id": "r_notify_person",
+                "from": "notification_center",
+                "to": "person",
+                "label": "gửi tới người nhận",
+                "collectionIndex": 35,
+                "artifactIndex": 31
+              },
+              "point": [
+                1063,
+                1127
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_res_reader",
+                "from": "reservation",
+                "to": "reader",
+                "label": "người đặt",
+                "collectionIndex": 31,
+                "artifactIndex": 27
+              },
+              "otherRelationship": {
+                "id": "r_qr_copy",
+                "from": "qr_token",
+                "to": "document_copy",
+                "label": "QR bản sao",
+                "collectionIndex": 41,
+                "artifactIndex": 36
+              },
+              "point": [
+                621,
+                1067
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_res_doc",
+                "from": "reservation",
+                "to": "document_item",
+                "label": "tài liệu",
+                "collectionIndex": 32,
+                "artifactIndex": 28
+              },
+              "otherRelationship": {
+                "id": "r_notify_person",
+                "from": "notification_center",
+                "to": "person",
+                "label": "gửi tới người nhận",
+                "collectionIndex": 35,
+                "artifactIndex": 31
+              },
+              "point": [
+                1063,
+                1101
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_factory",
+                "from": "document_factory",
+                "to": "document_item",
+                "label": "tạo lớp con",
+                "collectionIndex": 34,
+                "artifactIndex": 30
+              },
+              "otherRelationship": {
+                "id": "r_notify_person",
+                "from": "notification_center",
+                "to": "person",
+                "label": "gửi tới người nhận",
+                "collectionIndex": 35,
+                "artifactIndex": 31
+              },
+              "point": [
+                1028,
+                838
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_factory",
+                "from": "document_factory",
+                "to": "document_item",
+                "label": "tạo lớp con",
+                "collectionIndex": 34,
+                "artifactIndex": 30
+              },
+              "otherRelationship": {
+                "id": "r_res_service",
+                "from": "reservation_service",
+                "to": "reservation",
+                "label": "quản lý hàng đợi",
+                "collectionIndex": 43,
+                "artifactIndex": 38
+              },
+              "point": [
+                1028,
+                1448.5
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_notify_person",
+                "from": "notification_center",
+                "to": "person",
+                "label": "gửi tới người nhận",
+                "collectionIndex": 35,
+                "artifactIndex": 31
+              },
+              "otherRelationship": {
+                "id": "r_qr_copy",
+                "from": "qr_token",
+                "to": "document_copy",
+                "label": "QR bản sao",
+                "collectionIndex": 41,
+                "artifactIndex": 36
+              },
+              "point": [
+                621,
+                838
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_notify_person",
+                "from": "notification_center",
+                "to": "person",
+                "label": "gửi tới người nhận",
+                "collectionIndex": 35,
+                "artifactIndex": 31
+              },
+              "otherRelationship": {
+                "id": "r_res_service",
+                "from": "reservation_service",
+                "to": "reservation",
+                "label": "quản lý hàng đợi",
+                "collectionIndex": 43,
+                "artifactIndex": 38
+              },
+              "point": [
+                1063,
+                1153
+              ]
+            }
+          ]
+        },
+        "diagnostics": [
+          {
+            "code": "i18n/locale-fallback",
+            "severity": "warning",
+            "message": "meta.locale \"vi\" has no bundled catalog and no usable meta.translations; the Viewer chrome and <html lang> fall back to English.",
+            "subject": {
+              "diagramType": "class",
+              "path": "/meta/locale"
+            },
+            "evidence": {
+              "locale": "vi",
+              "bundledLocales": [
+                "en",
+                "zh-CN",
+                "zh-TW",
+                "es",
+                "ko",
+                "ar"
+              ]
+            },
+            "supportedFixes": [
+              "Supply meta.translations for this locale.",
+              "Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar."
+            ]
+          }
+        ],
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      },
+      "stderr": "archify: meta.locale \"vi\" has no bundled catalog and no usable meta.translations; the Viewer chrome and <html lang> fall back to English."
+    },
+    "check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 229,
+      "command": [
+        "C:\\Users\\Lenovo\\AppData\\Roaming\\fnm\\node-versions\\v26.13.1\\installation\\node.exe",
+        "C:\\Users\\Lenovo\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "check",
+        "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\class-domain-v41-20261124-110257\\class-diagram-v41.html",
+        "--require-provenance"
+      ],
+      "receipt": {
+        "ok": true,
+        "file": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\class-domain-v41-20261124-110257\\class-diagram-v41.html",
+        "artifact": {
+          "sha256": "5a6ed3985816a7d40bd18da5c6aa2d2a2959922edf710818233015a0c7c20709",
+          "bytes": 964547
+        },
+        "checks": [
+          {
+            "name": "single_svg",
+            "ok": true,
+            "details": [
+              "found 1 <svg> block(s)"
+            ]
+          },
+          {
+            "name": "finite_svg",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "orthogonal_arrows",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "label_route_clearance",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "relationship_crossings",
+            "ok": true,
+            "details": [
+              "[composition/proper-crossing] standard relationship id \"r_observer\" (\"notification_center\" -> \"library_observer\") crosses relationship id \"r_factory\" (\"document_factory\" -> \"document_item\") at [1028, 1456.5]",
+              "[composition/proper-crossing] standard relationship id \"r_copy_slot\" (\"document_copy\" -> \"slot\") crosses relationship id \"r_res_doc\" (\"reservation\" -> \"document_item\") at [1036, 445]",
+              "[composition/proper-crossing] standard relationship id \"r_copy_slot\" (\"document_copy\" -> \"slot\") crosses relationship id \"r_factory\" (\"document_factory\" -> \"document_item\") at [1028, 445]",
+              "[composition/proper-crossing] standard relationship id \"r_loan_copy\" (\"loan\" -> \"document_copy\") crosses relationship id \"r_fine_type\" (\"fine_record\" -> \"fine_type\") at [494, 694]",
+              "[composition/proper-crossing] standard relationship id \"r_loan_copy\" (\"loan\" -> \"document_copy\") crosses relationship id \"r_notify_person\" (\"notification_center\" -> \"person\") at [494, 838]",
+              "[composition/proper-crossing] standard relationship id \"r_loan_lib\" (\"loan\" -> \"librarian\") crosses relationship id \"r_res_reader\" (\"reservation\" -> \"reader\") at [331.8, 1067]",
+              "[composition/proper-crossing] standard relationship id \"r_loan_lib\" (\"loan\" -> \"librarian\") crosses relationship id \"r_qr_reader\" (\"qr_token\" -> \"reader\") at [331.8, 1153]",
+              "[composition/proper-crossing] standard relationship id \"r_loan_status\" (\"loan\" -> \"loan_status\") crosses relationship id \"r_fine_type\" (\"fine_record\" -> \"fine_type\") at [747, 929]",
+              "[composition/proper-crossing] standard relationship id \"r_loan_status\" (\"loan\" -> \"loan_status\") crosses relationship id \"r_qr_copy\" (\"qr_token\" -> \"document_copy\") at [621, 929]",
+              "[composition/proper-crossing] standard relationship id \"r_fine_loan\" (\"fine_record\" -> \"loan\") crosses relationship id \"r_notify_person\" (\"notification_center\" -> \"person\") at [331.8, 838]",
+              "[composition/proper-crossing] standard relationship id \"r_fine_type\" (\"fine_record\" -> \"fine_type\") crosses relationship id \"r_res_reader\" (\"reservation\" -> \"reader\") at [747, 1067]",
+              "[composition/proper-crossing] standard relationship id \"r_fine_type\" (\"fine_record\" -> \"fine_type\") crosses relationship id \"r_notify_person\" (\"notification_center\" -> \"person\") at [747, 838]",
+              "[composition/proper-crossing] standard relationship id \"r_fine_type\" (\"fine_record\" -> \"fine_type\") crosses relationship id \"r_qr_copy\" (\"qr_token\" -> \"document_copy\") at [621, 694]",
+              "[composition/proper-crossing] standard relationship id \"r_res_reader\" (\"reservation\" -> \"reader\") crosses relationship id \"r_factory\" (\"document_factory\" -> \"document_item\") at [1028, 1127]",
+              "[composition/proper-crossing] standard relationship id \"r_res_reader\" (\"reservation\" -> \"reader\") crosses relationship id \"r_notify_person\" (\"notification_center\" -> \"person\") at [1063, 1127]",
+              "[composition/proper-crossing] standard relationship id \"r_res_reader\" (\"reservation\" -> \"reader\") crosses relationship id \"r_qr_copy\" (\"qr_token\" -> \"document_copy\") at [621, 1067]",
+              "[composition/proper-crossing] standard relationship id \"r_res_doc\" (\"reservation\" -> \"document_item\") crosses relationship id \"r_notify_person\" (\"notification_center\" -> \"person\") at [1063, 1101]",
+              "[composition/proper-crossing] standard relationship id \"r_factory\" (\"document_factory\" -> \"document_item\") crosses relationship id \"r_notify_person\" (\"notification_center\" -> \"person\") at [1028, 838]",
+              "[composition/proper-crossing] standard relationship id \"r_factory\" (\"document_factory\" -> \"document_item\") crosses relationship id \"r_res_service\" (\"reservation_service\" -> \"reservation\") at [1028, 1448.5]",
+              "[composition/proper-crossing] standard relationship id \"r_notify_person\" (\"notification_center\" -> \"person\") crosses relationship id \"r_qr_copy\" (\"qr_token\" -> \"document_copy\") at [621, 838]",
+              "[composition/proper-crossing] standard relationship id \"r_notify_person\" (\"notification_center\" -> \"person\") crosses relationship id \"r_res_service\" (\"reservation_service\" -> \"reservation\") at [1063, 1153]"
+            ]
+          },
+          {
+            "name": "relationship_corridors",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "container_border_runs",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "route_rhythm",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "legend_clearance",
+            "ok": true,
+            "details": []
+          }
+        ],
+        "composition": {
+          "schemaVersion": 1,
+          "profile": "standard",
+          "status": "pass",
+          "summary": {
+            "errors": 0,
+            "warnings": 21
+          },
+          "metrics": {
+            "properCrossings": 21,
+            "resolvedCrossovers": 0,
+            "ambiguousCorridors": 0,
+            "arrowheadCollisions": 0,
+            "containerBorderRuns": 0,
+            "labelRouteClearanceIssues": 0,
+            "labelCanvasOverflowIssues": 0,
+            "minLabelRouteClearance": 5,
+            "desktopReadabilityIssues": 0,
+            "viewportHeightIssues": 0,
+            "minProjectedNodeTextPx": 6.360691144708424,
+            "maxBends": 4,
+            "routesOverSuggestedBends": 15,
+            "maxStretch": 1.676,
+            "routesOverSuggestedStretch": 1,
+            "minSegmentPx": 24,
+            "minInteriorSegmentPx": 24,
+            "shortSegmentCount": 0,
+            "shortEndpointSegmentCount": 0,
+            "shortInteriorSegmentCount": 0,
+            "microSegmentCount": 0
+          },
+          "suggestedLimits": {
+            "bendsPerRelationship": 2,
+            "stretch": 1.35,
+            "segmentPx": 16,
+            "microSegmentPx": 8
+          },
+          "routeReview": {
+            "crossings": [],
+            "detours": [
+              {
+                "relationship": {
+                  "id": "r_admin",
+                  "from": "admin",
+                  "to": "person",
+                  "label": "",
+                  "collectionIndex": 6,
+                  "artifactIndex": 7
+                },
+                "bends": 4,
+                "stretch": 1.306,
+                "directCorridorBlockers": [
+                  {
+                    "id": "reader",
+                    "label": "Reader",
+                    "box": [
+                      66.5,
+                      1075,
+                      180,
+                      104
+                    ]
+                  },
+                  {
+                    "id": "librarian",
+                    "label": "Librarian",
+                    "box": [
+                      66.5,
+                      1303,
+                      180,
+                      84
+                    ]
+                  }
+                ]
+              },
+              {
+                "relationship": {
+                  "id": "r_lecturer",
+                  "from": "lecturer_policy",
+                  "to": "borrow_policy",
+                  "label": "",
+                  "collectionIndex": 8,
+                  "artifactIndex": 9
+                },
+                "bends": 4,
+                "stretch": 1.089,
+                "directCorridorBlockers": [
+                  {
+                    "id": "student_policy",
+                    "label": "StudentPolicy",
+                    "box": [
+                      414,
+                      1679,
+                      186,
+                      64
+                    ]
+                  }
+                ]
+              },
+              {
+                "relationship": {
+                  "id": "r_staff",
+                  "from": "staff_policy",
+                  "to": "borrow_policy",
+                  "label": "",
+                  "collectionIndex": 9,
+                  "artifactIndex": 10
+                },
+                "bends": 3,
+                "stretch": 1.048,
+                "directCorridorBlockers": [
+                  {
+                    "id": "student_policy",
+                    "label": "StudentPolicy",
+                    "box": [
+                      414,
+                      1679,
+                      186,
+                      64
+                    ]
+                  },
+                  {
+                    "id": "lecturer_policy",
+                    "label": "LecturerPolicy",
+                    "box": [
+                      763.5,
+                      1679,
+                      195,
+                      64
+                    ]
+                  }
+                ]
+              },
+              {
+                "relationship": {
+                  "id": "r_lost",
+                  "from": "lost_fine",
+                  "to": "fine_strategy",
+                  "label": "",
+                  "collectionIndex": 11,
+                  "artifactIndex": 12
+                },
+                "bends": 3,
+                "stretch": 1.078,
+                "directCorridorBlockers": [
+                  {
+                    "id": "overdue_fine",
+                    "label": "OverdueFine",
+                    "box": [
+                      382.5,
+                      1817,
+                      249,
+                      64
+                    ]
+                  }
+                ]
+              },
+              {
+                "relationship": {
+                  "id": "r_damage",
+                  "from": "damage_fine",
+                  "to": "fine_strategy",
+                  "label": "",
+                  "collectionIndex": 12,
+                  "artifactIndex": 13
+                },
+                "bends": 4,
+                "stretch": 1.077,
+                "directCorridorBlockers": [
+                  {
+                    "id": "overdue_fine",
+                    "label": "OverdueFine",
+                    "box": [
+                      382.5,
+                      1817,
+                      249,
+                      64
+                    ]
+                  },
+                  {
+                    "id": "lost_fine",
+                    "label": "LostFine",
+                    "box": [
+                      736.5,
+                      1817,
+                      249,
+                      64
+                    ]
+                  }
+                ]
+              },
+              {
+                "relationship": {
+                  "id": "r_doc_policy",
+                  "from": "document_item",
+                  "to": "loan_policy",
+                  "label": "chính sách mượn",
+                  "collectionIndex": 18,
+                  "artifactIndex": 16
+                },
+                "bends": 4,
+                "stretch": 1.211,
+                "directCorridorBlockers": [
+                  {
+                    "id": "category",
+                    "label": "Category",
+                    "box": [
+                      771,
+                      55,
+                      180,
+                      104
+                    ]
+                  }
+                ]
+              },
+              {
+                "relationship": {
+                  "id": "r_fine_strategy",
+                  "from": "fine_record",
+                  "to": "fine_strategy",
+                  "label": "tính bằng strategy",
+                  "collectionIndex": 30,
+                  "artifactIndex": 26
+                },
+                "bends": 4,
+                "stretch": 1.272,
+                "directCorridorBlockers": [
+                  {
+                    "id": "person",
+                    "label": "Person",
+                    "box": [
+                      66.5,
+                      862,
+                      180,
+                      134
+                    ]
+                  },
+                  {
+                    "id": "reader",
+                    "label": "Reader",
+                    "box": [
+                      66.5,
+                      1075,
+                      180,
+                      104
+                    ]
+                  },
+                  {
+                    "id": "librarian",
+                    "label": "Librarian",
+                    "box": [
+                      66.5,
+                      1303,
+                      180,
+                      84
+                    ]
+                  },
+                  {
+                    "id": "admin",
+                    "label": "Admin",
+                    "box": [
+                      66.5,
+                      1526,
+                      180,
+                      64
+                    ]
+                  },
+                  {
+                    "id": "borrow_policy",
+                    "label": "BorrowPolicy",
+                    "box": [
+                      66.5,
+                      1674,
+                      180,
+                      74
+                    ]
+                  }
+                ]
+              },
+              {
+                "relationship": {
+                  "id": "r_res_reader",
+                  "from": "reservation",
+                  "to": "reader",
+                  "label": "người đặt",
+                  "collectionIndex": 31,
+                  "artifactIndex": 27
+                },
+                "bends": 4,
+                "stretch": 1.138,
+                "directCorridorBlockers": [
+                  {
+                    "id": "fine_type",
+                    "label": "FineType",
+                    "box": [
+                      771,
+                      1070,
+                      180,
+                      114
+                    ]
+                  }
+                ]
+              },
+              {
+                "relationship": {
+                  "id": "r_res_doc",
+                  "from": "reservation",
+                  "to": "document_item",
+                  "label": "tài liệu",
+                  "collectionIndex": 32,
+                  "artifactIndex": 28
+                },
+                "bends": 4,
+                "stretch": 1
+              },
+              {
+                "relationship": {
+                  "id": "r_reader_policy",
+                  "from": "reader",
+                  "to": "borrow_policy",
+                  "label": "hạn mức theo loại",
+                  "collectionIndex": 33,
+                  "artifactIndex": 29
+                },
+                "bends": 4,
+                "stretch": 1.676,
+                "directCorridorBlockers": [
+                  {
+                    "id": "librarian",
+                    "label": "Librarian",
+                    "box": [
+                      66.5,
+                      1303,
+                      180,
+                      84
+                    ]
+                  },
+                  {
+                    "id": "admin",
+                    "label": "Admin",
+                    "box": [
+                      66.5,
+                      1526,
+                      180,
+                      64
+                    ]
+                  }
+                ]
+              },
+              {
+                "relationship": {
+                  "id": "r_factory",
+                  "from": "document_factory",
+                  "to": "document_item",
+                  "label": "tạo lớp con",
+                  "collectionIndex": 34,
+                  "artifactIndex": 30
+                },
+                "bends": 4,
+                "stretch": 1
+              },
+              {
+                "relationship": {
+                  "id": "r_notify_person",
+                  "from": "notification_center",
+                  "to": "person",
+                  "label": "gửi tới người nhận",
+                  "collectionIndex": 35,
+                  "artifactIndex": 31
+                },
+                "bends": 3,
+                "stretch": 1.034
+              },
+              {
+                "relationship": {
+                  "id": "r_po_budget",
+                  "from": "purchase_order",
+                  "to": "budget",
+                  "label": "trừ ngân sách năm",
+                  "collectionIndex": 39,
+                  "artifactIndex": 34
+                },
+                "bends": 4,
+                "stretch": 1.197,
+                "directCorridorBlockers": [
+                  {
+                    "id": "po_item",
+                    "label": "PurchaseOrderItem",
+                    "box": [
+                      750.5,
+                      1950,
+                      221,
+                      104
+                    ]
+                  }
+                ]
+              },
+              {
+                "relationship": {
+                  "id": "r_qr_copy",
+                  "from": "qr_token",
+                  "to": "document_copy",
+                  "label": "QR bản sao",
+                  "collectionIndex": 41,
+                  "artifactIndex": 36
+                },
+                "bends": 3,
+                "stretch": 1.056,
+                "directCorridorBlockers": [
+                  {
+                    "id": "loan",
+                    "label": "Loan",
+                    "box": [
+                      417,
+                      857,
+                      180,
+                      144
+                    ]
+                  }
+                ]
+              },
+              {
+                "relationship": {
+                  "id": "r_res_service",
+                  "from": "reservation_service",
+                  "to": "reservation",
+                  "label": "quản lý hàng đợi",
+                  "collectionIndex": 43,
+                  "artifactIndex": 38
+                },
+                "bends": 4,
+                "stretch": 1
+              }
+            ]
+          },
+          "leadingSpace": {
+            "measured": false,
+            "reviewSuggested": false
+          },
+          "desktopReadability": {
+            "budgetBasis": "legacy-930",
+            "readerContract": "declared-wide-v1",
+            "availableDiagramWidth": 930,
+            "actualBudgetPx": 930,
+            "limit": "legacy",
+            "requestedTargetPx": 7.5,
+            "requestedTargetMet": false,
+            "hardFloorPx": 6,
+            "hardFloorMet": true,
+            "minimumOwner": {
+              "kind": "edge",
+              "id": "r_observer",
+              "from": "notification_center",
+              "to": "library_observer"
+            },
+            "minimumSourceTextPx": 9.5,
+            "minimumProjectedTextPx": 6.360691144708424,
+            "semanticTextCount": 279
+          },
+          "issues": [
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_observer",
+                "from": "notification_center",
+                "to": "library_observer",
+                "label": "phát sự kiện",
+                "collectionIndex": 13,
+                "artifactIndex": 14
+              },
+              "otherRelationship": {
+                "id": "r_factory",
+                "from": "document_factory",
+                "to": "document_item",
+                "label": "tạo lớp con",
+                "collectionIndex": 34,
+                "artifactIndex": 30
+              },
+              "point": [
+                1028,
+                1456.5
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_copy_slot",
+                "from": "document_copy",
+                "to": "slot",
+                "label": "nằm tại ô",
+                "collectionIndex": 20,
+                "artifactIndex": 18
+              },
+              "otherRelationship": {
+                "id": "r_res_doc",
+                "from": "reservation",
+                "to": "document_item",
+                "label": "tài liệu",
+                "collectionIndex": 32,
+                "artifactIndex": 28
+              },
+              "point": [
+                1036,
+                445
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_copy_slot",
+                "from": "document_copy",
+                "to": "slot",
+                "label": "nằm tại ô",
+                "collectionIndex": 20,
+                "artifactIndex": 18
+              },
+              "otherRelationship": {
+                "id": "r_factory",
+                "from": "document_factory",
+                "to": "document_item",
+                "label": "tạo lớp con",
+                "collectionIndex": 34,
+                "artifactIndex": 30
+              },
+              "point": [
+                1028,
+                445
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_loan_copy",
+                "from": "loan",
+                "to": "document_copy",
+                "label": "mượn bản sao",
+                "collectionIndex": 24,
+                "artifactIndex": 20
+              },
+              "otherRelationship": {
+                "id": "r_fine_type",
+                "from": "fine_record",
+                "to": "fine_type",
+                "label": "loại phạt",
+                "collectionIndex": 29,
+                "artifactIndex": 25
+              },
+              "point": [
+                494,
+                694
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_loan_copy",
+                "from": "loan",
+                "to": "document_copy",
+                "label": "mượn bản sao",
+                "collectionIndex": 24,
+                "artifactIndex": 20
+              },
+              "otherRelationship": {
+                "id": "r_notify_person",
+                "from": "notification_center",
+                "to": "person",
+                "label": "gửi tới người nhận",
+                "collectionIndex": 35,
+                "artifactIndex": 31
+              },
+              "point": [
+                494,
+                838
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_loan_lib",
+                "from": "loan",
+                "to": "librarian",
+                "label": "người xử lý",
+                "collectionIndex": 26,
+                "artifactIndex": 22
+              },
+              "otherRelationship": {
+                "id": "r_res_reader",
+                "from": "reservation",
+                "to": "reader",
+                "label": "người đặt",
+                "collectionIndex": 31,
+                "artifactIndex": 27
+              },
+              "point": [
+                331.8,
+                1067
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_loan_lib",
+                "from": "loan",
+                "to": "librarian",
+                "label": "người xử lý",
+                "collectionIndex": 26,
+                "artifactIndex": 22
+              },
+              "otherRelationship": {
+                "id": "r_qr_reader",
+                "from": "qr_token",
+                "to": "reader",
+                "label": "chủ token",
+                "collectionIndex": 40,
+                "artifactIndex": 35
+              },
+              "point": [
+                331.8,
+                1153
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_loan_status",
+                "from": "loan",
+                "to": "loan_status",
+                "label": "trạng thái",
+                "collectionIndex": 27,
+                "artifactIndex": 23
+              },
+              "otherRelationship": {
+                "id": "r_fine_type",
+                "from": "fine_record",
+                "to": "fine_type",
+                "label": "loại phạt",
+                "collectionIndex": 29,
+                "artifactIndex": 25
+              },
+              "point": [
+                747,
+                929
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_loan_status",
+                "from": "loan",
+                "to": "loan_status",
+                "label": "trạng thái",
+                "collectionIndex": 27,
+                "artifactIndex": 23
+              },
+              "otherRelationship": {
+                "id": "r_qr_copy",
+                "from": "qr_token",
+                "to": "document_copy",
+                "label": "QR bản sao",
+                "collectionIndex": 41,
+                "artifactIndex": 36
+              },
+              "point": [
+                621,
+                929
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_fine_loan",
+                "from": "fine_record",
+                "to": "loan",
+                "label": "của phiếu",
+                "collectionIndex": 28,
+                "artifactIndex": 24
+              },
+              "otherRelationship": {
+                "id": "r_notify_person",
+                "from": "notification_center",
+                "to": "person",
+                "label": "gửi tới người nhận",
+                "collectionIndex": 35,
+                "artifactIndex": 31
+              },
+              "point": [
+                331.8,
+                838
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_fine_type",
+                "from": "fine_record",
+                "to": "fine_type",
+                "label": "loại phạt",
+                "collectionIndex": 29,
+                "artifactIndex": 25
+              },
+              "otherRelationship": {
+                "id": "r_res_reader",
+                "from": "reservation",
+                "to": "reader",
+                "label": "người đặt",
+                "collectionIndex": 31,
+                "artifactIndex": 27
+              },
+              "point": [
+                747,
+                1067
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_fine_type",
+                "from": "fine_record",
+                "to": "fine_type",
+                "label": "loại phạt",
+                "collectionIndex": 29,
+                "artifactIndex": 25
+              },
+              "otherRelationship": {
+                "id": "r_notify_person",
+                "from": "notification_center",
+                "to": "person",
+                "label": "gửi tới người nhận",
+                "collectionIndex": 35,
+                "artifactIndex": 31
+              },
+              "point": [
+                747,
+                838
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_fine_type",
+                "from": "fine_record",
+                "to": "fine_type",
+                "label": "loại phạt",
+                "collectionIndex": 29,
+                "artifactIndex": 25
+              },
+              "otherRelationship": {
+                "id": "r_qr_copy",
+                "from": "qr_token",
+                "to": "document_copy",
+                "label": "QR bản sao",
+                "collectionIndex": 41,
+                "artifactIndex": 36
+              },
+              "point": [
+                621,
+                694
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_res_reader",
+                "from": "reservation",
+                "to": "reader",
+                "label": "người đặt",
+                "collectionIndex": 31,
+                "artifactIndex": 27
+              },
+              "otherRelationship": {
+                "id": "r_factory",
+                "from": "document_factory",
+                "to": "document_item",
+                "label": "tạo lớp con",
+                "collectionIndex": 34,
+                "artifactIndex": 30
+              },
+              "point": [
+                1028,
+                1127
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_res_reader",
+                "from": "reservation",
+                "to": "reader",
+                "label": "người đặt",
+                "collectionIndex": 31,
+                "artifactIndex": 27
+              },
+              "otherRelationship": {
+                "id": "r_notify_person",
+                "from": "notification_center",
+                "to": "person",
+                "label": "gửi tới người nhận",
+                "collectionIndex": 35,
+                "artifactIndex": 31
+              },
+              "point": [
+                1063,
+                1127
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_res_reader",
+                "from": "reservation",
+                "to": "reader",
+                "label": "người đặt",
+                "collectionIndex": 31,
+                "artifactIndex": 27
+              },
+              "otherRelationship": {
+                "id": "r_qr_copy",
+                "from": "qr_token",
+                "to": "document_copy",
+                "label": "QR bản sao",
+                "collectionIndex": 41,
+                "artifactIndex": 36
+              },
+              "point": [
+                621,
+                1067
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_res_doc",
+                "from": "reservation",
+                "to": "document_item",
+                "label": "tài liệu",
+                "collectionIndex": 32,
+                "artifactIndex": 28
+              },
+              "otherRelationship": {
+                "id": "r_notify_person",
+                "from": "notification_center",
+                "to": "person",
+                "label": "gửi tới người nhận",
+                "collectionIndex": 35,
+                "artifactIndex": 31
+              },
+              "point": [
+                1063,
+                1101
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_factory",
+                "from": "document_factory",
+                "to": "document_item",
+                "label": "tạo lớp con",
+                "collectionIndex": 34,
+                "artifactIndex": 30
+              },
+              "otherRelationship": {
+                "id": "r_notify_person",
+                "from": "notification_center",
+                "to": "person",
+                "label": "gửi tới người nhận",
+                "collectionIndex": 35,
+                "artifactIndex": 31
+              },
+              "point": [
+                1028,
+                838
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_factory",
+                "from": "document_factory",
+                "to": "document_item",
+                "label": "tạo lớp con",
+                "collectionIndex": 34,
+                "artifactIndex": 30
+              },
+              "otherRelationship": {
+                "id": "r_res_service",
+                "from": "reservation_service",
+                "to": "reservation",
+                "label": "quản lý hàng đợi",
+                "collectionIndex": 43,
+                "artifactIndex": 38
+              },
+              "point": [
+                1028,
+                1448.5
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_notify_person",
+                "from": "notification_center",
+                "to": "person",
+                "label": "gửi tới người nhận",
+                "collectionIndex": 35,
+                "artifactIndex": 31
+              },
+              "otherRelationship": {
+                "id": "r_qr_copy",
+                "from": "qr_token",
+                "to": "document_copy",
+                "label": "QR bản sao",
+                "collectionIndex": 41,
+                "artifactIndex": 36
+              },
+              "point": [
+                621,
+                838
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_notify_person",
+                "from": "notification_center",
+                "to": "person",
+                "label": "gửi tới người nhận",
+                "collectionIndex": 35,
+                "artifactIndex": 31
+              },
+              "otherRelationship": {
+                "id": "r_res_service",
+                "from": "reservation_service",
+                "to": "reservation",
+                "label": "quản lý hàng đợi",
+                "collectionIndex": 43,
+                "artifactIndex": 38
+              },
+              "point": [
+                1063,
+                1153
+              ]
+            }
+          ]
+        },
+        "provenance": "current",
+        "deliveryReceiptId": "973f95ba-696d-46d6-8fd2-a240c481a027"
+      }
+    },
+    "browser-check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 3568,
+      "command": [
+        "C:\\Users\\Lenovo\\AppData\\Roaming\\fnm\\node-versions\\v26.13.1\\installation\\node.exe",
+        "C:\\Users\\Lenovo\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "browser-check",
+        "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\class-domain-v41-20261124-110257\\class-diagram-v41.html",
+        "--json",
+        "--require-provenance"
+      ],
+      "execution": "in-process",
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "browser-check",
+        "evidenceKind": "automated-browser",
+        "status": "pass",
+        "visualReview": "not-requested",
+        "provenance": "current",
+        "deliveryReceiptId": "973f95ba-696d-46d6-8fd2-a240c481a027",
+        "artifact": {
+          "path": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\class-domain-v41-20261124-110257\\class-diagram-v41.html",
+          "sha256": "5a6ed3985816a7d40bd18da5c6aa2d2a2959922edf710818233015a0c7c20709",
+          "bytes": 964547
+        },
+        "state": {
+          "detail": "read",
+          "motion": "still"
+        },
+        "chrome": {
+          "status": "available",
+          "executable": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
+        },
+        "diagnostics": [],
+        "containment": {
+          "status": "pass",
+          "policy": "fit-or-reader-declared-readable-vertical-scroll",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 1780,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 978,
+              "diagramWidth": 948,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 99,
+                "diagramChromePx": 78,
+                "svgPx": 1590,
+                "cardsPx": 0,
+                "viewBoxHeight": 2330
+              },
+              "viewBoxWidth": 1389,
+              "minimumProjectedNodeTextPx": 6.4838012958963285,
+              "minimumProjectedNonEdgeTextPx": 7.50755939524838,
+              "minimumProjectedEdgeTextPx": 6.4838012958963285,
+              "minimumProjectedNodeText": "phát sự kiện",
+              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "edge",
+                "id": "r_observer",
+                "from": "notification_center",
+                "to": "library_observer"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 1846,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 978,
+              "diagramWidth": 948,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 107,
+                "diagramChromePx": 84,
+                "svgPx": 1590,
+                "cardsPx": 0,
+                "viewBoxHeight": 2330
+              },
+              "viewBoxWidth": 1389,
+              "minimumProjectedNodeTextPx": 6.4838012958963285,
+              "minimumProjectedNonEdgeTextPx": 7.50755939524838,
+              "minimumProjectedEdgeTextPx": 6.4838012958963285,
+              "minimumProjectedNodeText": "phát sự kiện",
+              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "edge",
+                "id": "r_observer",
+                "from": "notification_center",
+                "to": "library_observer"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 1846,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 978,
+              "diagramWidth": 948,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 107,
+                "diagramChromePx": 84,
+                "svgPx": 1590,
+                "cardsPx": 0,
+                "viewBoxHeight": 2330
+              },
+              "viewBoxWidth": 1389,
+              "minimumProjectedNodeTextPx": 6.4838012958963285,
+              "minimumProjectedNonEdgeTextPx": 7.50755939524838,
+              "minimumProjectedEdgeTextPx": 6.4838012958963285,
+              "minimumProjectedNodeText": "phát sự kiện",
+              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "edge",
+                "id": "r_observer",
+                "from": "notification_center",
+                "to": "library_observer"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 1864,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 998,
+              "diagramWidth": 948,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 115,
+                "diagramChromePx": 94,
+                "svgPx": 1590,
+                "cardsPx": 0,
+                "viewBoxHeight": 2330
+              },
+              "viewBoxWidth": 1389,
+              "minimumProjectedNodeTextPx": 6.4838012958963285,
+              "minimumProjectedNonEdgeTextPx": 7.50755939524838,
+              "minimumProjectedEdgeTextPx": 6.4838012958963285,
+              "minimumProjectedNodeText": "phát sự kiện",
+              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "edge",
+                "id": "r_observer",
+                "from": "notification_center",
+                "to": "library_observer"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "themeStates": {
+          "status": "pass",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1440,
+              "height": 900,
+              "requestedTheme": "dark",
+              "resolvedTheme": "dark",
+              "ok": true
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "requestedTheme": "dark",
+              "resolvedTheme": "dark",
+              "ok": true
+            }
+          ]
+        },
+        "readability": {
+          "status": "pass",
+          "minimumProjectedNodeTextPx": 6,
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 1780,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 978,
+              "diagramWidth": 948,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 99,
+                "diagramChromePx": 78,
+                "svgPx": 1590,
+                "cardsPx": 0,
+                "viewBoxHeight": 2330
+              },
+              "viewBoxWidth": 1389,
+              "minimumProjectedNodeTextPx": 6.4838012958963285,
+              "minimumProjectedNonEdgeTextPx": 7.50755939524838,
+              "minimumProjectedEdgeTextPx": 6.4838012958963285,
+              "minimumProjectedNodeText": "phát sự kiện",
+              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "edge",
+                "id": "r_observer",
+                "from": "notification_center",
+                "to": "library_observer"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 1846,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 978,
+              "diagramWidth": 948,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 107,
+                "diagramChromePx": 84,
+                "svgPx": 1590,
+                "cardsPx": 0,
+                "viewBoxHeight": 2330
+              },
+              "viewBoxWidth": 1389,
+              "minimumProjectedNodeTextPx": 6.4838012958963285,
+              "minimumProjectedNonEdgeTextPx": 7.50755939524838,
+              "minimumProjectedEdgeTextPx": 6.4838012958963285,
+              "minimumProjectedNodeText": "phát sự kiện",
+              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "edge",
+                "id": "r_observer",
+                "from": "notification_center",
+                "to": "library_observer"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 1846,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 978,
+              "diagramWidth": 948,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 107,
+                "diagramChromePx": 84,
+                "svgPx": 1590,
+                "cardsPx": 0,
+                "viewBoxHeight": 2330
+              },
+              "viewBoxWidth": 1389,
+              "minimumProjectedNodeTextPx": 6.4838012958963285,
+              "minimumProjectedNonEdgeTextPx": 7.50755939524838,
+              "minimumProjectedEdgeTextPx": 6.4838012958963285,
+              "minimumProjectedNodeText": "phát sự kiện",
+              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "edge",
+                "id": "r_observer",
+                "from": "notification_center",
+                "to": "library_observer"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 1864,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 998,
+              "diagramWidth": 948,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 115,
+                "diagramChromePx": 94,
+                "svgPx": 1590,
+                "cardsPx": 0,
+                "viewBoxHeight": 2330
+              },
+              "viewBoxWidth": 1389,
+              "minimumProjectedNodeTextPx": 6.4838012958963285,
+              "minimumProjectedNonEdgeTextPx": 7.50755939524838,
+              "minimumProjectedEdgeTextPx": 6.4838012958963285,
+              "minimumProjectedNodeText": "phát sự kiện",
+              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "edge",
+                "id": "r_observer",
+                "from": "notification_center",
+                "to": "library_observer"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "viewerChrome": {
+          "status": "pass",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 1780,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 978,
+              "diagramWidth": 948,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 99,
+                "diagramChromePx": 78,
+                "svgPx": 1590,
+                "cardsPx": 0,
+                "viewBoxHeight": 2330
+              },
+              "viewBoxWidth": 1389,
+              "minimumProjectedNodeTextPx": 6.4838012958963285,
+              "minimumProjectedNonEdgeTextPx": 7.50755939524838,
+              "minimumProjectedEdgeTextPx": 6.4838012958963285,
+              "minimumProjectedNodeText": "phát sự kiện",
+              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "edge",
+                "id": "r_observer",
+                "from": "notification_center",
+                "to": "library_observer"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 1846,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 978,
+              "diagramWidth": 948,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 107,
+                "diagramChromePx": 84,
+                "svgPx": 1590,
+                "cardsPx": 0,
+                "viewBoxHeight": 2330
+              },
+              "viewBoxWidth": 1389,
+              "minimumProjectedNodeTextPx": 6.4838012958963285,
+              "minimumProjectedNonEdgeTextPx": 7.50755939524838,
+              "minimumProjectedEdgeTextPx": 6.4838012958963285,
+              "minimumProjectedNodeText": "phát sự kiện",
+              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "edge",
+                "id": "r_observer",
+                "from": "notification_center",
+                "to": "library_observer"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 1846,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 978,
+              "diagramWidth": 948,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 107,
+                "diagramChromePx": 84,
+                "svgPx": 1590,
+                "cardsPx": 0,
+                "viewBoxHeight": 2330
+              },
+              "viewBoxWidth": 1389,
+              "minimumProjectedNodeTextPx": 6.4838012958963285,
+              "minimumProjectedNonEdgeTextPx": 7.50755939524838,
+              "minimumProjectedEdgeTextPx": 6.4838012958963285,
+              "minimumProjectedNodeText": "phát sự kiện",
+              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "edge",
+                "id": "r_observer",
+                "from": "notification_center",
+                "to": "library_observer"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 1864,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 998,
+              "diagramWidth": 948,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 115,
+                "diagramChromePx": 94,
+                "svgPx": 1590,
+                "cardsPx": 0,
+                "viewBoxHeight": 2330
+              },
+              "viewBoxWidth": 1389,
+              "minimumProjectedNodeTextPx": 6.4838012958963285,
+              "minimumProjectedNonEdgeTextPx": 7.50755939524838,
+              "minimumProjectedEdgeTextPx": 6.4838012958963285,
+              "minimumProjectedNodeText": "phát sự kiện",
+              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "edge",
+                "id": "r_observer",
+                "from": "notification_center",
+                "to": "library_observer"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "captures": {
+          "status": "not-requested",
+          "screenshots": [],
+          "contactSheet": null
+        },
+        "sidecars": {
+          "receipt": "class-diagram-v41.browser-check.json",
+          "files": []
+        }
+      }
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "diagnostics": [
+    {
+      "code": "i18n/locale-fallback",
+      "severity": "warning",
+      "message": "meta.locale \"vi\" has no bundled catalog and no usable meta.translations; the Viewer chrome and <html lang> fall back to English.",
+      "subject": {
+        "diagramType": "class",
+        "path": "/meta/locale"
+      },
+      "evidence": {
+        "locale": "vi",
+        "bundledLocales": [
+          "en",
+          "zh-CN",
+          "zh-TW",
+          "es",
+          "ko",
+          "ar"
+        ]
+      },
+      "supportedFixes": [
+        "Supply meta.translations for this locale.",
+        "Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar."
+      ]
+    }
+  ],
+  "evidence": {
+    "receipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\class-domain-v41-20261124-110257\\class-diagram-v41.finalize.json",
+    "summaryReceipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\class-domain-v41-20261124-110257\\class-diagram-v41.finalize-summary.json",
+    "browserCheckReceipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\class-domain-v41-20261124-110257\\class-diagram-v41.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "finishedAt": "2026-11-24T04:04:07.440Z",
+  "durationMs": 5855,
+  "update": {
+    "status": "update_available",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.3.0",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.0",
+    "severity": "normal",
+    "summary": "Adds Code Analysis & Architecture Diagnosis, Story walkthroughs and 1080p video, PR walkthroughs, automatic architecture placement, and lighter installs.",
+    "checkedAt": "2026-11-24T04:03:52.973Z",
+    "source": "cache",
+    "noticeRequired": true,
+    "noticeText": "Archify update: 3.2.0 → 3.3.0. A previous check at 2026-11-24T04:03:52.973Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.0. Would you like me to update Archify?",
+    "eventKey": "archify@sha256:00e4ff53267aee7dabf22ed333360cd3e380db20271a50264ae146ee25cf2538"
+  }
+}

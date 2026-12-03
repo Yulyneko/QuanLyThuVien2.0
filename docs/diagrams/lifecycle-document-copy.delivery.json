@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "e85c582c-3c00-4da2-a3ae-895c5e1845ec",
+  "status": "current",
+  "command": "deliver",
+  "type": "lifecycle",
+  "input": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\lifecycle-document-copy-v41-20261124-110257\\candidate.json",
+  "output": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\lifecycle-document-copy-v41-20261124-110257\\lifecycle-document-copy-v41.html",
+  "specification": {
+    "sha256": "eccb3effbf8677c002ac78a78fa5f550fde145779d52a5bd48722e7082b635e7",
+    "bytes": 4238
+  },
+  "artifact": {
+    "sha256": "9a18f5f6df7553a29eb225ed2fcd5385def00dca08ec61b7ea2134b5c33e71f1",
+    "bytes": 848445
+  }
+}
