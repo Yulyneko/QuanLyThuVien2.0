@@ -1,0 +1,3 @@
+# Maven Wrapper: keep the Unix script LF so it stays executable on Linux/macOS
+mvnw text eol=lf
+mvnw.cmd text eol=crlf

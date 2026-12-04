@@ -7,7 +7,7 @@
     <groupId>com.quanlythuvien</groupId>
     <artifactId>quanlythuvien</artifactId>
     <version>1.0.0-SNAPSHOT</version>
-    <packaging>jar</packaging>
+    <packaging>war</packaging>
 
     <name>QuanLyThuVien - Library Management System</name>
     <description>Đồ án Java: Quản lý thư viện (Anti-Slop Factory compliant)</description>
@@ -29,6 +29,10 @@
         <hikaricp.version>5.1.0</hikaricp.version>
         <slf4j.version>2.0.13</slf4j.version>
         <logback.version>1.5.3</logback.version>
+        <servlet.version>3.1.0</servlet.version>
+        <jstl.version>1.2</jstl.version>
+        <taglibs-standard.version>1.2.5</taglibs-standard.version>
+        <war-plugin.version>3.4.0</war-plugin.version>
     </properties>
 
     <dependencyManagement>
@@ -50,6 +54,24 @@
     </dependencyManagement>
 
     <dependencies>
+        <!-- Web: Tomcat 9 uses the javax.servlet namespace (NOT jakarta) -->
+        <dependency>
+            <groupId>javax.servlet</groupId>
+            <artifactId>javax.servlet-api</artifactId>
+            <version>${servlet.version}</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>javax.servlet</groupId>
+            <artifactId>jstl</artifactId>
+            <version>${jstl.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.taglibs</groupId>
+            <artifactId>taglibs-standard-impl</artifactId>
+            <version>${taglibs-standard.version}</version>
+        </dependency>
+
         <!-- Database -->
         <dependency>
             <groupId>com.mysql</groupId>
@@ -114,6 +136,16 @@
     <build>
 
         <plugins>
+            <!-- War: assemble the deployable for Tomcat 9 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-war-plugin</artifactId>
+                <version>${war-plugin.version}</version>
+                <configuration>
+                    <failOnMissingWebXml>false</failOnMissingWebXml>
+                </configuration>
+            </plugin>
+
             <!-- Compiler: strict warnings -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -245,26 +277,6 @@
                                 </rule>
                             </rules>
                         </configuration>
-                    </execution>
-                </executions>
-            </plugin>
-
-            <!-- Shade: Fat jar for deployment -->
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-shade-plugin</artifactId>
-                <version>3.5.1</version>
-                <configuration>
-                    <transformers>
-                        <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
-                            <mainClass>quanlythuvien.QuanLyThuVien</mainClass>
-                        </transformer>
-                    </transformers>
-                </configuration>
-                <executions>
-                    <execution>
-                        <phase>package</phase>
-                        <goals><goal>shade</goal></goals>
                     </execution>
                 </executions>
             </plugin>

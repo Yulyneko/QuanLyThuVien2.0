@@ -51,10 +51,35 @@ mvn test
 # 4. Full build with quality gates
 mvn clean verify
 
-# 5. Run application
-java -jar target/quanlythuvien-1.0.0-SNAPSHOT.jar [username] [password]
-# Default: reader1 / 123456
+# 5. Package the web application (WAR)
+./mvnw.cmd -B -DskipTests package
 ```
+
+The build now produces `target/quanlythuvien-1.0.0-SNAPSHOT.war`
+(Servlet 3.1, `javax.servlet` namespace). It runs on both Tomcat 8.5 (XAMPP)
+and Tomcat 9; it does not run on Tomcat 10+ (jakarta namespace).
+
+### Deploy the WAR on Tomcat 8.5/9 (Windows, XAMPP)
+
+```powershell
+# 1. Package
+.\mvnw.cmd -B -DskipTests package
+
+# 2. Copy with the name that defines the context path
+Copy-Item target\quanlythuvien-1.0.0-SNAPSHOT.war C:\xampp\tomcat\webapps\quanlythuvien.war
+
+# 3. Start Tomcat (CATALINA_HOME/JAVA_HOME must be set)
+C:\xampp\tomcat\bin\startup.bat
+
+# 4. Open http://localhost:8080/quanlythuvien/
+#    / redirects to /login, which currently renders the placeholder login page.
+```
+
+Notes:
+- The WAR is built for Servlet 3.1, so it deploys without descriptor warnings on
+  Tomcat 8.5 (XAMPP) and Tomcat 9.
+- The script `mvnw.cmd` (Maven Wrapper 3.3.4) downloads Maven 3.9.9 on first run;
+  no global Maven installation or PATH change is required.
 
 ### Docker (Production)
 ```bash
