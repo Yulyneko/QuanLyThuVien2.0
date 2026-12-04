@@ -70,9 +70,10 @@
 - Test: `src/test/java/quanlythuvien/db/SchemaParityTest.java`
 
 **Interfaces:**
-- Produces: 3 file schema giống nhau về cấu trúc; hằng đường dẫn trong test.
+- Produces: 2 file schema trong repo (main + test) giống nhau về cấu trúc; hằng đường dẫn trong test.
+- Ghi chú (R1): bản canonical `QuanLyThuVien/database/schema.sql` nằm ngoài repo nên **không** đưa vào test so sánh; test chỉ so hai bản trong `src/`.
 
-- [ ] **Step 1:** Viết test đọc 3 file, so `CREATE TABLE`=27, `CREATE VIEW`=2, `CREATE TRIGGER`=12, `CREATE PROCEDURE`=3 và so hash sau khi bỏ dòng comment.
+- [ ] **Step 1:** Viết test đọc `src/main/resources/schema.sql` và `src/test/resources/schema.sql`, so `CREATE TABLE`=27, `CREATE VIEW`=2, `CREATE TRIGGER`=12, `CREATE PROCEDURE`=3 và so hash sau khi bỏ dòng comment.
 - [ ] **Step 2:** Chạy test → FAIL (2 bản đang lệch).
 - [ ] **Step 3:** Copy bản canonical `QuanLyThuVien/database/schema.sql` đè 2 bản còn lại.
 - [ ] **Step 4:** Chạy lại test → PASS; chạy `mvnw.cmd -B test`.
