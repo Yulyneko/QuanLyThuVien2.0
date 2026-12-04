@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Java 17, Tomcat 9 ⇒ chỉ dùng `javax.servlet`; không `jakarta.*`.
+- Java 17, Tomcat 9 ⇒ chỉ dùng `javax.servlet`; không `jakarta.*`. Descriptor để **3.1** để chạy được cả XAMPP Tomcat 8.5 trên máy demo.
 - Không `System.out/err`, không `printStackTrace()`, không empty catch, không `import *`.
 - Mọi SQL dùng `PreparedStatement`; không nối chuỗi SQL.
 - Credential chỉ từ `DB_URL`, `DB_USER`, `DB_PASSWORD`.
@@ -45,7 +45,7 @@
 
 - [ ] **Step 1:** Viết `BuildWiringTest` khẳng định `Class.forName("javax.servlet.http.HttpServlet")` và `jakarta.servlet.http.HttpServlet` **không** nạp được (đúng phía `javax`).
 - [ ] **Step 2:** Chạy `mvnw.cmd -B test -Dtest=BuildWiringTest` → FAIL vì chưa có dependency servlet.
-- [ ] **Step 3:** Đổi `packaging` sang `war`, thêm `javax.servlet-api:4.0.1` (provided), `jstl:1.2`, `taglibs-standard-impl`; thêm plugin `maven-war-plugin` với `failOnMissingWebXml=false`; tạo `web.xml` servlet 4.0 và `index.jsp` redirect `/login`. Máy chưa có `mvn`: tải `apache-maven-3.9.9-bin.zip` vào `C:\Users\Lenovo\Tools\maven`, chạy `mvn -N wrapper:wrapper` để sinh `mvnw.cmd`, không sửa PATH hệ thống.
+- [ ] **Step 3:** Đổi `packaging` sang `war`, thêm `javax.servlet-api:3.1.0` (provided), `jstl:1.2`, `taglibs-standard-impl`; thêm plugin `maven-war-plugin` với `failOnMissingWebXml=false`; tạo `web.xml` descriptor 3.1 và `index.jsp` redirect `/login`. Máy chưa có `mvn`: tải `apache-maven-3.9.9-bin.zip` vào `C:\Users\Lenovo\Tools\maven`, chạy `mvn -N wrapper:wrapper` để sinh `mvnw.cmd`, không sửa PATH hệ thống.
 - [ ] **Step 4:** Chạy `mvnw.cmd -B test -Dtest=BuildWiringTest` và `mvnw.cmd -B -DskipTests package`; kiểm tra file `.war` tồn tại và chứa `WEB-INF/web.xml`.
 - [ ] **Step 5:** Deploy tay: copy `.war` vào `C:\xampp\tomcat\webapps`, mở `http://localhost:8080/quanlythuvien/` thấy trang login tạm; ghi lại vào `README.md`.
 - [ ] **Step 6:** Commit `build: chuyen sang war va them servlet api`.

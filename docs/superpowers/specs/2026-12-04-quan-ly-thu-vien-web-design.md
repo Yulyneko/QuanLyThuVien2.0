@@ -97,7 +97,7 @@ src/main/webapp/
 
 ## 6. Quyết định kỹ thuật
 
-1. **`packaging=war`**, thêm `javax.servlet-api:4.0.1` (provided), `jstl:1.2`, `taglibs-standard-*` (impl). Giữ class `QuanLyThuVien` cho health check nhưng không đóng gói `jar` nữa; README cập nhật cách deploy `target/*.war` vào `C:\xampp\tomcat\webapps`.
+1. **`packaging=war`**, thêm `javax.servlet-api:3.1.0` (provided), `jstl:1.2`, `taglibs-standard-*` (impl). Giữ class `QuanLyThuVien` cho health check nhưng không đóng gói `jar` nữa; README cập nhật cách deploy `target/*.war` vào `C:\xampp\tomcat\webapps`. Descriptor 3.1 để chạy được cả Tomcat 8.5 (XAMPP) lẫn Tomcat 9.
 2. **QR = token 120 giây, không phải mã thẻ tĩnh.** `QrTokenService` đã sinh chuỗi 8 ký tự (bỏ `I,O,0,1`), TTL 120s, lưu SHA-256, tiêu huỷ bằng `UPDATE ... WHERE used_at IS NULL`. Demo hiển thị token trên màn hình rồi nhập tay 8 ký tự; ảnh QR chỉ để minh hoạ. Không thêm ZXing ở bản nộp (`lib/` không có, webcam là rủi ro demo); hợp đồng service không đổi nên sau này gắn ZXing chỉ là thêm nguồn token.
 3. **Một `schema.sql` canonical**: copy `QuanLyThuVien/database/schema.sql` sang `src/main/resources/schema.sql` và `src/test/resources/schema.sql`; thêm test so khớp 3 bản (đếm bảng/view/trigger + hash chuẩn hoá) để không trôi.
 4. **Test 2 tầng**: unit (Mockito, chạy mọi nơi) + integration (Testcontainers, tag `integration`). Local không có Docker ⇒ `mvn test` mặc định loại tag `integration`; CI chạy đủ. Ghi rõ trong README, không hạ gate coverage.
