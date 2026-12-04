@@ -1,5 +1,7 @@
 package quanlythuvien.model;
 
+import java.io.Serializable;
+
 /**
  * Authenticated user kept in the HTTP session.
  *
@@ -7,5 +9,7 @@ package quanlythuvien.model;
  * @param fullName display name
  * @param role     authorization role
  */
-public record SessionUser(String personId, String fullName, Role role) {
+public record SessionUser(String personId, String fullName, Role role) implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 }

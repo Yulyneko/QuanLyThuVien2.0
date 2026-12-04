@@ -7,21 +7,70 @@
 
     <display-name>QuanLyThuVien</display-name>
 
+    <!-- Filter order is the declaration order below: Encoding -> Auth -> Role -> Csrf. -->
+    <filter>
+        <filter-name>encodingFilter</filter-name>
+        <filter-class>quanlythuvien.web.filter.EncodingFilter</filter-class>
+    </filter>
+    <filter>
+        <filter-name>authFilter</filter-name>
+        <filter-class>quanlythuvien.web.filter.AuthFilter</filter-class>
+    </filter>
+    <filter>
+        <filter-name>roleFilter</filter-name>
+        <filter-class>quanlythuvien.web.filter.RoleFilter</filter-class>
+    </filter>
+    <filter>
+        <filter-name>csrfFilter</filter-name>
+        <filter-class>quanlythuvien.web.filter.CsrfFilter</filter-class>
+    </filter>
+
+    <filter-mapping>
+        <filter-name>encodingFilter</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+    <filter-mapping>
+        <filter-name>authFilter</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+    <filter-mapping>
+        <filter-name>roleFilter</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+    <filter-mapping>
+        <filter-name>csrfFilter</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+
+    <servlet>
+        <servlet-name>loginServlet</servlet-name>
+        <servlet-class>quanlythuvien.web.servlet.LoginServlet</servlet-class>
+    </servlet>
+    <servlet>
+        <servlet-name>logoutServlet</servlet-name>
+        <servlet-class>quanlythuvien.web.servlet.LogoutServlet</servlet-class>
+    </servlet>
+
+    <servlet-mapping>
+        <servlet-name>loginServlet</servlet-name>
+        <url-pattern>/login</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>logoutServlet</servlet-name>
+        <url-pattern>/logout</url-pattern>
+    </servlet-mapping>
+
+    <session-config>
+        <session-timeout>30</session-timeout>
+    </session-config>
+
+    <error-page>
+        <error-code>403</error-code>
+        <location>/WEB-INF/views/error/403.jsp</location>
+    </error-page>
+
     <welcome-file-list>
         <welcome-file>index.jsp</welcome-file>
     </welcome-file-list>
-
-    <!--
-      Placeholder login page so the deployed webapp is reachable at /login.
-      Task 5 replaces this servlet with LoginServlet and the real view.
-    -->
-    <servlet>
-        <servlet-name>login-placeholder</servlet-name>
-        <jsp-file>/WEB-INF/views/login.jsp</jsp-file>
-    </servlet>
-    <servlet-mapping>
-        <servlet-name>login-placeholder</servlet-name>
-        <url-pattern>/login</url-pattern>
-    </servlet-mapping>
 
 </web-app>

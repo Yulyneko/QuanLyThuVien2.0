@@ -1,0 +1,152 @@
+package quanlythuvien.web.filter;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import quanlythuvien.web.SessionKeys;
+import quanlythuvien.web.WebPaths;
+
+import javax.servlet.FilterChain;
+import javax.servlet.RequestDispatcher;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import javax.servlet.http.HttpSession;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+
+@ExtendWith(MockitoExtension.class)
+@DisplayName("CsrfFilter - token generation and validation")
+class CsrfFilterTest {
+
+    private static final String TOKEN = "0123456789abcdef0123456789abcdef";
+
+    @Mock
+    private HttpServletRequest request;
+
+    @Mock
+    private HttpServletResponse response;
+
+    @Mock
+    private HttpSession session;
+
+    @Mock
+    private RequestDispatcher dispatcher;
+
+    @Mock
+    private FilterChain chain;
+
+    private final CsrfFilter filter = new CsrfFilter();
+
+    @Test
+    @DisplayName("GET creates and exposes a session token")
+    void get_WithoutToken_GeneratesToken() throws Exception {
+        given(request.getMethod()).willReturn("GET");
+        given(request.getSession(true)).willReturn(session);
+        given(session.getAttribute(SessionKeys.CSRF_TOKEN)).willReturn(null);
+
+        filter.doFilter(request, response, chain);
+
+        ArgumentCaptor<String> tokenCaptor = ArgumentCaptor.forClass(String.class);
+        verify(session).setAttribute(eq(SessionKeys.CSRF_TOKEN), tokenCaptor.capture());
+        String token = tokenCaptor.getValue();
+        assertThat(token).isNotBlank().hasSizeGreaterThanOrEqualTo(32);
+        verify(request).setAttribute(SessionKeys.CSRF_TOKEN, token);
+        verify(chain).doFilter(request, response);
+    }
+
+    @Test
+    @DisplayName("GET reuses the token already stored in session")
+    void get_WithExistingToken_ReusesToken() throws Exception {
+        given(request.getMethod()).willReturn("GET");
+        given(request.getSession(true)).willReturn(session);
+        given(session.getAttribute(SessionKeys.CSRF_TOKEN)).willReturn(TOKEN);
+
+        filter.doFilter(request, response, chain);
+
+        verify(session, never()).setAttribute(eq(SessionKeys.CSRF_TOKEN), anyString());
+        verify(request).setAttribute(SessionKeys.CSRF_TOKEN, TOKEN);
+        verify(chain).doFilter(request, response);
+    }
+
+    @Test
+    @DisplayName("POST with the matching token passes")
+    void post_WithMatchingToken_Passes() throws Exception {
+        given(request.getMethod()).willReturn("POST");
+        given(request.getSession(true)).willReturn(session);
+        given(session.getAttribute(SessionKeys.CSRF_TOKEN)).willReturn(TOKEN);
+        given(request.getParameter(CsrfFilter.TOKEN_PARAM)).willReturn(TOKEN);
+
+        filter.doFilter(request, response, chain);
+
+        verify(chain).doFilter(request, response);
+        verify(response, never()).setStatus(HttpServletResponse.SC_FORBIDDEN);
+    }
+
+    @Test
+    @DisplayName("POST without a token is rejected with 403")
+    void post_WithoutToken_Forbidden() throws Exception {
+        given(request.getMethod()).willReturn("POST");
+        given(request.getSession(true)).willReturn(session);
+        given(session.getAttribute(SessionKeys.CSRF_TOKEN)).willReturn(TOKEN);
+        given(request.getParameter(CsrfFilter.TOKEN_PARAM)).willReturn(null);
+        given(request.getRequestDispatcher(WebPaths.FORBIDDEN_VIEW)).willReturn(dispatcher);
+
+        filter.doFilter(request, response, chain);
+
+        verify(response).setStatus(HttpServletResponse.SC_FORBIDDEN);
+        verify(dispatcher).forward(request, response);
+        verify(chain, never()).doFilter(request, response);
+    }
+
+    @Test
+    @DisplayName("POST with a wrong token is rejected with 403")
+    void post_WithWrongToken_Forbidden() throws Exception {
+        given(request.getMethod()).willReturn("POST");
+        given(request.getSession(true)).willReturn(session);
+        given(session.getAttribute(SessionKeys.CSRF_TOKEN)).willReturn(TOKEN);
+        given(request.getParameter(CsrfFilter.TOKEN_PARAM)).willReturn("wrong-token");
+        given(request.getRequestDispatcher(WebPaths.FORBIDDEN_VIEW)).willReturn(dispatcher);
+
+        filter.doFilter(request, response, chain);
+
+        verify(response).setStatus(HttpServletResponse.SC_FORBIDDEN);
+        verify(dispatcher).forward(request, response);
+        verify(chain, never()).doFilter(request, response);
+    }
+
+    @Test
+    @DisplayName("DELETE also requires a token")
+    void delete_WithoutToken_Forbidden() throws Exception {
+        given(request.getMethod()).willReturn("DELETE");
+        given(request.getSession(true)).willReturn(session);
+        given(session.getAttribute(SessionKeys.CSRF_TOKEN)).willReturn(TOKEN);
+        given(request.getParameter(CsrfFilter.TOKEN_PARAM)).willReturn(null);
+        given(request.getRequestDispatcher(WebPaths.FORBIDDEN_VIEW)).willReturn(dispatcher);
+
+        filter.doFilter(request, response, chain);
+
+        verify(response).setStatus(HttpServletResponse.SC_FORBIDDEN);
+        verify(chain, never()).doFilter(request, response);
+    }
+
+    @Test
+    @DisplayName("HEAD and OPTIONS pass without a token")
+    void safeReadMethods_Pass() throws Exception {
+        given(request.getMethod()).willReturn("OPTIONS");
+        given(request.getSession(true)).willReturn(session);
+        given(session.getAttribute(SessionKeys.CSRF_TOKEN)).willReturn(TOKEN);
+
+        filter.doFilter(request, response, chain);
+
+        verify(chain).doFilter(request, response);
+        verify(request, never()).getParameter(CsrfFilter.TOKEN_PARAM);
+    }
+}
