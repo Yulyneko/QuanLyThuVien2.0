@@ -15,9 +15,9 @@
 -- tu dau den cuoi, sau do chay seed-data.sql.
 -- =====================================================================
 
-CREATE DATABASE IF NOT EXISTS quanlythuvien_test
+CREATE DATABASE IF NOT EXISTS thuvien
     CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE quanlythuvien_test;
+USE thuvien;
 
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS qr_token;
@@ -567,7 +567,7 @@ END//
 -- =====================================================================
 -- TRIGGER #3 (da duyet) - GUI TRA QUA QR
 -- BEFORE: ghi return_requested_at = NOW() (dung tinh phat BR-20),
---         chan tra lai phieu da dong.
+--         chan trả lại phieu da dong.
 -- AFTER: chuyen ban sao sang PENDING_INSPECTION.
 -- =====================================================================
 DROP TRIGGER IF EXISTS trg_return_request//
