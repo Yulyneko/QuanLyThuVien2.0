@@ -21,7 +21,8 @@
         <!-- Versions -->
         <checkstyle.version>3.3.1</checkstyle.version>
         <spotbugs.version>4.8.6.8</spotbugs.version>
-        <pmd.version>3.25.0</pmd.version>
+        <pmd.version>3.28.0</pmd.version>
+        <jacoco.version>0.8.16</jacoco.version>
         <junit.version>5.10.2</junit.version>
         <mockito.version>5.11.0</mockito.version>
         <testcontainers.version>1.19.7</testcontainers.version>
@@ -239,7 +240,7 @@
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
-                <version>0.8.11</version>
+                <version>${jacoco.version}</version>
                 <executions>
                     <execution>
                         <id>prepare-agent</id>

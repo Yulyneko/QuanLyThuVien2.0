@@ -12,7 +12,6 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.Base64;
 
@@ -171,8 +170,8 @@ public class AuthService {
     }
 
     private boolean isAccountLocked(ResultSet rs) throws SQLException {
-        Timestamp locked = rs.getTimestamp("locked_until");
-        return locked != null && locked.toLocalDateTime().isAfter(LocalDateTime.now());
+        LocalDateTime locked = rs.getObject("locked_until", LocalDateTime.class);
+        return locked != null && locked.isAfter(LocalDateTime.now());
     }
 
     private void markFailedLogin(Connection conn, String userId) throws SQLException {
