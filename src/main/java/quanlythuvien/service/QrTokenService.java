@@ -34,6 +34,13 @@ public class QrTokenService {
     private static final int TOKEN_LENGTH = 8;
     private static final int TTL_SECONDS = 120; // 2 minutes (BR-50..52)
 
+    // INSERT_TOKEN parameter order: token_hash, person_id, purpose, copy_id, expires_at
+    private static final int PARAM_PURPOSE = 3;
+    private static final int PARAM_COPY_ID = 4;
+    private static final int PARAM_EXPIRES_AT = 5;
+
+    private static final int BYTE_MASK = 0xFF;
+
     private static final String INSERT_TOKEN = """
             INSERT INTO qr_token (token_hash, person_id, purpose, copy_id, expires_at)
             VALUES (?, ?, ?, ?, ?)
@@ -73,13 +80,13 @@ public class QrTokenService {
 
             ps.setString(1, hash(token));
             ps.setString(2, personId);
-            ps.setString(3, normalizedPurpose);
+            ps.setString(PARAM_PURPOSE, normalizedPurpose);
             if (copyId == null || copyId.isBlank()) {
-                ps.setNull(4, Types.VARCHAR);
+                ps.setNull(PARAM_COPY_ID, Types.VARCHAR);
             } else {
-                ps.setString(4, copyId);
+                ps.setString(PARAM_COPY_ID, copyId);
             }
-            ps.setTimestamp(5, Timestamp.valueOf(expiresAt));
+            ps.setTimestamp(PARAM_EXPIRES_AT, Timestamp.valueOf(expiresAt));
 
             ps.executeUpdate();
             log.debug("Issued {} QR token for person {}", normalizedPurpose, personId);
@@ -173,7 +180,7 @@ public class QrTokenService {
                     .digest(raw.getBytes(StandardCharsets.UTF_8));
             StringBuilder sb = new StringBuilder(digest.length * 2);
             for (byte b : digest) {
-                sb.append(String.format("%02x", b & 0xff));
+                sb.append(String.format("%02x", b & BYTE_MASK));
             }
             return sb.toString();
         } catch (Exception e) {

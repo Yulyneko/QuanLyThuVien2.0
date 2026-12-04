@@ -36,6 +36,12 @@ public class AuthService {
     private static final int PBKDF2_KEY_LENGTH = 256;
     private static final int SALT_LENGTH = 16;
     private static final String HASH_FORMAT = "pbkdf2_sha256$%d$%s$%s";
+
+    // HASH_FORMAT layout: pbkdf2_sha256$iterations$saltB64$hashB64
+    private static final int PBKDF2_PART_COUNT = 4;
+    private static final int PBKDF2_ITERATIONS_INDEX = 1;
+    private static final int PBKDF2_SALT_INDEX = 2;
+    private static final int PBKDF2_HASH_INDEX = 3;
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     // SQL Queries
@@ -224,14 +230,14 @@ public class AuthService {
 
         try {
             String[] parts = storedHash.split("\\$");
-            if (parts.length != 4 || !"pbkdf2_sha256".equals(parts[0])) {
+            if (parts.length != PBKDF2_PART_COUNT || !"pbkdf2_sha256".equals(parts[0])) {
                 log.warn("Invalid hash format: {}", storedHash);
                 return false;
             }
 
-            int iterations = Integer.parseInt(parts[1]);
-            byte[] salt = Base64.getDecoder().decode(parts[2]);
-            byte[] expectedHash = Base64.getDecoder().decode(parts[3]);
+            int iterations = Integer.parseInt(parts[PBKDF2_ITERATIONS_INDEX]);
+            byte[] salt = Base64.getDecoder().decode(parts[PBKDF2_SALT_INDEX]);
+            byte[] expectedHash = Base64.getDecoder().decode(parts[PBKDF2_HASH_INDEX]);
 
             byte[] actualHash = pbkdf2(rawPassword.toCharArray(), salt, iterations);
 
