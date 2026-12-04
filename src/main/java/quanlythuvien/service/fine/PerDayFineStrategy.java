@@ -23,7 +23,8 @@ public final class PerDayFineStrategy implements FineStrategy {
             return BigDecimal.ZERO.setScale(RESULT_SCALE, ROUNDING);
         }
         BigDecimal rawFine = price.multiply(DAILY_RATE).multiply(BigDecimal.valueOf(daysLate));
-        BigDecimal cappedFine = rawFine.min(price);
-        return cappedFine.setScale(RESULT_SCALE, ROUNDING);
+        BigDecimal roundedFine = rawFine.setScale(RESULT_SCALE, ROUNDING);
+        BigDecimal priceCap = price.setScale(RESULT_SCALE, RoundingMode.DOWN);
+        return roundedFine.min(priceCap);
     }
 }

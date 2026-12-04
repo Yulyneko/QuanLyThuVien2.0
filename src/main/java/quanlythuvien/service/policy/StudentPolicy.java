@@ -6,6 +6,7 @@ package quanlythuvien.service.policy;
 public final class StudentPolicy implements BorrowPolicy {
 
     private static final int MAX_BOOKS = 3;
+    // Nguon: task context (design doc chi chot maxBooks), xem task-4-report.md
     private static final int LOAN_DAYS = 14;
 
     @Override

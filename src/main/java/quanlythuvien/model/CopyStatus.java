@@ -40,6 +40,9 @@ public enum CopyStatus {
      * @return true when the transition is allowed
      */
     public boolean canTransitionTo(CopyStatus target) {
+        if (target == this) {
+            return true;
+        }
         return switch (this) {
             case AVAILABLE -> FROM_AVAILABLE.contains(target);
             case RESERVED -> FROM_RESERVED.contains(target);

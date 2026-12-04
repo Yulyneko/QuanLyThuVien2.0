@@ -29,6 +29,9 @@ public enum LoanStatus {
      * @return true when the transition is allowed
      */
     public boolean canTransitionTo(LoanStatus target) {
+        if (target == this) {
+            return true;
+        }
         return switch (this) {
             case BORROWED -> FROM_BORROWED.contains(target);
             case OVERDUE -> FROM_OVERDUE.contains(target);

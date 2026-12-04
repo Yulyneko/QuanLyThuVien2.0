@@ -27,9 +27,37 @@ class StatusTransitionTest {
     }
 
     @Test
+    @DisplayName("BORROWED cannot jump straight to RETURNED")
+    void borrowedCannotSkipInspection() {
+        assertThat(LoanStatus.BORROWED.canTransitionTo(LoanStatus.RETURNED)).isFalse();
+    }
+
+    @Test
+    @DisplayName("PENDING_INSPECTION cannot go back to BORROWED")
+    void pendingInspectionCannotGoBack() {
+        assertThat(LoanStatus.PENDING_INSPECTION.canTransitionTo(LoanStatus.BORROWED)).isFalse();
+    }
+
+    @Test
     @DisplayName("copy on loan moves to PENDING_INSPECTION on return request")
     void copyOnLoanMovesToPendingInspection() {
         assertThat(CopyStatus.ON_LOAN.canTransitionTo(CopyStatus.PENDING_INSPECTION)).isTrue();
+    }
+
+    @Test
+    @DisplayName("borrowed copy cannot become AVAILABLE before inspection")
+    void onLoanCopyCannotBecomeAvailableDirectly() {
+        // BORROWED is a loan state; its copy analogue is ON_LOAN.
+        assertThat(CopyStatus.ON_LOAN.canTransitionTo(CopyStatus.AVAILABLE)).isFalse();
+    }
+
+    @Test
+    @DisplayName("same-status transition is a valid no-op")
+    void selfTransitionIsNoOp() {
+        assertThat(LoanStatus.BORROWED.canTransitionTo(LoanStatus.BORROWED)).isTrue();
+        LoanStatus.BORROWED.requireTransitionTo(LoanStatus.BORROWED);
+        assertThat(CopyStatus.DISCARDED.canTransitionTo(CopyStatus.DISCARDED)).isTrue();
+        CopyStatus.DISCARDED.requireTransitionTo(CopyStatus.DISCARDED);
     }
 
     @Test

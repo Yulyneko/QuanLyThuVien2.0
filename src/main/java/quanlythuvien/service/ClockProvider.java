@@ -1,9 +1,11 @@
 package quanlythuvien.service;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.Objects;
 
 /**
  * Abstraction over the system clock so tests can inject a fixed time.
@@ -52,5 +54,16 @@ public interface ClockProvider {
      */
     static ClockProvider system() {
         return Instant::now;
+    }
+
+    /**
+     * Adapts a {@link Clock}, useful for fixed-clock tests.
+     *
+     * @param clock clock to delegate to
+     * @return provider backed by {@code clock}
+     */
+    static ClockProvider of(Clock clock) {
+        Objects.requireNonNull(clock, "clock");
+        return clock::instant;
     }
 }
