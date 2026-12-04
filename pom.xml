@@ -30,7 +30,6 @@
         <slf4j.version>2.0.13</slf4j.version>
         <logback.version>1.5.3</logback.version>
         <servlet.version>3.1.0</servlet.version>
-        <jstl.version>1.2</jstl.version>
         <taglibs-standard.version>1.2.5</taglibs-standard.version>
         <war-plugin.version>3.4.0</war-plugin.version>
     </properties>
@@ -54,17 +53,18 @@
     </dependencyManagement>
 
     <dependencies>
-        <!-- Web: Tomcat 9 uses the javax.servlet namespace (NOT jakarta) -->
+        <!-- Web: Tomcat 8.5 (XAMPP) / Tomcat 9 use javax.servlet (NOT jakarta) -->
         <dependency>
             <groupId>javax.servlet</groupId>
             <artifactId>javax.servlet-api</artifactId>
             <version>${servlet.version}</version>
             <scope>provided</scope>
         </dependency>
+        <!-- Single JSTL implementation: spec API + impl (spec is not container-provided) -->
         <dependency>
-            <groupId>javax.servlet</groupId>
-            <artifactId>jstl</artifactId>
-            <version>${jstl.version}</version>
+            <groupId>org.apache.taglibs</groupId>
+            <artifactId>taglibs-standard-spec</artifactId>
+            <version>${taglibs-standard.version}</version>
         </dependency>
         <dependency>
             <groupId>org.apache.taglibs</groupId>
@@ -136,14 +136,11 @@
     <build>
 
         <plugins>
-            <!-- War: assemble the deployable for Tomcat 9 -->
+            <!-- War: assemble the deployable for Tomcat 8.5 (XAMPP) / Tomcat 9 -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-war-plugin</artifactId>
                 <version>${war-plugin.version}</version>
-                <configuration>
-                    <failOnMissingWebXml>false</failOnMissingWebXml>
-                </configuration>
             </plugin>
 
             <!-- Compiler: strict warnings -->
@@ -229,6 +226,8 @@
                 <version>3.2.5</version>
                 <configuration>
                     <failIfNoTests>false</failIfNoTests>
+                    <!-- Integration tests need Docker; Task 14 adds the profile that runs them. -->
+                    <excludedGroups>integration</excludedGroups>
                     <includes>
                         <include>**/*Test.java</include>
                         <include>**/*Tests.java</include>

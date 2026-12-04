@@ -3,6 +3,7 @@ package quanlythuvien.util;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
@@ -23,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Rule #6: Let agents test against a real dependency, not mocks.
  */
 @Testcontainers
+@Tag("integration")
 @DisplayName("DatabaseConnection - MySQL Integration")
 class DatabaseConnectionTest {
 

@@ -36,23 +36,27 @@ src/
 
 ### Development Setup
 
-```bash
+Use the Maven Wrapper (`mvnw`/`mvnw.cmd`) as the primary build path; a global Maven
+installation is not required (the wrapper downloads Maven 3.9.9 on first run).
+Windows commands are shown below.
+
+```powershell
 # 1. Clone & enter
 cd Do_An_Java
 
 # 2. Configure DB (optional - uses localhost:3307/thuvien by default)
-export DB_URL=jdbc:mysql://localhost:3307/thuvien
-export DB_USER=root
-export DB_PASSWORD=yourpassword
+$env:DB_URL = "jdbc:mysql://localhost:3307/thuvien"
+$env:DB_USER = "root"
+$env:DB_PASSWORD = "yourpassword"
 
-# 3. Run tests (uses Testcontainers - no local MySQL needed!)
-mvn test
+# 3. Run unit tests (integration tests tagged `integration` are skipped without Docker)
+.\mvnw.cmd -B test
 
 # 4. Full build with quality gates
-mvn clean verify
+.\mvnw.cmd -B clean verify
 
 # 5. Package the web application (WAR)
-./mvnw.cmd -B -DskipTests package
+.\mvnw.cmd -B -DskipTests package
 ```
 
 The build now produces `target/quanlythuvien-1.0.0-SNAPSHOT.war`
@@ -82,6 +86,9 @@ Notes:
   no global Maven installation or PATH change is required.
 
 ### Docker (Production)
+
+> Dockerfile sẽ được cập nhật ở Task 15; hiện dùng Tomcat local.
+
 ```bash
 # Build image
 docker build -t quanlythuvien .
