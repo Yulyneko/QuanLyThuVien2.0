@@ -1,0 +1,243 @@
+package quanlythuvien.dao;
+
+import quanlythuvien.model.CategoryRef;
+import quanlythuvien.model.CopyStatus;
+import quanlythuvien.model.Document;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+
+/**
+ * JDBC implementation of {@link DocumentDao} backed by MySQL.
+ * <p>
+ * Every value reaches the statement through a placeholder; only the static
+ * ORDER BY / LIMIT / OFFSET fragments are concatenated. User input used with
+ * {@code LIKE} is escaped for {@code %}, {@code _} and {@code \} and matched
+ * with {@code ESCAPE '\\'}.
+ * </p>
+ * <p>
+ * Availability is counted from {@code document_copy} (BR-04): schema.sql keeps
+ * no total/available columns on {@code document_item}. This matches the
+ * {@code v_document_availability} view.
+ * </p>
+ */
+public final class JdbcDocumentDao implements DocumentDao {
+
+    private static final String SELECT_DOCUMENT =
+            "SELECT d.id, d.title, c.name AS category_name, p.name AS publisher_name, "
+                    + "d.publish_year, c.classification_code, "
+                    + "COUNT(cp.id) AS total_copies, "
+                    + "COUNT(CASE WHEN cp.status = 'AVAILABLE' THEN 1 END) AS available_copies, "
+                    + "e.download_link AS ebook_link "
+                    + "FROM document_item d "
+                    + "LEFT JOIN category c ON c.id = d.category_id "
+                    + "LEFT JOIN publisher p ON p.id = d.publisher_id "
+                    + "LEFT JOIN ebook_detail e ON e.document_id = d.id "
+                    + "LEFT JOIN document_copy cp ON cp.document_id = d.id ";
+
+    private static final String GROUP_BY =
+            "GROUP BY d.id, d.title, c.name, p.name, d.publish_year, "
+                    + "c.classification_code, e.download_link ";
+
+    private static final String SEARCH_FILTER =
+            "WHERE (? IS NULL OR d.title LIKE ? ESCAPE '\\\\') "
+                    + "AND (? IS NULL OR d.category_id = ?) ";
+
+    private static final String SEARCH_SQL =
+            SELECT_DOCUMENT + SEARCH_FILTER + GROUP_BY + "ORDER BY d.title LIMIT ? OFFSET ?";
+
+    private static final String COUNT_SQL =
+            "SELECT COUNT(*) FROM document_item d " + SEARCH_FILTER;
+
+    private static final String FIND_SQL =
+            SELECT_DOCUMENT + "WHERE d.id = ? " + GROUP_BY;
+
+    private static final String AVAILABLE_COPIES_SQL =
+            "SELECT COUNT(*) FROM document_copy WHERE document_id = ? AND status = ?";
+
+    private static final String CATEGORIES_SQL =
+            "SELECT id, name FROM category ORDER BY name";
+
+    private static final String COUNT_DOCUMENTS_SQL = "SELECT COUNT(*) FROM document_item";
+    private static final String COUNT_COPIES_SQL = "SELECT COUNT(*) FROM document_copy";
+    private static final String COUNT_CATEGORIES_SQL = "SELECT COUNT(*) FROM category";
+
+    private static final String LIKE_ESCAPE = "\\";
+    private static final String LIKE_ESCAPED_ESCAPE = "\\\\";
+    private static final String LIKE_PERCENT = "%";
+    private static final String LIKE_ESCAPED_PERCENT = "\\%";
+    private static final String LIKE_UNDERSCORE = "_";
+    private static final String LIKE_ESCAPED_UNDERSCORE = "\\_";
+
+    private final ConnectionProvider connectionProvider;
+
+    /**
+     * Creates the DAO.
+     *
+     * @param connectionProvider source of pooled connections
+     */
+    public JdbcDocumentDao(ConnectionProvider connectionProvider) {
+        this.connectionProvider = Objects.requireNonNull(connectionProvider, "connectionProvider");
+    }
+
+    @Override
+    public List<Document> search(String keyword, String categoryId, int page, int size) {
+        String pattern = likePattern(keyword);
+        int pageNumber = Math.max(page, 1);
+        int pageSize = Math.max(size, 1);
+        int offset = (pageNumber - 1) * pageSize;
+        List<Document> documents = new ArrayList<>();
+        try (Connection connection = connectionProvider.getConnection();
+             PreparedStatement statement = connection.prepareStatement(SEARCH_SQL)) {
+            int index = bindSearchFilters(statement, pattern, categoryId);
+            statement.setInt(index, pageSize);
+            statement.setInt(index + 1, offset);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    documents.add(mapRow(resultSet));
+                }
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Không truy vấn được danh mục tài liệu", e);
+        }
+        return documents;
+    }
+
+    @Override
+    public long count(String keyword, String categoryId) {
+        try (Connection connection = connectionProvider.getConnection();
+             PreparedStatement statement = connection.prepareStatement(COUNT_SQL)) {
+            bindSearchFilters(statement, likePattern(keyword), categoryId);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                return resultSet.next() ? resultSet.getLong(1) : 0L;
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Không đếm được tài liệu phù hợp", e);
+        }
+    }
+
+    @Override
+    public Optional<Document> find(String documentId) {
+        if (documentId == null || documentId.isBlank()) {
+            return Optional.empty();
+        }
+        try (Connection connection = connectionProvider.getConnection();
+             PreparedStatement statement = connection.prepareStatement(FIND_SQL)) {
+            statement.setString(1, documentId);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                return resultSet.next() ? Optional.of(mapRow(resultSet)) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Không đọc được tài liệu " + documentId, e);
+        }
+    }
+
+    @Override
+    public int availableCopies(String documentId) {
+        if (documentId == null || documentId.isBlank()) {
+            return 0;
+        }
+        try (Connection connection = connectionProvider.getConnection();
+             PreparedStatement statement = connection.prepareStatement(AVAILABLE_COPIES_SQL)) {
+            statement.setString(1, documentId);
+            statement.setString(2, CopyStatus.AVAILABLE.name());
+            try (ResultSet resultSet = statement.executeQuery()) {
+                return resultSet.next() ? resultSet.getInt(1) : 0;
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Không đếm được bản sao khả dụng", e);
+        }
+    }
+
+    @Override
+    public long countDocuments() {
+        return countRows(COUNT_DOCUMENTS_SQL, "Không đếm được số tài liệu");
+    }
+
+    @Override
+    public long countCopies() {
+        return countRows(COUNT_COPIES_SQL, "Không đếm được số bản sao");
+    }
+
+    @Override
+    public long countCategories() {
+        return countRows(COUNT_CATEGORIES_SQL, "Không đếm được số thể loại");
+    }
+
+    @Override
+    public List<CategoryRef> categories() {
+        List<CategoryRef> categories = new ArrayList<>();
+        try (Connection connection = connectionProvider.getConnection();
+             PreparedStatement statement = connection.prepareStatement(CATEGORIES_SQL);
+             ResultSet resultSet = statement.executeQuery()) {
+            while (resultSet.next()) {
+                categories.add(new CategoryRef(resultSet.getString("id"), resultSet.getString("name")));
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Không đọc được danh sách thể loại", e);
+        }
+        return categories;
+    }
+
+    /**
+     * Turns a raw keyword into a LIKE pattern, escaping wildcards. Blank input
+     * yields {@code null} so the SQL filter is skipped.
+     *
+     * @param keyword raw user input
+     * @return escaped {@code %...%} pattern, or {@code null}
+     */
+    static String likePattern(String keyword) {
+        if (keyword == null) {
+            return null;
+        }
+        String trimmed = keyword.trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        String escaped = trimmed
+                .replace(LIKE_ESCAPE, LIKE_ESCAPED_ESCAPE)
+                .replace(LIKE_PERCENT, LIKE_ESCAPED_PERCENT)
+                .replace(LIKE_UNDERSCORE, LIKE_ESCAPED_UNDERSCORE);
+        return LIKE_PERCENT + escaped + LIKE_PERCENT;
+    }
+
+    private static int bindSearchFilters(PreparedStatement statement, String pattern, String categoryId)
+            throws SQLException {
+        statement.setString(1, pattern);
+        statement.setString(2, pattern);
+        statement.setString(3, categoryId);
+        statement.setString(4, categoryId);
+        return 5;
+    }
+
+    private long countRows(String sql, String errorMessage) {
+        try (Connection connection = connectionProvider.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet resultSet = statement.executeQuery()) {
+            return resultSet.next() ? resultSet.getLong(1) : 0L;
+        } catch (SQLException e) {
+            throw new DataAccessException(errorMessage, e);
+        }
+    }
+
+    private static Document mapRow(ResultSet resultSet) throws SQLException {
+        int publishYear = resultSet.getInt("publish_year");
+        Integer year = resultSet.wasNull() ? null : publishYear;
+        return new Document(
+                resultSet.getString("id"),
+                resultSet.getString("title"),
+                resultSet.getString("category_name"),
+                resultSet.getString("publisher_name"),
+                year,
+                resultSet.getString("classification_code"),
+                resultSet.getInt("available_copies"),
+                resultSet.getInt("total_copies"),
+                resultSet.getString("ebook_link"));
+    }
+}

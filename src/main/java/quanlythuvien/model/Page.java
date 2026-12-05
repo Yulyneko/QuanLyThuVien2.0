@@ -24,4 +24,26 @@ public record Page<T>(List<T> items, int page, int size, long total) {
     public Page {
         items = List.copyOf(items);
     }
+
+    // Bean-style getters for JSP EL 3.0, which resolves properties through getX().
+
+    /** @return rows on this page */
+    public List<T> getItems() {
+        return items;
+    }
+
+    /** @return 1-based page number */
+    public int getPage() {
+        return page;
+    }
+
+    /** @return requested page size */
+    public int getSize() {
+        return size;
+    }
+
+    /** @return total number of matching rows */
+    public long getTotal() {
+        return total;
+    }
 }

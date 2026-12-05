@@ -92,9 +92,9 @@ public class LoginServlet extends HttpServlet {
 
     private static String homeFor(Role role) {
         return switch (role) {
-            case ADMIN -> WebPaths.ADMIN_PREFIX + "/";
-            case LIBRARIAN -> WebPaths.LIBRARIAN_PREFIX + "/";
-            case READER -> WebPaths.READER_PREFIX + "/";
+            case ADMIN -> WebPaths.ADMIN_PREFIX + WebPaths.DASHBOARD;
+            case LIBRARIAN -> WebPaths.LIBRARIAN_PREFIX + WebPaths.DASHBOARD;
+            case READER -> WebPaths.READER_PREFIX + WebPaths.DASHBOARD;
         };
     }
 

@@ -50,6 +50,18 @@
         <servlet-name>logoutServlet</servlet-name>
         <servlet-class>quanlythuvien.web.servlet.LogoutServlet</servlet-class>
     </servlet>
+    <servlet>
+        <servlet-name>dashboardServlet</servlet-name>
+        <servlet-class>quanlythuvien.web.servlet.DashboardServlet</servlet-class>
+    </servlet>
+    <servlet>
+        <servlet-name>catalogServlet</servlet-name>
+        <servlet-class>quanlythuvien.web.servlet.CatalogServlet</servlet-class>
+    </servlet>
+    <servlet>
+        <servlet-name>documentDetailServlet</servlet-name>
+        <servlet-class>quanlythuvien.web.servlet.DocumentDetailServlet</servlet-class>
+    </servlet>
 
     <servlet-mapping>
         <servlet-name>loginServlet</servlet-name>
@@ -58,6 +70,26 @@
     <servlet-mapping>
         <servlet-name>logoutServlet</servlet-name>
         <url-pattern>/logout</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>dashboardServlet</servlet-name>
+        <url-pattern>/admin/dashboard</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>dashboardServlet</servlet-name>
+        <url-pattern>/librarian/dashboard</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>dashboardServlet</servlet-name>
+        <url-pattern>/reader/dashboard</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>catalogServlet</servlet-name>
+        <url-pattern>/catalog</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>documentDetailServlet</servlet-name>
+        <url-pattern>/catalog/detail</url-pattern>
     </servlet-mapping>
 
     <session-config>

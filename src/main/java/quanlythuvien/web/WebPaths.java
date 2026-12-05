@@ -16,6 +16,15 @@ public final class WebPaths {
     public static final String LOGIN = "/login";
     public static final String LOGOUT = "/logout";
 
+    /** Public catalog search; deliberately outside the role-protected prefixes. */
+    public static final String CATALOG = "/catalog";
+
+    /** Public document detail page. */
+    public static final String CATALOG_DETAIL = "/catalog/detail";
+
+    /** Suffix appended to each role prefix for the dashboard page. */
+    public static final String DASHBOARD = "/dashboard";
+
     public static final String ADMIN_PREFIX = "/admin";
     public static final String LIBRARIAN_PREFIX = "/librarian";
     public static final String READER_PREFIX = "/reader";

@@ -1,0 +1,55 @@
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<c:set var="pageTitle" value="Chi tiết tài liệu"/>
+<%@ include file="/WEB-INF/views/layout/header.jsp" %>
+<c:url var="catalogUrl" value="/catalog"/>
+<h1>Chi tiết tài liệu</h1>
+<p class="muted">Thông tin thư mục, phân loại và mức độ khả dụng của bản sao.</p>
+
+<div class="detail">
+    <dl>
+        <dt>Tên tài liệu</dt>
+        <dd><c:out value="${document.title}"/></dd>
+
+        <dt>Thể loại</dt>
+        <dd><c:out value="${document.categoryName}"/></dd>
+
+        <dt>Mã phân loại (Dewey/LoC)</dt>
+        <dd><c:out value="${empty document.classificationCode ? 'Chưa cập nhật' : document.classificationCode}"/></dd>
+
+        <dt>Nhà xuất bản</dt>
+        <dd><c:out value="${empty document.publisherName ? 'Chưa cập nhật' : document.publisherName}"/></dd>
+
+        <dt>Năm xuất bản</dt>
+        <dd><c:out value="${empty document.publishYear ? 'Chưa cập nhật' : document.publishYear}"/></dd>
+
+        <dt>Bản sao khả dụng</dt>
+        <dd>
+            <c:choose>
+                <c:when test="${document.availableCopies > 0}">
+                    <span class="badge"><c:out value="${document.availableCopies}"/>
+                        / <c:out value="${document.totalCopies}"/> bản</span>
+                </c:when>
+                <c:otherwise>
+                    <span class="badge out">Hết bản</span>
+                </c:otherwise>
+            </c:choose>
+        </dd>
+
+        <dt>Ebook</dt>
+        <dd>
+            <c:choose>
+                <c:when test="${not empty ebookLink}">
+                    <a href="<c:out value='${ebookLink}'/>" target="_blank"
+                       rel="noopener noreferrer">Truy cập ebook</a>
+                </c:when>
+                <c:otherwise>
+                    <span class="muted">Chưa có bản ebook.</span>
+                </c:otherwise>
+            </c:choose>
+        </dd>
+    </dl>
+</div>
+
+<p class="muted"><a href="<c:out value='${catalogUrl}'/>">&laquo; Quay lại tra cứu</a></p>
+<%@ include file="/WEB-INF/views/layout/footer.jsp" %>
