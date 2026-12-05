@@ -6,8 +6,9 @@ import java.util.List;
 /**
  * Web path constants shared by filters and servlets.
  * <p>
- * Prefixes are matched against the request URI with the context path stripped,
- * so the rules stay independent from the deployment context.
+ * Paths are derived from the container-normalized servlet path (plus path
+ * info), so path parameters ({@code ;jsessionid=...}) and percent-encoded
+ * characters have already been resolved by the container.
  * </p>
  */
 public final class WebPaths {
@@ -31,41 +32,43 @@ public final class WebPaths {
     }
 
     /**
-     * Request path relative to the web application context.
+     * Container-resolved request path: servlet path plus path info when present.
      *
      * @param request current request
-     * @return path starting with {@code /}, or an empty string when unknown
+     * @return normalized path starting with {@code /}, or {@code null} when the
+     *         container did not expose a servlet path
      */
-    public static String pathWithinContext(HttpServletRequest request) {
-        String uri = request.getRequestURI();
-        if (uri == null) {
-            return "";
+    public static String resolvedPath(HttpServletRequest request) {
+        String servletPath = request.getServletPath();
+        if (servletPath == null || servletPath.isEmpty()) {
+            return null;
         }
-        String context = request.getContextPath();
-        if (context != null && !context.isEmpty() && uri.startsWith(context)) {
-            return uri.substring(context.length());
-        }
-        return uri;
+        String pathInfo = request.getPathInfo();
+        return pathInfo == null ? servletPath : servletPath + pathInfo;
     }
 
     /**
-     * True when the path belongs to a role-protected prefix.
+     * True when the path belongs to a role-protected prefix. An unresolved path
+     * is treated as protected so callers fail closed.
      *
-     * @param path context-relative path
-     * @return true for protected paths
+     * @param path context-relative path, possibly {@code null}
+     * @return true for protected or unresolved paths
      */
     public static boolean isProtected(String path) {
+        if (path == null) {
+            return true;
+        }
         return PROTECTED_PREFIXES.stream().anyMatch(prefix -> matchesPrefix(path, prefix));
     }
 
     /**
      * True when the path points at a static asset.
      *
-     * @param path context-relative path
+     * @param path context-relative path, possibly {@code null}
      * @return true for static assets
      */
     public static boolean isPublicAsset(String path) {
-        return PUBLIC_ASSET_PREFIXES.stream().anyMatch(prefix -> matchesPrefix(path, prefix));
+        return path != null && PUBLIC_ASSET_PREFIXES.stream().anyMatch(prefix -> matchesPrefix(path, prefix));
     }
 
     /**
@@ -76,6 +79,6 @@ public final class WebPaths {
      * @return true when the path equals the prefix or continues after {@code /}
      */
     public static boolean matchesPrefix(String path, String prefix) {
-        return path.equals(prefix) || path.startsWith(prefix + "/");
+        return path != null && (path.equals(prefix) || path.startsWith(prefix + "/"));
     }
 }

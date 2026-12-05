@@ -12,6 +12,11 @@ import java.io.IOException;
 
 /**
  * Ends the current session and returns the visitor to the login page.
+ * <p>
+ * GET is kept for demo ergonomics; it only invalidates and redirects. Accepted
+ * low-risk tradeoff: a GET logout is CSRF-able, but it performs no state change
+ * beyond ending the user's own session.
+ * </p>
  */
 public class LogoutServlet extends HttpServlet {
 

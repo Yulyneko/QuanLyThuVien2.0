@@ -71,8 +71,8 @@ public class LoginServlet extends HttpServlet {
         try {
             String normalized = username == null ? "" : username.trim();
             return new AuthService().login(normalized, password);
-        } catch (IllegalArgumentException e) {
-            log.debug("Login rejected: invalid credentials input", e);
+        } catch (IllegalArgumentException ignored) {
+            log.debug("Login rejected: invalid credentials input");
             return null;
         }
     }

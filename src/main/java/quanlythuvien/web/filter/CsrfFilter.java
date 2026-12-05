@@ -13,6 +13,7 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import java.io.IOException;
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -23,9 +24,10 @@ import java.util.Set;
 /**
  * Session-bound CSRF protection.
  * <p>
- * Every request receives a token in the session and as the {@code csrfToken}
- * request attribute. Mutating methods must echo the same token in the
- * {@code csrfToken} parameter, otherwise the request is answered with 403.
+ * Safe pages receive a token in the session and as the {@code csrfToken}
+ * request attribute. Mutating methods must echo the same token in the request
+ * body, otherwise the request is answered with 403. Static assets and mutating
+ * requests without a session do not allocate a session.
  * </p>
  */
 public class CsrfFilter implements Filter {
@@ -35,6 +37,7 @@ public class CsrfFilter implements Filter {
 
     private static final Set<String> SAFE_METHODS = Set.of("GET", "HEAD", "OPTIONS");
     private static final int TOKEN_BYTES = 32;
+    private static final String QUERY_PAIR_DELIMITER = "[&;]";
     private static final SecureRandom RANDOM = new SecureRandom();
 
     @Override
@@ -58,19 +61,44 @@ public class CsrfFilter implements Filter {
         HttpServletRequest request = (HttpServletRequest) servletRequest;
         HttpServletResponse response = (HttpServletResponse) servletResponse;
 
-        String token = tokenFor(request.getSession(true));
-        request.setAttribute(SessionKeys.CSRF_TOKEN, token);
-
-        if (isMutating(request.getMethod())) {
-            String submitted = request.getParameter(TOKEN_PARAM);
-            if (!tokensEqual(submitted, token)) {
-                response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-                request.getRequestDispatcher(WebPaths.FORBIDDEN_VIEW).forward(request, response);
-                return;
-            }
+        if (WebPaths.isPublicAsset(WebPaths.resolvedPath(request))) {
+            chain.doFilter(request, response);
+            return;
         }
 
+        if (isMutating(request.getMethod())) {
+            if (!hasValidToken(request)) {
+                forbid(request, response);
+                return;
+            }
+            chain.doFilter(request, response);
+            return;
+        }
+
+        String token = tokenFor(request.getSession(true));
+        request.setAttribute(SessionKeys.CSRF_TOKEN, token);
         chain.doFilter(request, response);
+    }
+
+    private static boolean hasValidToken(HttpServletRequest request) {
+        if (queryCarriesToken(request.getQueryString())) {
+            return false;
+        }
+        HttpSession session = request.getSession(false);
+        if (session == null) {
+            return false;
+        }
+        Object stored = session.getAttribute(SessionKeys.CSRF_TOKEN);
+        if (!(stored instanceof String)) {
+            return false;
+        }
+        return tokensEqual(request.getParameter(TOKEN_PARAM), (String) stored);
+    }
+
+    private static void forbid(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+        request.getRequestDispatcher(WebPaths.FORBIDDEN_VIEW).forward(request, response);
     }
 
     private static boolean isMutating(String method) {
@@ -91,6 +119,31 @@ public class CsrfFilter implements Filter {
         byte[] bytes = new byte[TOKEN_BYTES];
         RANDOM.nextBytes(bytes);
         return HexFormat.of().formatHex(bytes);
+    }
+
+    /**
+     * True when the raw query string carries the token parameter. The CSRF token
+     * is accepted from the request body only.
+     *
+     * @param queryString raw query string, possibly {@code null}
+     * @return true when a token parameter name is present
+     */
+    static boolean queryCarriesToken(String queryString) {
+        if (queryString == null || queryString.isEmpty()) {
+            return false;
+        }
+        for (String pair : queryString.split(QUERY_PAIR_DELIMITER)) {
+            int equals = pair.indexOf('=');
+            String name = equals < 0 ? pair : pair.substring(0, equals);
+            try {
+                if (TOKEN_PARAM.equals(URLDecoder.decode(name, StandardCharsets.UTF_8))) {
+                    return true;
+                }
+            } catch (IllegalArgumentException e) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

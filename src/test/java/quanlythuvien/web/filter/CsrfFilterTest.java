@@ -3,6 +3,8 @@ package quanlythuvien.web.filter;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -21,6 +23,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("CsrfFilter - token generation and validation")
@@ -49,6 +52,7 @@ class CsrfFilterTest {
     @DisplayName("GET creates and exposes a session token")
     void get_WithoutToken_GeneratesToken() throws Exception {
         given(request.getMethod()).willReturn("GET");
+        given(request.getServletPath()).willReturn("/login");
         given(request.getSession(true)).willReturn(session);
         given(session.getAttribute(SessionKeys.CSRF_TOKEN)).willReturn(null);
 
@@ -66,6 +70,7 @@ class CsrfFilterTest {
     @DisplayName("GET reuses the token already stored in session")
     void get_WithExistingToken_ReusesToken() throws Exception {
         given(request.getMethod()).willReturn("GET");
+        given(request.getServletPath()).willReturn("/login");
         given(request.getSession(true)).willReturn(session);
         given(session.getAttribute(SessionKeys.CSRF_TOKEN)).willReturn(TOKEN);
 
@@ -77,10 +82,24 @@ class CsrfFilterTest {
     }
 
     @Test
-    @DisplayName("POST with the matching token passes")
+    @DisplayName("HEAD passes and receives a token")
+    void head_WithoutToken_Passes() throws Exception {
+        given(request.getMethod()).willReturn("HEAD");
+        given(request.getServletPath()).willReturn("/login");
+        given(request.getSession(true)).willReturn(session);
+        given(session.getAttribute(SessionKeys.CSRF_TOKEN)).willReturn(TOKEN);
+
+        filter.doFilter(request, response, chain);
+
+        verify(request).setAttribute(SessionKeys.CSRF_TOKEN, TOKEN);
+        verify(chain).doFilter(request, response);
+    }
+
+    @Test
+    @DisplayName("POST with the matching body token passes")
     void post_WithMatchingToken_Passes() throws Exception {
         given(request.getMethod()).willReturn("POST");
-        given(request.getSession(true)).willReturn(session);
+        given(request.getSession(false)).willReturn(session);
         given(session.getAttribute(SessionKeys.CSRF_TOKEN)).willReturn(TOKEN);
         given(request.getParameter(CsrfFilter.TOKEN_PARAM)).willReturn(TOKEN);
 
@@ -91,12 +110,10 @@ class CsrfFilterTest {
     }
 
     @Test
-    @DisplayName("POST without a token is rejected with 403")
+    @DisplayName("POST without a token is rejected with 403 without creating a session")
     void post_WithoutToken_Forbidden() throws Exception {
         given(request.getMethod()).willReturn("POST");
-        given(request.getSession(true)).willReturn(session);
-        given(session.getAttribute(SessionKeys.CSRF_TOKEN)).willReturn(TOKEN);
-        given(request.getParameter(CsrfFilter.TOKEN_PARAM)).willReturn(null);
+        given(request.getSession(false)).willReturn(null);
         given(request.getRequestDispatcher(WebPaths.FORBIDDEN_VIEW)).willReturn(dispatcher);
 
         filter.doFilter(request, response, chain);
@@ -104,13 +121,14 @@ class CsrfFilterTest {
         verify(response).setStatus(HttpServletResponse.SC_FORBIDDEN);
         verify(dispatcher).forward(request, response);
         verify(chain, never()).doFilter(request, response);
+        verify(request, never()).getSession(true);
     }
 
     @Test
     @DisplayName("POST with a wrong token is rejected with 403")
     void post_WithWrongToken_Forbidden() throws Exception {
         given(request.getMethod()).willReturn("POST");
-        given(request.getSession(true)).willReturn(session);
+        given(request.getSession(false)).willReturn(session);
         given(session.getAttribute(SessionKeys.CSRF_TOKEN)).willReturn(TOKEN);
         given(request.getParameter(CsrfFilter.TOKEN_PARAM)).willReturn("wrong-token");
         given(request.getRequestDispatcher(WebPaths.FORBIDDEN_VIEW)).willReturn(dispatcher);
@@ -123,10 +141,25 @@ class CsrfFilterTest {
     }
 
     @Test
-    @DisplayName("DELETE also requires a token")
+    @DisplayName("POST with the token only in the query string is rejected")
+    void post_WithTokenInQueryOnly_Forbidden() throws Exception {
+        given(request.getMethod()).willReturn("POST");
+        given(request.getQueryString()).willReturn("csrfToken=" + TOKEN);
+        given(request.getRequestDispatcher(WebPaths.FORBIDDEN_VIEW)).willReturn(dispatcher);
+
+        filter.doFilter(request, response, chain);
+
+        verify(response).setStatus(HttpServletResponse.SC_FORBIDDEN);
+        verify(dispatcher).forward(request, response);
+        verify(chain, never()).doFilter(request, response);
+        verify(request, never()).getSession(false);
+    }
+
+    @Test
+    @DisplayName("DELETE also requires a body token")
     void delete_WithoutToken_Forbidden() throws Exception {
         given(request.getMethod()).willReturn("DELETE");
-        given(request.getSession(true)).willReturn(session);
+        given(request.getSession(false)).willReturn(session);
         given(session.getAttribute(SessionKeys.CSRF_TOKEN)).willReturn(TOKEN);
         given(request.getParameter(CsrfFilter.TOKEN_PARAM)).willReturn(null);
         given(request.getRequestDispatcher(WebPaths.FORBIDDEN_VIEW)).willReturn(dispatcher);
@@ -137,10 +170,12 @@ class CsrfFilterTest {
         verify(chain, never()).doFilter(request, response);
     }
 
-    @Test
-    @DisplayName("HEAD and OPTIONS pass without a token")
-    void safeReadMethods_Pass() throws Exception {
-        given(request.getMethod()).willReturn("OPTIONS");
+    @ParameterizedTest
+    @ValueSource(strings = {"HEAD", "OPTIONS"})
+    @DisplayName("Safe read methods pass without a token")
+    void safeReadMethods_Pass(String method) throws Exception {
+        given(request.getMethod()).willReturn(method);
+        given(request.getServletPath()).willReturn("/catalog");
         given(request.getSession(true)).willReturn(session);
         given(session.getAttribute(SessionKeys.CSRF_TOKEN)).willReturn(TOKEN);
 
@@ -148,5 +183,19 @@ class CsrfFilterTest {
 
         verify(chain).doFilter(request, response);
         verify(request, never()).getParameter(CsrfFilter.TOKEN_PARAM);
+    }
+
+    @Test
+    @DisplayName("Static assets do not create a session or token")
+    void staticAsset_DoesNotCreateSession() throws Exception {
+        given(request.getServletPath()).willReturn("/css/app.css");
+
+        filter.doFilter(request, response, chain);
+
+        verify(chain).doFilter(request, response);
+        verify(request, never()).getSession(false);
+        verify(request, never()).getSession(true);
+        verify(request, never()).setAttribute(eq(SessionKeys.CSRF_TOKEN), anyString());
+        verifyNoInteractions(session);
     }
 }

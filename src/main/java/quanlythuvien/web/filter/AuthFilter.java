@@ -1,5 +1,6 @@
 package quanlythuvien.web.filter;
 
+import quanlythuvien.model.SessionUser;
 import quanlythuvien.web.SessionKeys;
 import quanlythuvien.web.WebPaths;
 
@@ -19,7 +20,7 @@ import java.io.IOException;
  * <p>
  * Public pages ({@code /login}, {@code /logout}) and static assets are always
  * allowed through; everything outside a protected prefix is left to the
- * downstream servlet.
+ * downstream servlet. An unresolved path is treated as protected (fail closed).
  * </p>
  */
 public class AuthFilter implements Filter {
@@ -45,7 +46,7 @@ public class AuthFilter implements Filter {
         HttpServletRequest request = (HttpServletRequest) servletRequest;
         HttpServletResponse response = (HttpServletResponse) servletResponse;
 
-        String path = WebPaths.pathWithinContext(request);
+        String path = WebPaths.resolvedPath(request);
         if (WebPaths.isPublicAsset(path) || !WebPaths.isProtected(path)) {
             chain.doFilter(request, response);
             return;
@@ -59,8 +60,12 @@ public class AuthFilter implements Filter {
         chain.doFilter(request, response);
     }
 
-    private Object currentUser(HttpServletRequest request) {
+    private SessionUser currentUser(HttpServletRequest request) {
         HttpSession session = request.getSession(false);
-        return session == null ? null : session.getAttribute(SessionKeys.USER);
+        if (session == null) {
+            return null;
+        }
+        Object value = session.getAttribute(SessionKeys.USER);
+        return value instanceof SessionUser ? (SessionUser) value : null;
     }
 }

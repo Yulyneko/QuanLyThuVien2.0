@@ -25,7 +25,8 @@ import java.util.Set;
  *   <li>{@code /librarian/*} requires {@link Role#LIBRARIAN} or {@link Role#ADMIN};</li>
  *   <li>{@code /reader/*} requires {@link Role#READER}.</li>
  * </ul>
- * Paths outside these prefixes pass through untouched.
+ * Paths outside these prefixes pass through untouched. An unresolved path is
+ * denied (fail closed).
  */
 public class RoleFilter implements Filter {
 
@@ -59,7 +60,12 @@ public class RoleFilter implements Filter {
         HttpServletRequest request = (HttpServletRequest) servletRequest;
         HttpServletResponse response = (HttpServletResponse) servletResponse;
 
-        String path = WebPaths.pathWithinContext(request);
+        String path = WebPaths.resolvedPath(request);
+        if (path == null) {
+            forbidden(request, response);
+            return;
+        }
+
         Set<Role> allowed = allowedRoles(path);
         if (allowed.isEmpty()) {
             chain.doFilter(request, response);
@@ -68,8 +74,7 @@ public class RoleFilter implements Filter {
 
         SessionUser user = currentUser(request);
         if (user == null || !allowed.contains(user.role())) {
-            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-            request.getRequestDispatcher(WebPaths.FORBIDDEN_VIEW).forward(request, response);
+            forbidden(request, response);
             return;
         }
 
@@ -88,6 +93,12 @@ public class RoleFilter implements Filter {
                 .map(Map.Entry::getValue)
                 .findFirst()
                 .orElse(Set.of());
+    }
+
+    private static void forbidden(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+        request.getRequestDispatcher(WebPaths.FORBIDDEN_VIEW).forward(request, response);
     }
 
     private SessionUser currentUser(HttpServletRequest request) {
