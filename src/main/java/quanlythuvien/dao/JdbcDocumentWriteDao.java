@@ -193,20 +193,28 @@ public final class JdbcDocumentWriteDao implements DocumentWriteDao {
 
     private <T> T inTransaction(String failureMessage, SqlWork<T> work) {
         try (Connection connection = connectionProvider.getConnection()) {
+            boolean committed = false;
+            boolean rolledBack = false;
             try {
                 connection.setAutoCommit(false);
                 try {
                     T result = work.run(connection);
                     connection.commit();
+                    committed = true;
                     return result;
                 } catch (SQLException e) {
                     rollback(connection, e);
+                    rolledBack = true;
                     throw new DataAccessException(failureMessage, e);
                 } catch (RuntimeException e) {
                     rollback(connection, e);
+                    rolledBack = true;
                     throw e;
                 }
             } finally {
+                if (!committed && !rolledBack) {
+                    rollbackQuietly(connection);
+                }
                 resetAutoCommit(connection);
             }
         } catch (SQLException e) {
@@ -219,6 +227,14 @@ public final class JdbcDocumentWriteDao implements DocumentWriteDao {
             connection.setAutoCommit(true);
         } catch (SQLException e) {
             log.warn("Could not restore auto-commit after saving a document", e);
+        }
+    }
+
+    private static void rollbackQuietly(Connection connection) {
+        try {
+            connection.rollback();
+        } catch (SQLException e) {
+            log.warn("Could not roll back an unfinished document transaction", e);
         }
     }
 

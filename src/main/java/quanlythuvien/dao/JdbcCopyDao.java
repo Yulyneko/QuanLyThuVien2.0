@@ -62,6 +62,8 @@ public final class JdbcCopyDao implements CopyDao {
     @Override
     public String addCopy(String documentId, String barcode, String slotId) {
         try (Connection connection = connectionProvider.getConnection()) {
+            boolean committed = false;
+            boolean rolledBack = false;
             try {
                 connection.setAutoCommit(false);
                 int capacity = lockCapacity(connection, slotId);
@@ -72,14 +74,20 @@ public final class JdbcCopyDao implements CopyDao {
                 String copyId = GeneratedIds.copyId();
                 insertCopy(connection, copyId, barcode, documentId, slotId);
                 connection.commit();
+                committed = true;
                 return copyId;
             } catch (SQLException e) {
                 rollback(connection, e);
+                rolledBack = true;
                 throw new DataAccessException(SAVE_FAILED, e);
             } catch (DataAccessException e) {
                 rollback(connection, e);
+                rolledBack = true;
                 throw e;
             } finally {
+                if (!committed && !rolledBack) {
+                    rollbackQuietly(connection);
+                }
                 resetAutoCommit(connection);
             }
         } catch (SQLException e) {
@@ -176,6 +184,14 @@ public final class JdbcCopyDao implements CopyDao {
         } catch (SQLException rollbackFailure) {
             failure.addSuppressed(rollbackFailure);
             log.warn("Rollback failed while adding a copy", rollbackFailure);
+        }
+    }
+
+    private static void rollbackQuietly(Connection connection) {
+        try {
+            connection.rollback();
+        } catch (SQLException e) {
+            log.warn("Could not roll back an unfinished copy transaction", e);
         }
     }
 

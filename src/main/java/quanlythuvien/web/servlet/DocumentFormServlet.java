@@ -143,6 +143,7 @@ public class DocumentFormServlet extends HttpServlet {
             request.getSession(true).setAttribute(SESSION_FLASH, message);
             redirectToList(request, response);
         } catch (LibraryException e) {
+            log.warn("Saving document rejected: {}", e.getMessage(), e.getCause());
             request.setAttribute(ATTR_ERROR, e.getMessage());
             render(request, response, form);
         } catch (DataAccessException e) {
@@ -161,6 +162,7 @@ public class DocumentFormServlet extends HttpServlet {
             request.getSession(true).setAttribute(SESSION_FLASH, "Đã thêm bản sao " + copyId);
             redirectToList(request, response);
         } catch (LibraryException e) {
+            log.warn("Adding copy rejected: {}", e.getMessage(), e.getCause());
             request.setAttribute(ATTR_ERROR, e.getMessage());
             request.setAttribute(ATTR_COPY_DOCUMENT, documentId);
             request.setAttribute(ATTR_COPY_BARCODE, barcode);
