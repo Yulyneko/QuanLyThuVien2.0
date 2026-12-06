@@ -16,8 +16,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * JDBC wiring tests: statement binding, row mapping and exception wrapping,
- * without a database.
+ * JDBC wiring tests: statement order, parameter binding, row mapping and
+ * exception wrapping, without a database.
  */
 @DisplayName("JdbcCopyDao - copy and slot statements")
 class JdbcCopyDaoTest {
@@ -27,88 +27,164 @@ class JdbcCopyDaoTest {
     private static final String SLOT_ID = "SL1";
 
     private FakeJdbc connection;
-    private FakeJdbc statement;
-    private FakeJdbc resultSet;
+    private FakeJdbc lockStatement;
+    private FakeJdbc countStatement;
+    private FakeJdbc insertStatement;
+    private FakeJdbc capacityStatement;
+    private FakeJdbc slotsStatement;
+    private FakeJdbc lockResult;
+    private FakeJdbc countResult;
+    private FakeJdbc capacityResult;
+    private FakeJdbc slotsResult;
     private JdbcCopyDao dao;
 
     @BeforeEach
     void setUp() {
         connection = FakeJdbc.create();
-        statement = FakeJdbc.create();
-        resultSet = FakeJdbc.create();
-        connection.on("prepareStatement", args -> statement.proxy(PreparedStatement.class));
-        statement.on("executeQuery", args -> resultSet.proxy(ResultSet.class));
+        lockStatement = FakeJdbc.create();
+        countStatement = FakeJdbc.create();
+        insertStatement = FakeJdbc.create();
+        capacityStatement = FakeJdbc.create();
+        slotsStatement = FakeJdbc.create();
+        lockResult = FakeJdbc.create();
+        countResult = FakeJdbc.create();
+        capacityResult = FakeJdbc.create();
+        slotsResult = FakeJdbc.create();
+        connection.on("prepareStatement", args -> statementFor((String) args[0]));
+        lockStatement.on("executeQuery", args -> lockResult.proxy(ResultSet.class));
+        countStatement.on("executeQuery", args -> countResult.proxy(ResultSet.class));
+        capacityStatement.on("executeQuery", args -> capacityResult.proxy(ResultSet.class));
+        slotsStatement.on("executeQuery", args -> slotsResult.proxy(ResultSet.class));
         dao = new JdbcCopyDao(() -> connection.proxy(Connection.class));
     }
 
     @Test
-    @DisplayName("addCopy inserts bound values and returns a generated id")
-    void addCopy_BindsValuesAndReturnsId() throws Exception {
-        statement.sequence("executeUpdate", 1);
+    @DisplayName("addCopy locks the slot, counts, then inserts inside one transaction")
+    void addCopy_LocksSlotBeforeCountingAndInserting() {
+        stubSlot(5, 2);
+        insertStatement.sequence("executeUpdate", 1);
 
         String copyId = dao.addCopy(DOCUMENT_ID, BARCODE, SLOT_ID);
 
         assertThat(copyId).startsWith("CPY").hasSize(11);
-        assertThat(statement.calls("setString").get(0)).containsExactly(1, copyId);
-        assertThat(statement.calls("setString").get(1)).containsExactly(2, BARCODE);
-        assertThat(statement.calls("setString").get(2)).containsExactly(3, DOCUMENT_ID);
-        assertThat(statement.calls("setString").get(3)).containsExactly(4, SLOT_ID);
-        assertThat(statement.count("executeUpdate")).isEqualTo(1);
+        List<String> sql = preparedSql();
+        assertThat(sql).hasSize(3);
+        assertThat(sql.get(0)).contains("FOR UPDATE");
+        assertThat(sql.get(1)).contains("COUNT(*)");
+        assertThat(sql.get(2)).contains("INSERT INTO document_copy");
+        assertThat(connection.calls("setAutoCommit").get(0)).containsExactly(false);
+        assertThat(connection.calls("setAutoCommit").get(1)).containsExactly(true);
+        assertThat(connection.count("commit")).isEqualTo(1);
     }
 
     @Test
-    @DisplayName("duplicate barcode surfaces as DataAccessException with SQL cause")
+    @DisplayName("addCopy binds the barcode, document, slot and explicit AVAILABLE status")
+    void addCopy_BindsExplicitAvailableStatus() {
+        stubSlot(5, 2);
+        insertStatement.sequence("executeUpdate", 1);
+
+        String copyId = dao.addCopy(DOCUMENT_ID, BARCODE, SLOT_ID);
+
+        assertThat(insertStatement.calls("setString").get(0)).containsExactly(1, copyId);
+        assertThat(insertStatement.calls("setString").get(1)).containsExactly(2, BARCODE);
+        assertThat(insertStatement.calls("setString").get(2)).containsExactly(3, DOCUMENT_ID);
+        assertThat(insertStatement.calls("setString").get(3)).containsExactly(4, SLOT_ID);
+        assertThat(insertStatement.calls("setString").get(4)).containsExactly(5, "AVAILABLE");
+    }
+
+    @Test
+    @DisplayName("a full slot aborts with SlotFullException and never prepares the insert")
+    void addCopy_WithFullSlot_AbortsWithoutInsert() {
+        stubSlot(2, 2);
+
+        assertThatThrownBy(() -> dao.addCopy(DOCUMENT_ID, BARCODE, SLOT_ID))
+                .isInstanceOf(SlotFullException.class)
+                .hasMessageContaining("2 bản sao");
+        assertThat(preparedSql()).noneMatch(sql -> sql.contains("INSERT INTO document_copy"));
+        assertThat(connection.count("rollback")).isEqualTo(1);
+        assertThat(connection.count("commit")).isZero();
+    }
+
+    @Test
+    @DisplayName("a slot above capacity also aborts without insert")
+    void addCopy_WithOverfullSlot_AbortsWithoutInsert() {
+        stubSlot(1, 3);
+
+        assertThatThrownBy(() -> dao.addCopy(DOCUMENT_ID, BARCODE, SLOT_ID))
+                .isInstanceOf(SlotFullException.class);
+        assertThat(preparedSql()).noneMatch(sql -> sql.contains("INSERT INTO document_copy"));
+        assertThat(connection.count("rollback")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("an unknown slot aborts before the count and the insert")
+    void addCopy_WithUnknownSlot_AbortsWithoutInsert() {
+        lockResult.sequence("next", false);
+
+        assertThatThrownBy(() -> dao.addCopy(DOCUMENT_ID, BARCODE, SLOT_ID))
+                .isInstanceOf(SlotMissingException.class)
+                .hasMessageContaining(SLOT_ID);
+        assertThat(preparedSql()).noneMatch(sql -> sql.contains("COUNT(*)"));
+        assertThat(preparedSql()).noneMatch(sql -> sql.contains("INSERT INTO document_copy"));
+        assertThat(connection.count("rollback")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("duplicate barcode surfaces as DataAccessException with SQL cause and rolls back")
     void addCopy_OnDuplicate_ThrowsDataAccessException() {
+        stubSlot(5, 0);
         SQLException duplicate = new SQLIntegrityConstraintViolationException(
                 "Duplicate entry 'BC-100' for key 'uq_copy_barcode'");
-        statement.failWith("executeUpdate", duplicate);
+        insertStatement.failWith("executeUpdate", duplicate);
 
         assertThatThrownBy(() -> dao.addCopy(DOCUMENT_ID, BARCODE, SLOT_ID))
                 .isInstanceOf(DataAccessException.class)
                 .hasCause(duplicate);
+        assertThat(connection.count("rollback")).isEqualTo(1);
+        assertThat(connection.count("commit")).isZero();
     }
 
     @Test
     @DisplayName("countActiveInSlot excludes discarded copies")
     void countActiveInSlot_ExcludesDiscarded() throws Exception {
-        resultSet.sequence("next", true, false);
-        resultSet.result("getInt", 3);
+        countResult.sequence("next", true, false);
+        countResult.result("getInt", 3);
 
         assertThat(dao.countActiveInSlot(SLOT_ID)).isEqualTo(3);
-        assertThat(statement.calls("setString").get(0)).containsExactly(1, SLOT_ID);
-        assertThat(statement.calls("setString").get(1)).containsExactly(2, "DISCARDED");
+        assertThat(countStatement.calls("setString").get(0)).containsExactly(1, SLOT_ID);
+        assertThat(countStatement.calls("setString").get(1)).containsExactly(2, "DISCARDED");
     }
 
     @Test
     @DisplayName("countActiveInSlot returns 0 when the query has no row")
-    void countActiveInSlot_WithoutRow_ReturnsZero() throws Exception {
-        resultSet.sequence("next", false);
+    void countActiveInSlot_WithoutRow_ReturnsZero() {
+        countResult.sequence("next", false);
 
         assertThat(dao.countActiveInSlot(SLOT_ID)).isZero();
     }
 
     @Test
     @DisplayName("capacityOf returns the slot capacity")
-    void capacityOf_WithSlot_ReturnsCapacity() throws Exception {
-        resultSet.sequence("next", true, false);
-        resultSet.result("getInt", 50);
+    void capacityOf_WithSlot_ReturnsCapacity() {
+        capacityResult.sequence("next", true, false);
+        capacityResult.result("getInt", 50);
 
         assertThat(dao.capacityOf(SLOT_ID)).hasValue(50);
     }
 
     @Test
     @DisplayName("capacityOf is empty for an unknown slot")
-    void capacityOf_WithUnknownSlot_ReturnsEmpty() throws Exception {
-        resultSet.sequence("next", false);
+    void capacityOf_WithUnknownSlot_ReturnsEmpty() {
+        capacityResult.sequence("next", false);
 
         assertThat(dao.capacityOf("SL404")).isEmpty();
     }
 
     @Test
     @DisplayName("slots maps id and label")
-    void slots_MapsRows() throws Exception {
-        resultSet.sequence("next", true, false);
-        resultSet.on("getString", args -> "id".equals(args[0]) ? SLOT_ID : "SL1 - Kệ A");
+    void slots_MapsRows() {
+        slotsResult.sequence("next", true, false);
+        slotsResult.on("getString", args -> "id".equals(args[0]) ? SLOT_ID : "SL1 - Kệ A");
 
         List<OptionRef> slots = dao.slots();
 
@@ -126,5 +202,34 @@ class JdbcCopyDaoTest {
                 .isInstanceOf(DataAccessException.class);
         assertThatThrownBy(dao::slots)
                 .isInstanceOf(DataAccessException.class);
+    }
+
+    private Object statementFor(String sql) {
+        if (sql.contains("FOR UPDATE")) {
+            return lockStatement.proxy(PreparedStatement.class);
+        }
+        if (sql.contains("COUNT(*)")) {
+            return countStatement.proxy(PreparedStatement.class);
+        }
+        if (sql.contains("INSERT INTO document_copy")) {
+            return insertStatement.proxy(PreparedStatement.class);
+        }
+        if (sql.contains("CONCAT")) {
+            return slotsStatement.proxy(PreparedStatement.class);
+        }
+        return capacityStatement.proxy(PreparedStatement.class);
+    }
+
+    private void stubSlot(int capacity, int used) {
+        lockResult.sequence("next", true, false);
+        lockResult.result("getInt", capacity);
+        countResult.sequence("next", true, false);
+        countResult.result("getInt", used);
+    }
+
+    private List<String> preparedSql() {
+        return connection.calls("prepareStatement").stream()
+                .map(arguments -> (String) arguments[0])
+                .toList();
     }
 }

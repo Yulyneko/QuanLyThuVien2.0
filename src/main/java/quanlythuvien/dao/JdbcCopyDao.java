@@ -1,5 +1,7 @@
 package quanlythuvien.dao;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import quanlythuvien.model.OptionRef;
 
 import java.sql.Connection;
@@ -14,18 +16,25 @@ import java.util.OptionalInt;
 /**
  * JDBC implementation of {@link CopyDao}.
  * <p>
- * The database trigger {@code trg_slot_capacity_ins} remains the last line of
- * defence against a race; the service checks capacity first so the user gets a
- * readable message.
+ * {@link #addCopy(String, String, String)} locks the slot row, counts the
+ * copies and inserts in one transaction, so two concurrent requests cannot
+ * both take the last free place. The database trigger
+ * {@code trg_slot_capacity_ins} remains the last line of defence.
  * </p>
  */
 public final class JdbcCopyDao implements CopyDao {
 
+    private static final Logger log = LoggerFactory.getLogger(JdbcCopyDao.class);
+
     private static final String INSERT_COPY =
-            "INSERT INTO document_copy (id, barcode, document_id, slot_id) VALUES (?, ?, ?, ?)";
+            "INSERT INTO document_copy (id, barcode, document_id, slot_id, status) "
+                    + "VALUES (?, ?, ?, ?, ?)";
 
     private static final String COUNT_IN_SLOT =
             "SELECT COUNT(*) FROM document_copy WHERE slot_id = ? AND status <> ?";
+
+    private static final String LOCK_SLOT =
+            "SELECT capacity FROM slot WHERE id = ? FOR UPDATE";
 
     private static final String SLOT_CAPACITY =
             "SELECT capacity FROM slot WHERE id = ?";
@@ -36,6 +45,8 @@ public final class JdbcCopyDao implements CopyDao {
                     + "ORDER BY s.id";
 
     private static final String DISCARDED = "DISCARDED";
+    private static final String AVAILABLE = "AVAILABLE";
+    private static final String SAVE_FAILED = "Không thêm được bản sao";
 
     private final ConnectionProvider connectionProvider;
 
@@ -50,29 +61,36 @@ public final class JdbcCopyDao implements CopyDao {
 
     @Override
     public String addCopy(String documentId, String barcode, String slotId) {
-        String copyId = GeneratedIds.copyId();
-        try (Connection connection = connectionProvider.getConnection();
-             PreparedStatement statement = connection.prepareStatement(INSERT_COPY)) {
-            statement.setString(1, copyId);
-            statement.setString(2, barcode);
-            statement.setString(3, documentId);
-            statement.setString(4, slotId);
-            statement.executeUpdate();
-            return copyId;
+        try (Connection connection = connectionProvider.getConnection()) {
+            try {
+                connection.setAutoCommit(false);
+                int capacity = lockCapacity(connection, slotId);
+                int used = countInSlot(connection, slotId);
+                if (used >= capacity) {
+                    throw new SlotFullException(slotId, capacity);
+                }
+                String copyId = GeneratedIds.copyId();
+                insertCopy(connection, copyId, barcode, documentId, slotId);
+                connection.commit();
+                return copyId;
+            } catch (SQLException e) {
+                rollback(connection, e);
+                throw new DataAccessException(SAVE_FAILED, e);
+            } catch (DataAccessException e) {
+                rollback(connection, e);
+                throw e;
+            } finally {
+                resetAutoCommit(connection);
+            }
         } catch (SQLException e) {
-            throw new DataAccessException("Không thêm được bản sao", e);
+            throw new DataAccessException(SAVE_FAILED, e);
         }
     }
 
     @Override
     public int countActiveInSlot(String slotId) {
-        try (Connection connection = connectionProvider.getConnection();
-             PreparedStatement statement = connection.prepareStatement(COUNT_IN_SLOT)) {
-            statement.setString(1, slotId);
-            statement.setString(2, DISCARDED);
-            try (ResultSet resultSet = statement.executeQuery()) {
-                return resultSet.next() ? resultSet.getInt(1) : 0;
-            }
+        try (Connection connection = connectionProvider.getConnection()) {
+            return countInSlot(connection, slotId);
         } catch (SQLException e) {
             throw new DataAccessException("Không đếm được bản sao trong ô kệ", e);
         }
@@ -107,5 +125,65 @@ public final class JdbcCopyDao implements CopyDao {
             throw new DataAccessException("Không đọc được danh sách ô kệ", e);
         }
         return slots;
+    }
+
+    /**
+     * Locks the slot row so concurrent inserts serialise on it.
+     *
+     * @param connection transaction connection
+     * @param slotId     slot primary key
+     * @return the locked capacity
+     * @throws SQLException        when the lock query fails
+     * @throws SlotMissingException when the slot does not exist
+     */
+    private static int lockCapacity(Connection connection, String slotId) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(LOCK_SLOT)) {
+            statement.setString(1, slotId);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (!resultSet.next()) {
+                    throw new SlotMissingException(slotId);
+                }
+                return resultSet.getInt(1);
+            }
+        }
+    }
+
+    private static int countInSlot(Connection connection, String slotId) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(COUNT_IN_SLOT)) {
+            statement.setString(1, slotId);
+            statement.setString(2, DISCARDED);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                return resultSet.next() ? resultSet.getInt(1) : 0;
+            }
+        }
+    }
+
+    private static void insertCopy(Connection connection, String copyId, String barcode,
+                                   String documentId, String slotId) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(INSERT_COPY)) {
+            statement.setString(1, copyId);
+            statement.setString(2, barcode);
+            statement.setString(3, documentId);
+            statement.setString(4, slotId);
+            statement.setString(5, AVAILABLE);
+            statement.executeUpdate();
+        }
+    }
+
+    private static void rollback(Connection connection, Throwable failure) {
+        try {
+            connection.rollback();
+        } catch (SQLException rollbackFailure) {
+            failure.addSuppressed(rollbackFailure);
+            log.warn("Rollback failed while adding a copy", rollbackFailure);
+        }
+    }
+
+    private static void resetAutoCommit(Connection connection) {
+        try {
+            connection.setAutoCommit(true);
+        } catch (SQLException e) {
+            log.warn("Could not restore auto-commit after adding a copy", e);
+        }
     }
 }

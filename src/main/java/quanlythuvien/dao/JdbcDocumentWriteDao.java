@@ -88,7 +88,7 @@ public final class JdbcDocumentWriteDao implements DocumentWriteDao {
                 bindDocument(statement, form, 1);
                 statement.setString(9, documentId);
                 if (statement.executeUpdate() == 0) {
-                    throw new DataAccessException("Không tìm thấy tài liệu " + documentId, null);
+                    throw new DocumentMissingException(documentId);
                 }
             }
             if (isBook(form)) {
@@ -193,20 +193,32 @@ public final class JdbcDocumentWriteDao implements DocumentWriteDao {
 
     private <T> T inTransaction(String failureMessage, SqlWork<T> work) {
         try (Connection connection = connectionProvider.getConnection()) {
-            connection.setAutoCommit(false);
             try {
-                T result = work.run(connection);
-                connection.commit();
-                return result;
-            } catch (SQLException e) {
-                rollback(connection, e);
-                throw new DataAccessException(failureMessage, e);
-            } catch (RuntimeException e) {
-                rollback(connection, e);
-                throw e;
+                connection.setAutoCommit(false);
+                try {
+                    T result = work.run(connection);
+                    connection.commit();
+                    return result;
+                } catch (SQLException e) {
+                    rollback(connection, e);
+                    throw new DataAccessException(failureMessage, e);
+                } catch (RuntimeException e) {
+                    rollback(connection, e);
+                    throw e;
+                }
+            } finally {
+                resetAutoCommit(connection);
             }
         } catch (SQLException e) {
             throw new DataAccessException(failureMessage, e);
+        }
+    }
+
+    private static void resetAutoCommit(Connection connection) {
+        try {
+            connection.setAutoCommit(true);
+        } catch (SQLException e) {
+            log.warn("Could not restore auto-commit after saving a document", e);
         }
     }
 

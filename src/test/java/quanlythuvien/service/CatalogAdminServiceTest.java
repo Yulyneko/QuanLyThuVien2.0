@@ -6,8 +6,11 @@ import org.junit.jupiter.api.Test;
 import quanlythuvien.dao.CategoryDao;
 import quanlythuvien.dao.CopyDao;
 import quanlythuvien.dao.DataAccessException;
+import quanlythuvien.dao.DocumentMissingException;
 import quanlythuvien.dao.DocumentWriteDao;
 import quanlythuvien.dao.ReferenceDao;
+import quanlythuvien.dao.SlotFullException;
+import quanlythuvien.dao.SlotMissingException;
 import quanlythuvien.model.CategoryRef;
 import quanlythuvien.model.DocumentForm;
 import quanlythuvien.model.OptionRef;
@@ -16,12 +19,12 @@ import java.sql.SQLException;
 import java.sql.SQLIntegrityConstraintViolationException;
 import java.util.List;
 import java.util.Optional;
-import java.util.OptionalInt;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -108,19 +111,19 @@ class CatalogAdminServiceTest {
         assertThatThrownBy(() -> service.createDocument(form))
                 .isInstanceOf(LibraryException.class)
                 .hasMessage("Năm xuất bản phải nằm trong khoảng 1500 đến "
-                        + CatalogAdminService.MAX_PUBLISH_YEAR);
+                        + CatalogAdminService.maxPublishYear());
     }
 
     @Test
     @DisplayName("publish year beyond the current year + 1 is rejected")
     void createDocument_WithFuturePublishYear_ThrowsLibraryException() {
         DocumentForm form = validBook();
-        form.setPublishYear(String.valueOf(CatalogAdminService.MAX_PUBLISH_YEAR + 1));
+        form.setPublishYear(String.valueOf(CatalogAdminService.maxPublishYear() + 1));
 
         assertThatThrownBy(() -> service.createDocument(form))
                 .isInstanceOf(LibraryException.class)
                 .hasMessage("Năm xuất bản phải nằm trong khoảng 1500 đến "
-                        + CatalogAdminService.MAX_PUBLISH_YEAR);
+                        + CatalogAdminService.maxPublishYear());
     }
 
     @Test
@@ -192,6 +195,43 @@ class CatalogAdminServiceTest {
     }
 
     @Test
+    @DisplayName("updating a document that vanished between read and write is a user error")
+    void updateDocument_WhenRecordVanished_ThrowsLibraryException() {
+        DocumentForm form = validBook();
+        when(documentWriteDao.findForm(DOCUMENT_ID)).thenReturn(Optional.of(form));
+        doThrow(new DocumentMissingException(DOCUMENT_ID))
+                .when(documentWriteDao).update(DOCUMENT_ID, form);
+
+        assertThatThrownBy(() -> service.updateDocument(DOCUMENT_ID, form))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Tài liệu không còn tồn tại");
+    }
+
+    @Test
+    @DisplayName("price with more than two decimals is rejected")
+    void createDocument_WithThreeDecimalPrice_ThrowsLibraryException() {
+        DocumentForm form = validBook();
+        form.setPrice("150000.123");
+
+        assertThatThrownBy(() -> service.createDocument(form))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Giá tối đa 2 chữ số thập phân");
+        verifyNoInteractions(documentWriteDao);
+    }
+
+    @Test
+    @DisplayName("price above the DECIMAL(12,2) range is rejected")
+    void createDocument_WithPriceAboveRange_ThrowsLibraryException() {
+        DocumentForm form = validBook();
+        form.setPrice("10000000000");
+
+        assertThatThrownBy(() -> service.createDocument(form))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Giá không được vượt quá 9999999999.99");
+        verifyNoInteractions(documentWriteDao);
+    }
+
+    @Test
     @DisplayName("updating a known document delegates to the DAO")
     void updateDocument_WithKnownId_Delegates() {
         DocumentForm form = validBook();
@@ -206,8 +246,6 @@ class CatalogAdminServiceTest {
     @DisplayName("a copy is added when the slot still has room")
     void addCopy_WithFreeSlot_ReturnsGeneratedId() {
         when(documentWriteDao.findForm(DOCUMENT_ID)).thenReturn(Optional.of(validBook()));
-        when(copyDao.capacityOf(SLOT_ID)).thenReturn(OptionalInt.of(5));
-        when(copyDao.countActiveInSlot(SLOT_ID)).thenReturn(2);
         when(copyDao.addCopy(DOCUMENT_ID, BARCODE, SLOT_ID)).thenReturn("CPY-1");
 
         assertThat(service.addCopy(DOCUMENT_ID, BARCODE, SLOT_ID)).isEqualTo("CPY-1");
@@ -217,8 +255,6 @@ class CatalogAdminServiceTest {
     @DisplayName("duplicate barcode is translated to a Vietnamese message")
     void addCopy_WithDuplicateBarcode_ThrowsLibraryException() {
         when(documentWriteDao.findForm(DOCUMENT_ID)).thenReturn(Optional.of(validBook()));
-        when(copyDao.capacityOf(SLOT_ID)).thenReturn(OptionalInt.of(5));
-        when(copyDao.countActiveInSlot(SLOT_ID)).thenReturn(0);
         when(copyDao.addCopy(DOCUMENT_ID, BARCODE, SLOT_ID)).thenThrow(new DataAccessException(
                 "insert failed",
                 new SQLIntegrityConstraintViolationException(
@@ -230,11 +266,11 @@ class CatalogAdminServiceTest {
     }
 
     @Test
-    @DisplayName("a slot holding its capacity is rejected before insert")
+    @DisplayName("a slot holding its capacity is rejected by the transactional DAO")
     void addCopy_WithFullSlot_ThrowsLibraryException() {
         when(documentWriteDao.findForm(DOCUMENT_ID)).thenReturn(Optional.of(validBook()));
-        when(copyDao.capacityOf(SLOT_ID)).thenReturn(OptionalInt.of(2));
-        when(copyDao.countActiveInSlot(SLOT_ID)).thenReturn(2);
+        when(copyDao.addCopy(DOCUMENT_ID, BARCODE, SLOT_ID))
+                .thenThrow(new SlotFullException(SLOT_ID, 2));
 
         assertThatThrownBy(() -> service.addCopy(DOCUMENT_ID, BARCODE, SLOT_ID))
                 .isInstanceOf(LibraryException.class)
@@ -242,23 +278,9 @@ class CatalogAdminServiceTest {
     }
 
     @Test
-    @DisplayName("a slot over capacity is rejected")
-    void addCopy_WithOverfullSlot_ThrowsLibraryException() {
-        when(documentWriteDao.findForm(DOCUMENT_ID)).thenReturn(Optional.of(validBook()));
-        when(copyDao.capacityOf(SLOT_ID)).thenReturn(OptionalInt.of(1));
-        when(copyDao.countActiveInSlot(SLOT_ID)).thenReturn(3);
-
-        assertThatThrownBy(() -> service.addCopy(DOCUMENT_ID, BARCODE, SLOT_ID))
-                .isInstanceOf(LibraryException.class)
-                .hasMessage("Ô kệ đã đầy (sức chứa 1 bản sao)");
-    }
-
-    @Test
     @DisplayName("the database trigger message is translated when a race fills the slot")
     void addCopy_WithTriggerCapacityError_ThrowsLibraryException() {
         when(documentWriteDao.findForm(DOCUMENT_ID)).thenReturn(Optional.of(validBook()));
-        when(copyDao.capacityOf(SLOT_ID)).thenReturn(OptionalInt.of(5));
-        when(copyDao.countActiveInSlot(SLOT_ID)).thenReturn(0);
         SQLException trigger = new SQLException("O ke da day", "45000");
         when(copyDao.addCopy(DOCUMENT_ID, BARCODE, SLOT_ID))
                 .thenThrow(new DataAccessException("insert failed", trigger));
@@ -272,7 +294,8 @@ class CatalogAdminServiceTest {
     @DisplayName("unknown slot is rejected")
     void addCopy_WithUnknownSlot_ThrowsLibraryException() {
         when(documentWriteDao.findForm(DOCUMENT_ID)).thenReturn(Optional.of(validBook()));
-        when(copyDao.capacityOf("SL404")).thenReturn(OptionalInt.empty());
+        when(copyDao.addCopy(DOCUMENT_ID, BARCODE, "SL404"))
+                .thenThrow(new SlotMissingException("SL404"));
 
         assertThatThrownBy(() -> service.addCopy(DOCUMENT_ID, BARCODE, "SL404"))
                 .isInstanceOf(LibraryException.class)

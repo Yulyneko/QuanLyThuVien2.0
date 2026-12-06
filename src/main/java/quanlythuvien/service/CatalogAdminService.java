@@ -3,8 +3,11 @@ package quanlythuvien.service;
 import quanlythuvien.dao.CategoryDao;
 import quanlythuvien.dao.CopyDao;
 import quanlythuvien.dao.DataAccessException;
+import quanlythuvien.dao.DocumentMissingException;
 import quanlythuvien.dao.DocumentWriteDao;
 import quanlythuvien.dao.ReferenceDao;
+import quanlythuvien.dao.SlotFullException;
+import quanlythuvien.dao.SlotMissingException;
 import quanlythuvien.model.CategoryRef;
 import quanlythuvien.model.DocumentForm;
 import quanlythuvien.model.OptionRef;
@@ -12,7 +15,6 @@ import quanlythuvien.model.OptionRef;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.OptionalInt;
 
 /**
  * Write-side catalog use cases for librarians: create/update a document and
@@ -27,9 +29,6 @@ public final class CatalogAdminService {
 
     /** Earliest plausible publish year. */
     public static final int MIN_PUBLISH_YEAR = DocumentFormValidator.MIN_PUBLISH_YEAR;
-
-    /** Latest plausible publish year: next calendar year. */
-    public static final int MAX_PUBLISH_YEAR = DocumentFormValidator.MAX_PUBLISH_YEAR;
 
     private static final int MAX_BARCODE_LENGTH = 50;
 
@@ -90,6 +89,8 @@ public final class CatalogAdminService {
         form.setDocumentId(id);
         try {
             documentWriteDao.update(id, form);
+        } catch (DocumentMissingException e) {
+            throw new LibraryException("Tài liệu không còn tồn tại", e);
         } catch (DataAccessException e) {
             throw SqlFailureTranslator.documentFailure(e).orElseThrow(() -> e);
         }
@@ -106,6 +107,16 @@ public final class CatalogAdminService {
             return Optional.empty();
         }
         return documentWriteDao.findForm(documentId.trim());
+    }
+
+    /**
+     * Latest plausible publish year: next calendar year, computed per call so a
+     * long-running JVM does not keep a stale bound.
+     *
+     * @return current year + 1
+     */
+    public static int maxPublishYear() {
+        return DocumentFormValidator.maxPublishYear();
     }
 
     /**
@@ -129,16 +140,12 @@ public final class CatalogAdminService {
             throw new LibraryException("Mã vạch tối đa " + MAX_BARCODE_LENGTH + " ký tự");
         }
         String slot = DocumentFormValidator.requiredText(slotId, "Ô kệ không được để trống");
-        OptionalInt capacity = copyDao.capacityOf(slot);
-        if (capacity.isEmpty()) {
-            throw new LibraryException("Không tìm thấy ô kệ " + slot);
-        }
-        int used = copyDao.countActiveInSlot(slot);
-        if (used >= capacity.getAsInt()) {
-            throw new LibraryException("Ô kệ đã đầy (sức chứa " + capacity.getAsInt() + " bản sao)");
-        }
         try {
             return copyDao.addCopy(id, code, slot);
+        } catch (SlotFullException e) {
+            throw new LibraryException("Ô kệ đã đầy (sức chứa " + e.getCapacity() + " bản sao)", e);
+        } catch (SlotMissingException e) {
+            throw new LibraryException("Không tìm thấy ô kệ " + slot, e);
         } catch (DataAccessException e) {
             throw SqlFailureTranslator.copyFailure(e).orElseThrow(() -> e);
         }

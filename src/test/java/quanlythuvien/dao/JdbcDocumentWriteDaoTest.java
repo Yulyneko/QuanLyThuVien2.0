@@ -51,7 +51,8 @@ class JdbcDocumentWriteDaoTest {
 
     @Test
     @DisplayName("creating a book writes document_item and book_detail in one transaction")
-    void create_WithBook_WritesBothTablesAndCommits() {        statement.sequence("executeUpdate", 1);
+    void create_WithBook_WritesBothTablesAndCommits() {
+        statement.sequence("executeUpdate", 1);
 
         String documentId = dao.create(bookForm());
 
@@ -59,6 +60,17 @@ class JdbcDocumentWriteDaoTest {
         assertThat(connection.calls("setAutoCommit").get(0)).containsExactly(false);
         assertThat(connection.count("commit")).isEqualTo(1);
         assertThat(statement.count("executeUpdate")).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("the connection is returned with auto-commit restored")
+    void create_RestoresAutoCommit() {
+        statement.sequence("executeUpdate", 1);
+
+        dao.create(bookForm());
+
+        assertThat(connection.calls("setAutoCommit")).hasSize(2);
+        assertThat(connection.calls("setAutoCommit").get(1)).containsExactly(true);
     }
 
     @Test
@@ -103,7 +115,7 @@ class JdbcDocumentWriteDaoTest {
         statement.sequence("executeUpdate", 0, 1);
 
         assertThatThrownBy(() -> dao.update("DOC404", bookForm()))
-                .isInstanceOf(DataAccessException.class)
+                .isInstanceOf(DocumentMissingException.class)
                 .hasMessageContaining("DOC404");
         assertThat(connection.count("rollback")).isEqualTo(1);
         assertThat(connection.count("commit")).isZero();

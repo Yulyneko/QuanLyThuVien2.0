@@ -18,15 +18,25 @@ import java.util.Set;
 final class DocumentFormValidator {
 
     static final int MIN_PUBLISH_YEAR = 1500;
-    static final int MAX_PUBLISH_YEAR = java.time.Year.now().getValue() + 1;
 
     private static final int MAX_TITLE_LENGTH = 255;
     private static final int MAX_ISBN_LENGTH = 20;
+    private static final int MAX_PRICE_SCALE = 2;
+    private static final BigDecimal MAX_PRICE = new BigDecimal("9999999999.99");
     private static final String DOC_TYPE_BOOK = "BOOK";
     private static final Set<String> DOC_TYPES =
             Set.of(DOC_TYPE_BOOK, "MAGAZINE", "EBOOK", "RESEARCH_REPORT");
 
     private DocumentFormValidator() {
+    }
+
+    /**
+     * Latest plausible publish year, computed per call.
+     *
+     * @return current year + 1
+     */
+    static int maxPublishYear() {
+        return java.time.Year.now().getValue() + 1;
     }
 
     /**
@@ -102,19 +112,36 @@ final class DocumentFormValidator {
     }
 
     private static String normalizePrice(String rawPrice) {
-        if (rawPrice == null || rawPrice.isBlank()) {
-            throw new LibraryException("Giá phải lớn hơn 0");
-        }
-        BigDecimal price;
-        try {
-            price = new BigDecimal(rawPrice.trim());
-        } catch (NumberFormatException e) {
-            throw new LibraryException("Giá không hợp lệ", e);
-        }
+        BigDecimal price = parsePrice(rawPrice);
         if (price.signum() <= 0) {
             throw new LibraryException("Giá phải lớn hơn 0");
         }
+        checkPriceScale(price);
+        checkPriceRange(price);
         return price.toPlainString();
+    }
+
+    private static BigDecimal parsePrice(String rawPrice) {
+        if (rawPrice == null || rawPrice.isBlank()) {
+            throw new LibraryException("Giá phải lớn hơn 0");
+        }
+        try {
+            return new BigDecimal(rawPrice.trim());
+        } catch (NumberFormatException e) {
+            throw new LibraryException("Giá không hợp lệ", e);
+        }
+    }
+
+    private static void checkPriceScale(BigDecimal price) {
+        if (price.scale() > MAX_PRICE_SCALE) {
+            throw new LibraryException("Giá tối đa " + MAX_PRICE_SCALE + " chữ số thập phân");
+        }
+    }
+
+    private static void checkPriceRange(BigDecimal price) {
+        if (price.compareTo(MAX_PRICE) > 0) {
+            throw new LibraryException("Giá không được vượt quá " + MAX_PRICE.toPlainString());
+        }
     }
 
     private static String normalizePublishYear(String rawYear) {
@@ -127,9 +154,10 @@ final class DocumentFormValidator {
         } catch (NumberFormatException e) {
             throw new LibraryException("Năm xuất bản không hợp lệ", e);
         }
-        if (year < MIN_PUBLISH_YEAR || year > MAX_PUBLISH_YEAR) {
+        int maxYear = maxPublishYear();
+        if (year < MIN_PUBLISH_YEAR || year > maxYear) {
             throw new LibraryException("Năm xuất bản phải nằm trong khoảng "
-                    + MIN_PUBLISH_YEAR + " đến " + MAX_PUBLISH_YEAR);
+                    + MIN_PUBLISH_YEAR + " đến " + maxYear);
         }
         return String.valueOf(year);
     }

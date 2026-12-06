@@ -21,7 +21,6 @@ import javax.servlet.http.HttpSession;
 import java.sql.SQLIntegrityConstraintViolationException;
 import java.util.List;
 import java.util.Optional;
-import java.util.OptionalInt;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -163,8 +162,6 @@ class DocumentFormServletTest {
         when(request.getParameter("barcode")).thenReturn("BC-9");
         when(request.getParameter("slotId")).thenReturn("SL1");
         when(documentWriteDao.findForm("DOC1")).thenReturn(Optional.of(new DocumentForm()));
-        when(copyDao.capacityOf("SL1")).thenReturn(OptionalInt.of(5));
-        when(copyDao.countActiveInSlot("SL1")).thenReturn(0);
         when(copyDao.addCopy("DOC1", "BC-9", "SL1")).thenReturn("CPY9");
         when(request.getSession(true)).thenReturn(session);
 
@@ -182,8 +179,6 @@ class DocumentFormServletTest {
         when(request.getParameter("barcode")).thenReturn("BC-9");
         when(request.getParameter("slotId")).thenReturn("SL1");
         when(documentWriteDao.findForm("DOC1")).thenReturn(Optional.of(new DocumentForm()));
-        when(copyDao.capacityOf("SL1")).thenReturn(OptionalInt.of(5));
-        when(copyDao.countActiveInSlot("SL1")).thenReturn(0);
         when(copyDao.addCopy("DOC1", "BC-9", "SL1")).thenThrow(new DataAccessException("insert",
                 new SQLIntegrityConstraintViolationException(
                         "Duplicate entry 'BC-9' for key 'uq_copy_barcode'")));
