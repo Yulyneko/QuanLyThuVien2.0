@@ -91,13 +91,13 @@ public final class JdbcDocumentDao implements DocumentDao {
         String pattern = likePattern(keyword);
         int pageNumber = Math.max(page, 1);
         int pageSize = Math.max(size, 1);
-        int offset = (pageNumber - 1) * pageSize;
+        long offset = (long) (pageNumber - 1) * pageSize;
         List<Document> documents = new ArrayList<>();
         try (Connection connection = connectionProvider.getConnection();
              PreparedStatement statement = connection.prepareStatement(SEARCH_SQL)) {
             int index = bindSearchFilters(statement, pattern, categoryId);
             statement.setInt(index, pageSize);
-            statement.setInt(index + 1, offset);
+            statement.setLong(index + 1, offset);
             try (ResultSet resultSet = statement.executeQuery()) {
                 while (resultSet.next()) {
                     documents.add(mapRow(resultSet));

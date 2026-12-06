@@ -22,6 +22,12 @@ public final class CatalogService {
     /** Page size used by the catalog list. */
     public static final int DEFAULT_PAGE_SIZE = 10;
 
+    /** Upper bound that keeps {@code (page - 1) * size} inside {@code int}. */
+    public static final int MAX_PAGE = 10_000;
+
+    /** Upper bound for a requested page size. */
+    public static final int MAX_PAGE_SIZE = 100;
+
     private final DocumentDao documentDao;
 
     /**
@@ -130,10 +136,10 @@ public final class CatalogService {
     }
 
     private static int normalizePage(int page) {
-        return Math.max(page, 1);
+        return Math.min(Math.max(page, 1), MAX_PAGE);
     }
 
     private static int normalizeSize(int size) {
-        return Math.max(size, 1);
+        return Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
     }
 }

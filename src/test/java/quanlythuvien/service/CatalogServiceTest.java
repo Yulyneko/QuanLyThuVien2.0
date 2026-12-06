@@ -94,6 +94,19 @@ class CatalogServiceTest {
     }
 
     @Test
+    @DisplayName("a huge page and size are clamped so the offset cannot overflow")
+    void page_WithHugePageAndSize_ClampsToUpperBounds() {
+        when(documentDao.search(isNull(), isNull(), anyInt(), anyInt())).thenReturn(List.of());
+        when(documentDao.count(isNull(), isNull())).thenReturn(0L);
+
+        Page<Document> page = catalogService.page(null, null, Integer.MAX_VALUE, Integer.MAX_VALUE);
+
+        assertThat(page.page()).isEqualTo(CatalogService.MAX_PAGE);
+        assertThat(page.size()).isEqualTo(CatalogService.MAX_PAGE_SIZE);
+        verify(documentDao).search(null, null, CatalogService.MAX_PAGE, CatalogService.MAX_PAGE_SIZE);
+    }
+
+    @Test
     @DisplayName("find returns the DAO result for a valid id")
     void find_WithValidId_Delegates() {
         Document document = document("DOC-003", "Cấu trúc dữ liệu");
