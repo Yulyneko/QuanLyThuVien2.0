@@ -62,6 +62,10 @@
         <servlet-name>documentDetailServlet</servlet-name>
         <servlet-class>quanlythuvien.web.servlet.DocumentDetailServlet</servlet-class>
     </servlet>
+    <servlet>
+        <servlet-name>documentFormServlet</servlet-name>
+        <servlet-class>quanlythuvien.web.servlet.DocumentFormServlet</servlet-class>
+    </servlet>
 
     <servlet-mapping>
         <servlet-name>loginServlet</servlet-name>
@@ -90,6 +94,14 @@
     <servlet-mapping>
         <servlet-name>documentDetailServlet</servlet-name>
         <url-pattern>/catalog/detail</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>documentFormServlet</servlet-name>
+        <url-pattern>/librarian/documents</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>documentFormServlet</servlet-name>
+        <url-pattern>/librarian/documents/*</url-pattern>
     </servlet-mapping>
 
     <session-config>

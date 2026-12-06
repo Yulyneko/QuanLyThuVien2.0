@@ -1,0 +1,37 @@
+package quanlythuvien.dao;
+
+import java.util.Locale;
+import java.util.UUID;
+
+/**
+ * Generates short primary keys for tables whose ids are {@code VARCHAR(20)} and
+ * have no auto-increment (MariaDB schema).
+ */
+final class GeneratedIds {
+
+    private static final int SUFFIX_LENGTH = 8;
+    private static final String DOCUMENT_PREFIX = "DOC";
+    private static final String COPY_PREFIX = "CPY";
+
+    private GeneratedIds() {
+    }
+
+    /**
+     * @return a new document id such as {@code DOC1A2B3C4D}
+     */
+    static String documentId() {
+        return DOCUMENT_PREFIX + randomSuffix();
+    }
+
+    /**
+     * @return a new copy id such as {@code CPY1A2B3C4D}
+     */
+    static String copyId() {
+        return COPY_PREFIX + randomSuffix();
+    }
+
+    private static String randomSuffix() {
+        String hex = UUID.randomUUID().toString().replace("-", "");
+        return hex.substring(0, SUFFIX_LENGTH).toUpperCase(Locale.ROOT);
+    }
+}

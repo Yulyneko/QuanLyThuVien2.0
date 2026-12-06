@@ -1,0 +1,166 @@
+package quanlythuvien.service;
+
+import quanlythuvien.dao.CategoryDao;
+import quanlythuvien.dao.CopyDao;
+import quanlythuvien.dao.DataAccessException;
+import quanlythuvien.dao.DocumentWriteDao;
+import quanlythuvien.dao.ReferenceDao;
+import quanlythuvien.model.CategoryRef;
+import quanlythuvien.model.DocumentForm;
+import quanlythuvien.model.OptionRef;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.OptionalInt;
+
+/**
+ * Write-side catalog use cases for librarians: create/update a document and
+ * add a physical copy.
+ * <p>
+ * Validation and SQL-failure translation live in small collaborators; this
+ * class only orchestrates them. All failures reach the UI as
+ * {@link LibraryException} with a Vietnamese message.
+ * </p>
+ */
+public final class CatalogAdminService {
+
+    /** Earliest plausible publish year. */
+    public static final int MIN_PUBLISH_YEAR = DocumentFormValidator.MIN_PUBLISH_YEAR;
+
+    /** Latest plausible publish year: next calendar year. */
+    public static final int MAX_PUBLISH_YEAR = DocumentFormValidator.MAX_PUBLISH_YEAR;
+
+    private static final int MAX_BARCODE_LENGTH = 50;
+
+    private final DocumentWriteDao documentWriteDao;
+    private final CategoryDao categoryDao;
+    private final CopyDao copyDao;
+    private final ReferenceDao referenceDao;
+
+    /**
+     * Creates the service.
+     *
+     * @param documentWriteDao document writes
+     * @param categoryDao      category options
+     * @param copyDao          copy writes and slot data
+     * @param referenceDao     publisher and loan-policy options
+     */
+    public CatalogAdminService(DocumentWriteDao documentWriteDao,
+                               CategoryDao categoryDao,
+                               CopyDao copyDao,
+                               ReferenceDao referenceDao) {
+        this.documentWriteDao = Objects.requireNonNull(documentWriteDao, "documentWriteDao");
+        this.categoryDao = Objects.requireNonNull(categoryDao, "categoryDao");
+        this.copyDao = Objects.requireNonNull(copyDao, "copyDao");
+        this.referenceDao = Objects.requireNonNull(referenceDao, "referenceDao");
+    }
+
+    /**
+     * Creates a document after validating the form.
+     *
+     * @param form raw form values
+     * @return the generated document id
+     * @throws LibraryException when validation or a database constraint fails
+     */
+    public String createDocument(DocumentForm form) {
+        DocumentFormValidator.validate(form);
+        try {
+            return documentWriteDao.create(form);
+        } catch (DataAccessException e) {
+            throw SqlFailureTranslator.documentFailure(e).orElseThrow(() -> e);
+        }
+    }
+
+    /**
+     * Updates a document after validating the form.
+     *
+     * @param documentId document primary key
+     * @param form       raw form values
+     * @throws LibraryException when the document is unknown, validation fails or
+     *                          a database constraint fails
+     */
+    public void updateDocument(String documentId, DocumentForm form) {
+        String id = DocumentFormValidator.requiredText(documentId,
+                "Mã tài liệu không được để trống");
+        if (documentWriteDao.findForm(id).isEmpty()) {
+            throw new LibraryException("Không tìm thấy tài liệu " + id);
+        }
+        DocumentFormValidator.validate(form);
+        form.setDocumentId(id);
+        try {
+            documentWriteDao.update(id, form);
+        } catch (DataAccessException e) {
+            throw SqlFailureTranslator.documentFailure(e).orElseThrow(() -> e);
+        }
+    }
+
+    /**
+     * Loads a document into the edit form.
+     *
+     * @param documentId document primary key, may be blank
+     * @return the form values, or empty when the id is blank or unknown
+     */
+    public Optional<DocumentForm> findDocument(String documentId) {
+        if (documentId == null || documentId.isBlank()) {
+            return Optional.empty();
+        }
+        return documentWriteDao.findForm(documentId.trim());
+    }
+
+    /**
+     * Adds a physical copy after checking the slot capacity.
+     *
+     * @param documentId document the copy belongs to
+     * @param barcode    unique barcode
+     * @param slotId     physical slot
+     * @return the generated copy id
+     * @throws LibraryException when the document/slot is unknown, the slot is
+     *                          full, or the barcode already exists
+     */
+    public String addCopy(String documentId, String barcode, String slotId) {
+        String id = DocumentFormValidator.requiredText(documentId,
+                "Mã tài liệu không được để trống");
+        if (documentWriteDao.findForm(id).isEmpty()) {
+            throw new LibraryException("Không tìm thấy tài liệu " + id);
+        }
+        String code = DocumentFormValidator.requiredText(barcode, "Mã vạch không được để trống");
+        if (code.length() > MAX_BARCODE_LENGTH) {
+            throw new LibraryException("Mã vạch tối đa " + MAX_BARCODE_LENGTH + " ký tự");
+        }
+        String slot = DocumentFormValidator.requiredText(slotId, "Ô kệ không được để trống");
+        OptionalInt capacity = copyDao.capacityOf(slot);
+        if (capacity.isEmpty()) {
+            throw new LibraryException("Không tìm thấy ô kệ " + slot);
+        }
+        int used = copyDao.countActiveInSlot(slot);
+        if (used >= capacity.getAsInt()) {
+            throw new LibraryException("Ô kệ đã đầy (sức chứa " + capacity.getAsInt() + " bản sao)");
+        }
+        try {
+            return copyDao.addCopy(id, code, slot);
+        } catch (DataAccessException e) {
+            throw SqlFailureTranslator.copyFailure(e).orElseThrow(() -> e);
+        }
+    }
+
+    /** @return category options ordered by name */
+    public List<CategoryRef> categories() {
+        return categoryDao.findAll();
+    }
+
+    /** @return publisher options ordered by name */
+    public List<OptionRef> publishers() {
+        return referenceDao.publishers();
+    }
+
+    /** @return loan-policy options ordered by name */
+    public List<OptionRef> loanPolicies() {
+        return referenceDao.loanPolicies();
+    }
+
+    /** @return slot options ordered by id */
+    public List<OptionRef> slots() {
+        return copyDao.slots();
+    }
+}
