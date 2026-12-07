@@ -17,12 +17,16 @@
     <c:if test="${currentUser.role == 'ADMIN' or currentUser.role == 'LIBRARIAN'}">
         <c:url var="readersUrl" value="/librarian/readers"/>
         <a href="<c:out value='${readersUrl}'/>">Quản lý độc giả</a>
+        <c:url var="loansUrl" value="/librarian/loans"/>
+        <a href="<c:out value='${loansUrl}'/>">Mượn / trả sách</a>
     </c:if>
     <c:if test="${currentUser.role == 'READER'}">
         <c:url var="readerDashboard" value="/reader/dashboard"/>
         <a href="<c:out value='${readerDashboard}'/>">Dashboard</a>
         <c:url var="profileUrl" value="/reader/profile"/>
         <a href="<c:out value='${profileUrl}'/>">Hồ sơ của tôi</a>
+        <c:url var="myLoansUrl" value="/reader/loans"/>
+        <a href="<c:out value='${myLoansUrl}'/>">Phiếu mượn của tôi</a>
     </c:if>
     <c:if test="${empty currentUser}">
         <c:url var="loginUrl" value="/login"/>

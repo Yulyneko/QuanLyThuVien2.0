@@ -1,0 +1,198 @@
+package quanlythuvien.dao;
+
+import quanlythuvien.model.CopyStatus;
+import quanlythuvien.model.LoanStatus;
+import quanlythuvien.model.LoanSummary;
+import quanlythuvien.model.Page;
+
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Loan writes and reads.
+ * <p>
+ * Writes run inside {@link #inTransaction(Work)} so the copy row lock, the
+ * reservation update, the copy state change and the loan insert commit or roll
+ * back together. The database triggers stay the final authority: a rejected
+ * transition surfaces as a {@link java.sql.SQLException} with SQLSTATE
+ * {@code 45000} and the service translates it into a user-facing message.
+ * </p>
+ */
+public interface LoanDao {
+
+    /**
+     * Runs work on one connection with auto-commit disabled.
+     *
+     * @param work statements to run
+     * @param <T>  result type
+     * @return the work result after commit
+     * @throws DataAccessException when the connection or a statement fails
+     */
+    <T> T inTransaction(Work<T> work);
+
+    /**
+     * Locks a copy row for the duration of the checkout transaction.
+     *
+     * @param connection transaction connection
+     * @param copyId     copy primary key
+     * @return the locked copy, or empty when it does not exist
+     * @throws SQLException when the query fails
+     */
+    Optional<CopySnapshot> lockCopy(Connection connection, String copyId) throws SQLException;
+
+    /**
+     * Locks the oldest pending hold for a reader on a document.
+     *
+     * @param connection transaction connection
+     * @param documentId document primary key
+     * @param readerId   reader primary key
+     * @return reservation id, or empty when the reader has no hold
+     * @throws SQLException when the query fails
+     */
+    Optional<String> findPendingReservation(Connection connection, String documentId,
+                                            String readerId) throws SQLException;
+
+    /**
+     * Moves a reserved copy back to {@code AVAILABLE} before the loan insert.
+     *
+     * @param connection transaction connection
+     * @param copyId     copy primary key
+     * @throws SQLException when the trigger rejects the transition
+     */
+    void promoteToAvailable(Connection connection, String copyId) throws SQLException;
+
+    /**
+     * Marks a pending reservation as fulfilled.
+     *
+     * @param connection    transaction connection
+     * @param reservationId reservation primary key
+     * @throws SQLException when the update fails
+     */
+    void fulfillReservation(Connection connection, String reservationId) throws SQLException;
+
+    /**
+     * Inserts a {@code BORROWED} loan; the trigger moves the copy to
+     * {@code ON_LOAN}.
+     *
+     * @param connection transaction connection
+     * @param readerId   reader primary key
+     * @param copyId     copy primary key
+     * @param borrowDate checkout date
+     * @param dueDate    due date
+     * @return the generated loan id
+     * @throws SQLException when a trigger rejects the insert
+     */
+    String insert(Connection connection, String readerId, String copyId, LocalDate borrowDate,
+                  LocalDate dueDate) throws SQLException;
+
+    /**
+     * Locks a loan row for a state transition.
+     *
+     * @param connection transaction connection
+     * @param loanId     loan primary key
+     * @return the locked loan, or empty when it does not exist
+     * @throws SQLException when the query fails
+     */
+    Optional<LoanSnapshot> lockLoan(Connection connection, String loanId) throws SQLException;
+
+    /**
+     * Sets the loan status to {@code PENDING_INSPECTION}; the triggers stamp
+     * {@code return_requested_at} and move the copy.
+     *
+     * @param connection transaction connection
+     * @param loanId     loan primary key
+     * @throws SQLException when a trigger rejects the update
+     */
+    void markPendingInspection(Connection connection, String loanId) throws SQLException;
+
+    /**
+     * Closes a loan and records the copy outcome in one transaction.
+     *
+     * @param connection transaction connection
+     * @param inspection inspection outcome
+     * @throws SQLException when a trigger rejects the update
+     */
+    void completeInspection(Connection connection, Inspection inspection) throws SQLException;
+
+    /**
+     * Reads one loan with reader and copy details.
+     *
+     * @param loanId loan primary key
+     * @return the loan, or empty when it does not exist
+     */
+    Optional<LoanSummary> find(String loanId);
+
+    /**
+     * One page of loans, optionally filtered by status.
+     *
+     * @param status status filter, may be {@code null}
+     * @param page   1-based page number
+     * @param size   requested page size
+     * @return page of loans ordered by borrow date descending
+     */
+    Page<LoanSummary> page(LoanStatus status, int page, int size);
+
+    /**
+     * Loans the reader still has out, including pending inspections.
+     *
+     * @param readerId reader primary key
+     * @return active loans ordered by due date
+     */
+    List<LoanSummary> activeByReader(String readerId);
+
+    /**
+     * Copy row locked by checkout.
+     *
+     * @param copyId     copy primary key
+     * @param documentId owning document
+     * @param status     current copy status
+     */
+    record CopySnapshot(String copyId, String documentId, CopyStatus status) {
+    }
+
+    /**
+     * Loan row locked by a transition.
+     *
+     * @param loanId loan primary key
+     * @param copyId copy primary key
+     * @param status current status
+     */
+    record LoanSnapshot(String loanId, String copyId, LoanStatus status) {
+    }
+
+    /**
+     * Inspection outcome written by {@link #completeInspection}.
+     *
+     * @param loanId      loan primary key
+     * @param copyId      copy primary key
+     * @param damaged     true when the copy is damaged
+     * @param inspectorId librarian who inspected
+     * @param returnDate  return date
+     * @param inspectedAt inspection timestamp
+     */
+    record Inspection(String loanId, String copyId, boolean damaged, String inspectorId,
+                      LocalDate returnDate, LocalDateTime inspectedAt) {
+    }
+
+    /**
+     * Work unit running inside one transaction.
+     *
+     * @param <T> result type
+     */
+    @FunctionalInterface
+    interface Work<T> {
+
+        /**
+         * Runs the statements.
+         *
+         * @param connection transaction connection
+         * @return result
+         * @throws SQLException when a statement fails
+         */
+        T run(Connection connection) throws SQLException;
+    }
+}

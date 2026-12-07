@@ -74,6 +74,22 @@
         <servlet-name>profileServlet</servlet-name>
         <servlet-class>quanlythuvien.web.servlet.ProfileServlet</servlet-class>
     </servlet>
+    <servlet>
+        <servlet-name>loanServlet</servlet-name>
+        <servlet-class>quanlythuvien.web.servlet.LoanServlet</servlet-class>
+    </servlet>
+    <servlet>
+        <servlet-name>checkoutServlet</servlet-name>
+        <servlet-class>quanlythuvien.web.servlet.CheckoutServlet</servlet-class>
+    </servlet>
+    <servlet>
+        <servlet-name>returnServlet</servlet-name>
+        <servlet-class>quanlythuvien.web.servlet.ReturnServlet</servlet-class>
+    </servlet>
+    <servlet>
+        <servlet-name>inspectionServlet</servlet-name>
+        <servlet-class>quanlythuvien.web.servlet.InspectionServlet</servlet-class>
+    </servlet>
 
     <servlet-mapping>
         <servlet-name>loginServlet</servlet-name>
@@ -122,6 +138,30 @@
     <servlet-mapping>
         <servlet-name>profileServlet</servlet-name>
         <url-pattern>/reader/profile</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>loanServlet</servlet-name>
+        <url-pattern>/librarian/loans</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>loanServlet</servlet-name>
+        <url-pattern>/reader/loans</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>checkoutServlet</servlet-name>
+        <url-pattern>/librarian/loans/checkout</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>returnServlet</servlet-name>
+        <url-pattern>/librarian/loans/return</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>returnServlet</servlet-name>
+        <url-pattern>/reader/loans/return</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>inspectionServlet</servlet-name>
+        <url-pattern>/librarian/loans/inspect</url-pattern>
     </servlet-mapping>
 
     <session-config>

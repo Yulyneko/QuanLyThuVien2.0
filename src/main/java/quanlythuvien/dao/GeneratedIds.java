@@ -13,6 +13,8 @@ final class GeneratedIds {
     private static final String DOCUMENT_PREFIX = "DOC";
     private static final String COPY_PREFIX = "CPY";
     private static final String PERSON_PREFIX = "PSN";
+    private static final String LOAN_PREFIX = "L";
+    private static final String RESERVATION_PREFIX = "R";
 
     private GeneratedIds() {
     }
@@ -36,6 +38,20 @@ final class GeneratedIds {
      */
     static String personId() {
         return PERSON_PREFIX + randomSuffix();
+    }
+
+    /**
+     * @return a new loan id such as {@code L1A2B3C4D}
+     */
+    static String loanId() {
+        return LOAN_PREFIX + randomSuffix();
+    }
+
+    /**
+     * @return a new reservation id such as {@code R1A2B3C4D}
+     */
+    static String reservationId() {
+        return RESERVATION_PREFIX + randomSuffix();
     }
 
     private static String randomSuffix() {

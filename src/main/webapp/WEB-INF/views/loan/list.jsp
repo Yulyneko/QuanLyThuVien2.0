@@ -1,0 +1,213 @@
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<c:set var="pageTitle" value="${readerView ? 'Phiếu mượn của tôi' : 'Quản lý mượn trả'}"/>
+<%@ include file="/WEB-INF/views/layout/header.jsp" %>
+
+<c:choose>
+    <c:when test="${readerView}">
+        <h1>Phiếu mượn của tôi</h1>
+        <p class="muted">Các phiếu đang mượn hoặc đang chờ kiểm tra. Gửi yêu cầu trả khi
+            mang sách đến quầy.</p>
+
+        <c:if test="${not empty flashMessage}">
+            <p class="badge"><c:out value="${flashMessage}"/></p>
+        </c:if>
+        <c:if test="${not empty errorMessage}">
+            <p class="badge out"><c:out value="${errorMessage}"/></p>
+        </c:if>
+
+        <c:choose>
+            <c:when test="${empty loans}">
+                <p class="empty">Bạn không có phiếu mượn nào đang mở.</p>
+            </c:when>
+            <c:otherwise>
+                <table>
+                    <thead>
+                    <tr>
+                        <th scope="col">Phiếu</th>
+                        <th scope="col">Tài liệu</th>
+                        <th scope="col">Bản sao</th>
+                        <th scope="col">Ngày mượn</th>
+                        <th scope="col">Hạn trả</th>
+                        <th scope="col">Trạng thái</th>
+                        <th scope="col">Thao tác</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <c:forEach var="loan" items="${loans}">
+                        <c:url var="returnAction" value="/reader/loans/return"/>
+                        <tr>
+                            <td><c:out value="${loan.loanId}"/></td>
+                            <td><c:out value="${loan.documentTitle}"/></td>
+                            <td><c:out value="${loan.barcode}"/></td>
+                            <td><c:out value="${loan.borrowDate}"/></td>
+                            <td><c:out value="${loan.dueDate}"/></td>
+                            <td><c:out value="${loan.statusLabel}"/></td>
+                            <td>
+                                <c:choose>
+                                    <c:when test="${loan.returnable}">
+                                        <form method="post" action="<c:out value='${returnAction}'/>"
+                                              style="display:inline">
+                                            <input type="hidden" name="csrfToken"
+                                                   value="<c:out value='${sessionScope.csrfToken}'/>">
+                                            <input type="hidden" name="loanId"
+                                                   value="<c:out value='${loan.loanId}'/>">
+                                            <button type="submit">Gửi yêu cầu trả</button>
+                                        </form>
+                                    </c:when>
+                                    <c:otherwise>
+                                        <span class="muted">Đang chờ thủ thư kiểm tra</span>
+                                    </c:otherwise>
+                                </c:choose>
+                            </td>
+                        </tr>
+                    </c:forEach>
+                    </tbody>
+                </table>
+            </c:otherwise>
+        </c:choose>
+    </c:when>
+    <c:otherwise>
+        <h1>Quản lý mượn trả</h1>
+        <p class="muted">Tra cứu phiếu mượn theo trạng thái, gửi yêu cầu trả và kiểm tra
+            sách sau khi nhận lại.</p>
+
+        <c:if test="${not empty flashMessage}">
+            <p class="badge"><c:out value="${flashMessage}"/></p>
+        </c:if>
+        <c:if test="${not empty errorMessage}">
+            <p class="badge out"><c:out value="${errorMessage}"/></p>
+        </c:if>
+
+        <c:url var="listAction" value="/librarian/loans"/>
+        <c:url var="checkoutUrl" value="/librarian/loans/checkout"/>
+        <c:url var="inspectQueueUrl" value="/librarian/loans/inspect"/>
+        <form class="filters" method="get" action="<c:out value='${listAction}'/>">
+            <label for="status">Trạng thái</label>
+            <select id="status" name="status">
+                <option value="">Tất cả</option>
+                <c:forEach var="option" items="${statuses}">
+                    <option value="<c:out value='${option.id}'/>"
+                        <c:if test="${option.id == selectedStatus}">selected</c:if>>
+                        <c:out value="${option.label}"/>
+                    </option>
+                </c:forEach>
+            </select>
+            <button type="submit">Lọc</button>
+            <a href="<c:out value='${checkoutUrl}'/>">Cho mượn bằng QR</a>
+            <a href="<c:out value='${inspectQueueUrl}'/>">Hàng chờ kiểm tra</a>
+        </form>
+
+        <c:choose>
+            <c:when test="${empty loans.items}">
+                <p class="empty">Không có phiếu mượn phù hợp.</p>
+            </c:when>
+            <c:otherwise>
+                <table>
+                    <thead>
+                    <tr>
+                        <th scope="col">Phiếu</th>
+                        <th scope="col">Độc giả</th>
+                        <th scope="col">Bản sao</th>
+                        <th scope="col">Tài liệu</th>
+                        <th scope="col">Mượn</th>
+                        <th scope="col">Hạn</th>
+                        <th scope="col">Trạng thái</th>
+                        <th scope="col">Thao tác</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <c:forEach var="loan" items="${loans.items}">
+                        <c:url var="returnAction" value="/librarian/loans/return"/>
+                        <c:url var="inspectAction" value="/librarian/loans/inspect"/>
+                        <tr>
+                            <td><c:out value="${loan.loanId}"/></td>
+                            <td>
+                                <c:out value="${loan.readerName}"/>
+                                <span class="muted">(<c:out value="${loan.cardNumber}"/>)</span>
+                            </td>
+                            <td><c:out value="${loan.barcode}"/></td>
+                            <td><c:out value="${loan.documentTitle}"/></td>
+                            <td><c:out value="${loan.borrowDate}"/></td>
+                            <td><c:out value="${loan.dueDate}"/></td>
+                            <td><c:out value="${loan.statusLabel}"/></td>
+                            <td>
+                                <c:if test="${loan.returnable}">
+                                    <form method="post" action="<c:out value='${returnAction}'/>"
+                                          style="display:inline">
+                                        <input type="hidden" name="csrfToken"
+                                               value="<c:out value='${sessionScope.csrfToken}'/>">
+                                        <input type="hidden" name="loanId"
+                                               value="<c:out value='${loan.loanId}'/>">
+                                        <button type="submit">Gửi trả</button>
+                                    </form>
+                                </c:if>
+                                <c:if test="${loan.pendingInspection}">
+                                    <form method="post" action="<c:out value='${inspectAction}'/>"
+                                          style="display:inline">
+                                        <input type="hidden" name="csrfToken"
+                                               value="<c:out value='${sessionScope.csrfToken}'/>">
+                                        <input type="hidden" name="loanId"
+                                               value="<c:out value='${loan.loanId}'/>">
+                                        <input type="hidden" name="damaged" value="false">
+                                        <button type="submit">Đạt</button>
+                                    </form>
+                                    <form method="post" action="<c:out value='${inspectAction}'/>"
+                                          style="display:inline">
+                                        <input type="hidden" name="csrfToken"
+                                               value="<c:out value='${sessionScope.csrfToken}'/>">
+                                        <input type="hidden" name="loanId"
+                                               value="<c:out value='${loan.loanId}'/>">
+                                        <input type="hidden" name="damaged" value="true">
+                                        <button type="submit">Hỏng</button>
+                                    </form>
+                                </c:if>
+                            </td>
+                        </tr>
+                    </c:forEach>
+                    </tbody>
+                </table>
+                <p class="muted">Tổng cộng <c:out value="${loans.total}"/> phiếu mượn.</p>
+
+                <c:if test="${totalPages > 1}">
+                    <c:set var="fromPage" value="${loans.page - 2 < 1 ? 1 : loans.page - 2}"/>
+                    <c:set var="toPage"
+                           value="${loans.page + 2 > totalPages ? totalPages : loans.page + 2}"/>
+                    <nav class="pager" aria-label="Phân trang phiếu mượn">
+                        <c:if test="${loans.page > 1}">
+                            <c:url var="prevUrl" value="/librarian/loans">
+                                <c:param name="status" value="${selectedStatus}"/>
+                                <c:param name="page" value="${loans.page - 1}"/>
+                            </c:url>
+                            <a href="<c:out value='${prevUrl}'/>">&laquo; Trước</a>
+                        </c:if>
+                        <c:forEach var="pageNumber" begin="${fromPage}" end="${toPage}">
+                            <c:choose>
+                                <c:when test="${pageNumber == loans.page}">
+                                    <span class="current"><c:out value="${pageNumber}"/></span>
+                                </c:when>
+                                <c:otherwise>
+                                    <c:url var="pageUrl" value="/librarian/loans">
+                                        <c:param name="status" value="${selectedStatus}"/>
+                                        <c:param name="page" value="${pageNumber}"/>
+                                    </c:url>
+                                    <a href="<c:out value='${pageUrl}'/>">
+                                        <c:out value="${pageNumber}"/>
+                                    </a>
+                                </c:otherwise>
+                            </c:choose>
+                        </c:forEach>
+                        <c:if test="${loans.page < totalPages}">
+                            <c:url var="nextUrl" value="/librarian/loans">
+                                <c:param name="status" value="${selectedStatus}"/>
+                                <c:param name="page" value="${loans.page + 1}"/>
+                            </c:url>
+                            <a href="<c:out value='${nextUrl}'/>">Sau &raquo;</a>
+                        </c:if>
+                    </nav>
+                </c:if>
+            </c:otherwise>
+        </c:choose>
+    </c:otherwise>
+</c:choose>
+<%@ include file="/WEB-INF/views/layout/footer.jsp" %>

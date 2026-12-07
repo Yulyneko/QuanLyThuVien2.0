@@ -21,7 +21,6 @@ final class SqlFailureTranslator {
     private static final String SQL_STATE_SIGNAL = "45000";
     private static final String TRIGGER_SLOT_FULL = "o ke da day";
     private static final String TRIGGER_SLOT_MISSING = "khong tim thay o ke";
-
     private SqlFailureTranslator() {
     }
 
@@ -122,6 +121,47 @@ final class SqlFailureTranslator {
             return new LibraryException("Không tìm thấy ô kệ", failure);
         }
         return new LibraryException("Bản sao không hợp lệ hoặc bị trùng dữ liệu", failure);
+    }
+
+    /**
+     * Translates a checkout, return or inspection failure raised by the schema
+     * triggers ({@code SIGNAL SQLSTATE '45000'}) into a user-facing message.
+     *
+     * @param failure DAO failure
+     * @return a user-facing exception, or empty when the failure is not a
+     *         trigger rejection
+     */
+    static Optional<LibraryException> loanFailure(DataAccessException failure) {
+        SQLException sql = sqlCause(failure);
+        if (sql == null || !SQL_STATE_SIGNAL.equals(sql.getSQLState())) {
+            return Optional.empty();
+        }
+        String message = lowerCase(sql.getMessage());
+        if (message.contains("khong tim thay ban sao")) {
+            return Optional.of(new LibraryException("Không tìm thấy bản sao", failure));
+        }
+        if (message.contains("ban sao khong available")) {
+            return Optional.of(new LibraryException("Bản sao không sẵn sàng để mượn", failure));
+        }
+        if (message.contains("the doc gia khong hop le")) {
+            return Optional.of(new LibraryException("Thẻ độc giả không hợp lệ hoặc đã bị khoá", failure));
+        }
+        if (message.contains("vuot han muc")) {
+            return Optional.of(new LibraryException("Độc giả đã hết hạn mức mượn", failure));
+        }
+        if (message.contains("dang muon tai lieu nay")) {
+            return Optional.of(new LibraryException("Độc giả đang mượn tài liệu này", failure));
+        }
+        if (message.contains("con phat chua tra")) {
+            return Optional.of(new LibraryException("Độc giả còn phạt chưa trả", failure));
+        }
+        if (message.contains("phieu da dong")) {
+            return Optional.of(new LibraryException("Phiếu mượn đã đóng, không thể gửi trả", failure));
+        }
+        if (message.contains("chuyen trang thai ban sao")) {
+            return Optional.of(new LibraryException("Chuyển trạng thái bản sao không hợp lệ", failure));
+        }
+        return Optional.of(new LibraryException("Không thể hoàn tất nghiệp vụ mượn trả", failure));
     }
 
     private static boolean isIntegrityViolation(SQLException sql) {
