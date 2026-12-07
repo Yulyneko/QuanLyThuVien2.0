@@ -115,6 +115,88 @@ class ReaderServiceTest {
     }
 
     @Test
+    @DisplayName("create rejects a missing password")
+    void create_WithBlankPassword_ThrowsLibraryException() {
+        ReaderForm form = validForm();
+        form.setPassword("   ");
+
+        assertThatThrownBy(() -> service.create(form))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Mật khẩu không được để trống");
+        assertThat(readerDao.created).isFalse();
+    }
+
+    @Test
+    @DisplayName("create rejects a password shorter than 8 characters")
+    void create_WithShortPassword_ThrowsLibraryException() {
+        ReaderForm form = validForm();
+        form.setPassword("ngắn7");
+
+        assertThatThrownBy(() -> service.create(form))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Mật khẩu phải có ít nhất 8 ký tự");
+        assertThat(readerDao.created).isFalse();
+    }
+
+    @Test
+    @DisplayName("create stores a hash that verifies against the raw password")
+    void create_WithPassword_StoresVerifiableHash() {
+        ReaderForm form = validForm();
+        form.setPassword("matkhau123");
+
+        service.create(form);
+
+        assertThat(form.getPasswordHash()).isNotBlank();
+        assertThat(new AuthService().verifyPassword(form.getPasswordHash(), "matkhau123"))
+                .isTrue();
+        assertThat(readerDao.created).isTrue();
+    }
+
+    @Test
+    @DisplayName("update with a blank password keeps the stored hash")
+    void update_WithBlankPassword_KeepsStoredHash() {
+        ReaderForm form = validForm();
+        form.setPassword("");
+
+        service.update(READER_ID, form);
+
+        assertThat(readerDao.lastForm).isSameAs(form);
+        assertThat(form.getPasswordHash()).isNull();
+    }
+
+    @Test
+    @DisplayName("update with a new password replaces the hash")
+    void update_WithPassword_ReplacesHash() {
+        ReaderForm form = validForm();
+        form.setPassword("moikhoa123");
+
+        service.update(READER_ID, form);
+
+        assertThat(new AuthService().verifyPassword(form.getPasswordHash(), "moikhoa123"))
+                .isTrue();
+    }
+
+    @Test
+    @DisplayName("lock on an unknown reader throws LibraryException")
+    void lock_WithUnknownReader_ThrowsLibraryException() {
+        assertThatThrownBy(() -> service.lock("PSNKHONGTONTAI", true))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Không tìm thấy độc giả");
+        assertThat(readerDao.lockCalls).isZero();
+    }
+
+    @Test
+    @DisplayName("page clamps an absurd page number to the catalog upper bound")
+    void page_WithHugePage_ClampsToMaxPage() {
+        personDao.put(profile(ReaderType.STUDENT, true));
+
+        Page<ReaderProfile> page = service.page(null, Integer.MAX_VALUE, 20);
+
+        assertThat(page.page()).isEqualTo(CatalogService.MAX_PAGE);
+        assertThat(personDao.lastPage).isEqualTo(CatalogService.MAX_PAGE);
+    }
+
+    @Test
     @DisplayName("create rejects a malformed email")
     void create_WithBadEmail_ThrowsLibraryException() {
         ReaderForm form = validForm();
@@ -180,6 +262,8 @@ class ReaderServiceTest {
         form.setReaderType("LECTURER");
         form.setMembershipDate("2024-09-01");
         form.setActive(true);
+        form.setActivePresent(true);
+        form.setPassword("matkhau123");
         return form;
     }
 
@@ -191,6 +275,7 @@ class ReaderServiceTest {
     private static final class FakePersonDao implements PersonDao {
 
         private final Map<String, ReaderProfile> rows = new HashMap<>();
+        private int lastPage;
 
         void put(ReaderProfile profile) {
             rows.put(profile.getPersonId(), profile);
@@ -203,6 +288,7 @@ class ReaderServiceTest {
 
         @Override
         public List<ReaderProfile> search(String keyword, int page, int size) {
+            lastPage = page;
             return new ArrayList<>(rows.values());
         }
 
@@ -218,6 +304,8 @@ class ReaderServiceTest {
         private boolean active = true;
         private boolean created;
         private int lastMaxBooks;
+        private int lockCalls;
+        private ReaderForm lastForm;
         private DataAccessException createFailure;
         private final List<LoanHistory> history = new ArrayList<>();
 
@@ -242,17 +330,20 @@ class ReaderServiceTest {
                 throw createFailure;
             }
             created = true;
+            lastForm = form;
             lastMaxBooks = maxBooksAllowed;
             return READER_ID;
         }
 
         @Override
         public void update(ReaderForm form, int maxBooksAllowed) {
+            lastForm = form;
             lastMaxBooks = maxBooksAllowed;
         }
 
         @Override
         public void setActive(String personId, boolean active) {
+            lockCalls++;
             this.active = active;
         }
     }

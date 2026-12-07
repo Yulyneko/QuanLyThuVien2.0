@@ -14,6 +14,7 @@
 
 <form method="post" action="<c:out value='${saveAction}'/>">
     <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
+    <input type="hidden" name="activePresent" value="1">
     <c:if test="${not empty form.personId}">
         <input type="hidden" name="id" value="<c:out value='${form.personId}'/>">
     </c:if>
@@ -25,6 +26,15 @@
                <c:if test="${empty form.personId}">required</c:if>
                <c:if test="${not empty form.personId}">readonly</c:if>
                value="<c:out value='${form.username}'/>">
+    </p>
+    <p>
+        <label for="password">Mật khẩu <c:choose>
+            <c:when test="${empty form.personId}">* (tối thiểu 8 ký tự)</c:when>
+            <c:otherwise>(để trống nếu không đổi)</c:otherwise>
+        </c:choose></label><br>
+        <input id="password" name="password" type="password" maxlength="128"
+               autocomplete="new-password"
+               <c:if test="${empty form.personId}">required minlength="8"</c:if>>
     </p>
     <p>
         <label for="fullName">Họ tên *</label><br>

@@ -58,6 +58,8 @@ class JdbcReaderDaoTest {
     @Test
     @DisplayName("locking binds active=false and the person id")
     void setActive_BindsActiveFlagAndPersonId() {
+        statement.sequence("executeUpdate", 1);
+
         dao.setActive(READER_ID, false);
 
         assertThat(preparedSql())
@@ -69,9 +71,21 @@ class JdbcReaderDaoTest {
     @Test
     @DisplayName("unlocking binds active=true")
     void setActive_WithActiveTrue_BindsTrue() {
+        statement.sequence("executeUpdate", 1);
+
         dao.setActive(READER_ID, true);
 
         assertThat(statement.calls("setBoolean").get(0)).containsExactly(1, true);
+    }
+
+    @Test
+    @DisplayName("locking an unknown reader fails with the not-found message")
+    void setActive_WithZeroRows_ThrowsNotFound() {
+        statement.sequence("executeUpdate", 0);
+
+        assertThatThrownBy(() -> dao.setActive("PSNKHONGCO", false))
+                .isInstanceOf(DataAccessException.class)
+                .hasMessageContaining("Không tìm thấy độc giả");
     }
 
     @Test
@@ -91,16 +105,62 @@ class JdbcReaderDaoTest {
     }
 
     @Test
-    @DisplayName("create binds the generated id, empty password hash and the quota")
+    @DisplayName("create binds the generated id, the password hash and the quota")
     void create_BindsIdPasswordAndQuota() {
         statement.sequence("executeUpdate", 1);
+        ReaderForm form = form(null);
+        form.setPasswordHash("pbkdf2_sha256$600000$c2FsdA==$aGFzaA==");
 
-        String personId = dao.create(form(null), 10);
+        String personId = dao.create(form, 10);
 
         assertThat(statement.calls("setString").get(0)).containsExactly(1, personId);
         assertThat(statement.calls("setString").get(2)).containsExactly(3, "READER");
-        assertThat(statement.calls("setString").get(4)).containsExactly(5, "");
+        assertThat(statement.calls("setString").get(4))
+                .containsExactly(5, "pbkdf2_sha256$600000$c2FsdA==$aGFzaA==");
         assertThat(statement.calls("setInt").get(0)).containsExactly(6, 10);
+    }
+
+    @Test
+    @DisplayName("create never writes an empty password hash")
+    void create_WithoutPasswordHash_FailsBeforeInsert() {
+        ReaderForm form = form(null);
+        form.setPasswordHash(null);
+
+        assertThatThrownBy(() -> dao.create(form, 10))
+                .isInstanceOf(DataAccessException.class)
+                .hasMessageContaining("Mật khẩu chưa được mã hoá");
+        assertThat(connection.count("commit")).isZero();
+        assertThat(connection.count("prepareStatement")).isZero();
+    }
+
+    @Test
+    @DisplayName("update without a new hash keeps the stored password_hash")
+    void update_WithoutPasswordHash_LeavesPasswordAlone() {
+        statement.sequence("executeUpdate", 1, 1);
+        ReaderForm form = form(READER_ID);
+        form.setPasswordHash(null);
+
+        dao.update(form, 10);
+
+        assertThat(preparedSql()).anyMatch(sql ->
+                sql.contains("UPDATE person SET full_name") && !sql.contains("password_hash"));
+    }
+
+    @Test
+    @DisplayName("update with a new hash rewrites password_hash")
+    void update_WithPasswordHash_WritesPasswordHash() {
+        statement.sequence("executeUpdate", 1, 1, 1);
+        ReaderForm form = form(READER_ID);
+        form.setPasswordHash("pbkdf2_sha256$600000$c2FsdA==$aGFzaA==");
+
+        dao.update(form, 10);
+
+        assertThat(preparedSql()).anyMatch(sql ->
+                sql.contains("UPDATE person SET password_hash = ? WHERE id = ?"));
+        assertThat(statement.calls("setString").stream()
+                .filter(args -> args[1] instanceof String
+                        && "pbkdf2_sha256$600000$c2FsdA==$aGFzaA==".equals(args[1])))
+                .isNotEmpty();
     }
 
     @Test
@@ -115,15 +175,16 @@ class JdbcReaderDaoTest {
     }
 
     @Test
-    @DisplayName("update touches person and reader_detail then commits")
+    @DisplayName("update touches person, password_hash and reader_detail then commits")
     void update_WritesBothTablesAndCommits() {
-        statement.sequence("executeUpdate", 1, 1);
+        statement.sequence("executeUpdate", 1, 1, 1);
 
         dao.update(form(READER_ID), 10);
 
-        assertThat(statement.count("executeUpdate")).isEqualTo(2);
+        assertThat(statement.count("executeUpdate")).isEqualTo(3);
         assertThat(connection.count("commit")).isEqualTo(1);
         assertThat(preparedSql()).anyMatch(sql -> sql.contains("UPDATE person SET full_name"));
+        assertThat(preparedSql()).anyMatch(sql -> sql.contains("UPDATE person SET password_hash"));
         assertThat(preparedSql()).anyMatch(sql -> sql.contains("UPDATE reader_detail SET card_number"));
         assertThat(statement.calls("setInt").get(0)).containsExactly(5, 10);
     }
@@ -131,7 +192,7 @@ class JdbcReaderDaoTest {
     @Test
     @DisplayName("updating an unknown reader rolls back and fails")
     void update_WithUnknownReader_RollsBack() {
-        statement.sequence("executeUpdate", 1, 0);
+        statement.sequence("executeUpdate", 0);
 
         assertThatThrownBy(() -> dao.update(form(READER_ID), 10))
                 .isInstanceOf(DataAccessException.class)
@@ -205,6 +266,7 @@ class JdbcReaderDaoTest {
         form.setReaderType("STUDENT");
         form.setMembershipDate("2024-09-01");
         form.setActive(true);
+        form.setPasswordHash("pbkdf2_sha256$600000$c2FsdA==$aGFzaA==");
         return form;
     }
 }

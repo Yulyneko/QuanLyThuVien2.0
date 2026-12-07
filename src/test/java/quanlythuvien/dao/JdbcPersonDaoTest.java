@@ -55,7 +55,7 @@ class JdbcPersonDaoTest {
         assertThat(statement.calls("setLong").get(0)).containsExactly(6, 10L);
         assertThat(preparedSql()).anyMatch(sql -> sql.contains("LIKE ? ESCAPE"));
         assertThat(preparedSql()).anyMatch(sql ->
-                sql.contains("ORDER BY p.full_name LIMIT ? OFFSET ?"));
+                sql.contains("ORDER BY p.full_name, p.id LIMIT ? OFFSET ?"));
         assertThat(preparedSql()).anyMatch(sql ->
                 sql.contains("JOIN reader_detail rd ON rd.person_id = p.id"));
     }

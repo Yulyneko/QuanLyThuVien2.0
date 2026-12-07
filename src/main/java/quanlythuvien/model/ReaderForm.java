@@ -16,6 +16,9 @@ public class ReaderForm {
     private String readerType;
     private String membershipDate;
     private boolean active = true;
+    private boolean activePresent;
+    private String password;
+    private String passwordHash;
 
     /** @return person primary key, {@code null} when creating */
     public String getPersonId() {
@@ -135,5 +138,41 @@ public class ReaderForm {
      */
     public void setActive(boolean active) {
         this.active = active;
+    }
+
+    /** @return true when the form explicitly submitted the active marker */
+    public boolean isActivePresent() {
+        return activePresent;
+    }
+
+    /**
+     * @param activePresent true when the form explicitly submitted the active marker
+     */
+    public void setActivePresent(boolean activePresent) {
+        this.activePresent = activePresent;
+    }
+
+    /** @return raw password as typed; never rendered back to the page */
+    public String getPassword() {
+        return password;
+    }
+
+    /**
+     * @param password raw password as typed
+     */
+    public void setPassword(String password) {
+        this.password = password;
+    }
+
+    /** @return PBKDF2 hash prepared by the service; {@code null} when unchanged */
+    public String getPasswordHash() {
+        return passwordHash;
+    }
+
+    /**
+     * @param passwordHash PBKDF2 hash to store
+     */
+    public void setPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
     }
 }

@@ -43,7 +43,7 @@ public final class JdbcPersonDao implements PersonDao {
 
     private static final String SEARCH_SQL =
             "SELECT " + PROFILE_COLUMNS + " " + FROM_READERS + KEYWORD_FILTER
-                    + "ORDER BY p.full_name LIMIT ? OFFSET ?";
+                    + "ORDER BY p.full_name, p.id LIMIT ? OFFSET ?";
 
     private static final String COUNT_SQL =
             "SELECT COUNT(*) " + FROM_READERS + KEYWORD_FILTER;

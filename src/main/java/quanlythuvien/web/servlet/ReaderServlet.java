@@ -61,6 +61,8 @@ public class ReaderServlet extends HttpServlet {
     private static final String PARAM_READER_TYPE = "readerType";
     private static final String PARAM_MEMBERSHIP_DATE = "membershipDate";
     private static final String PARAM_ACTIVE = "active";
+    private static final String PARAM_ACTIVE_PRESENT = "activePresent";
+    private static final String PARAM_PASSWORD = "password";
 
     private static final String ATTR_READERS = "readers";
     private static final String ATTR_FORM = "form";
@@ -126,11 +128,16 @@ public class ReaderServlet extends HttpServlet {
         String keyword = request.getParameter(PARAM_QUERY);
         int pageNumber = parsePage(request.getParameter(PARAM_PAGE));
         try {
-            Page<ReaderProfile> readers = readerService().page(keyword, pageNumber,
+            ReaderService service = readerService();
+            Page<ReaderProfile> readers = service.page(keyword, pageNumber,
                     ReaderService.DEFAULT_PAGE_SIZE);
+            int totalPages = totalPages(readers.total(), readers.size());
+            if (readers.page() > totalPages) {
+                readers = service.page(keyword, totalPages, ReaderService.DEFAULT_PAGE_SIZE);
+            }
             request.setAttribute(ATTR_READERS, readers);
             request.setAttribute(ATTR_PAGE_NUMBER, readers.page());
-            request.setAttribute(ATTR_TOTAL_PAGES, totalPages(readers.total(), readers.size()));
+            request.setAttribute(ATTR_TOTAL_PAGES, totalPages);
             request.setAttribute(ATTR_QUERY, keyword == null ? "" : keyword);
             moveFlash(request);
             request.getRequestDispatcher(VIEW_LIST).forward(request, response);
@@ -235,7 +242,9 @@ public class ReaderServlet extends HttpServlet {
         form.setCardNumber(request.getParameter(PARAM_CARD_NUMBER));
         form.setReaderType(request.getParameter(PARAM_READER_TYPE));
         form.setMembershipDate(request.getParameter(PARAM_MEMBERSHIP_DATE));
+        form.setActivePresent(request.getParameter(PARAM_ACTIVE_PRESENT) != null);
         form.setActive(request.getParameter(PARAM_ACTIVE) != null);
+        form.setPassword(request.getParameter(PARAM_PASSWORD));
         return form;
     }
 

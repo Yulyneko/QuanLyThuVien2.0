@@ -23,6 +23,7 @@ final class ProfileView {
     static final String ATTR_TOTAL_PAGES = "totalPages";
     static final String ATTR_SHOW_LOCK = "showLock";
     static final String ATTR_PROFILE_PATH = "profilePath";
+    static final String ATTR_ID_PARAM = "profileIdParam";
 
     private static final String PARAM_PAGE = "page";
     private static final int FIRST_PAGE = 1;
@@ -50,13 +51,21 @@ final class ProfileView {
         int pageNumber = parsePage(request.getParameter(PARAM_PAGE));
         Page<LoanHistory> history = service.history(profile.getPersonId(), pageNumber,
                 ReaderService.DEFAULT_PAGE_SIZE);
+        int totalPages = totalPages(history.total(), history.size());
+        if (history.page() > totalPages) {
+            history = service.history(profile.getPersonId(), totalPages,
+                    ReaderService.DEFAULT_PAGE_SIZE);
+        }
         request.setAttribute(ATTR_PROFILE, profile);
         request.setAttribute(ATTR_CURRENT_LOANS, service.currentLoans(profile.getPersonId()));
         request.setAttribute(ATTR_REMAINING_QUOTA, service.remainingQuota(profile.getPersonId()));
         request.setAttribute(ATTR_HISTORY, history);
         request.setAttribute(ATTR_PAGE_NUMBER, history.page());
-        request.setAttribute(ATTR_TOTAL_PAGES, totalPages(history.total(), history.size()));
+        request.setAttribute(ATTR_TOTAL_PAGES, totalPages);
         request.setAttribute(ATTR_PROFILE_PATH, profilePath);
+        // The self profile resolves the reader from the session, so its pager
+        // links must not carry an unused id parameter.
+        request.setAttribute(ATTR_ID_PARAM, !ProfileServlet.PATH.equals(profilePath));
         request.setAttribute(ATTR_SHOW_LOCK, Boolean.FALSE);
         return true;
     }

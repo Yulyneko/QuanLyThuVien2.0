@@ -36,7 +36,9 @@
             <nav class="pager" aria-label="Phân trang lịch sử mượn">
                 <c:if test="${history.page > 1}">
                     <c:url var="prevUrl" value="${profilePath}">
-                        <c:param name="id" value="${profile.personId}"/>
+                        <c:if test="${profileIdParam}">
+                            <c:param name="id" value="${profile.personId}"/>
+                        </c:if>
                         <c:param name="page" value="${history.page - 1}"/>
                     </c:url>
                     <a href="<c:out value='${prevUrl}'/>">&laquo; Trước</a>
@@ -48,7 +50,9 @@
                         </c:when>
                         <c:otherwise>
                             <c:url var="pageUrl" value="${profilePath}">
-                                <c:param name="id" value="${profile.personId}"/>
+                                <c:if test="${profileIdParam}">
+                                    <c:param name="id" value="${profile.personId}"/>
+                                </c:if>
                                 <c:param name="page" value="${pageNumber}"/>
                             </c:url>
                             <a href="<c:out value='${pageUrl}'/>"><c:out value="${pageNumber}"/></a>
@@ -57,7 +61,9 @@
                 </c:forEach>
                 <c:if test="${history.page < totalPages}">
                     <c:url var="nextUrl" value="${profilePath}">
-                        <c:param name="id" value="${profile.personId}"/>
+                        <c:if test="${profileIdParam}">
+                            <c:param name="id" value="${profile.personId}"/>
+                        </c:if>
                         <c:param name="page" value="${history.page + 1}"/>
                     </c:url>
                     <a href="<c:out value='${nextUrl}'/>">Sau &raquo;</a>

@@ -21,9 +21,10 @@ import java.util.Objects;
  * <p>
  * Creating or updating a reader touches {@code person} and
  * {@code reader_detail}, so both statements share one transaction. User values
- * always reach the statement through placeholders. Newly created accounts get
- * an empty {@code password_hash}, the schema's documented "dev account without
- * password" marker; they cannot sign in until a hash is written.
+ * always reach the statement through placeholders. New readers get the PBKDF2
+ * hash prepared by {@code ReaderService}; an update only rewrites
+ * {@code password_hash} when a new hash is supplied, so a blank password keeps
+ * the stored hash.
  * </p>
  */
 public final class JdbcReaderDao implements ReaderDao {
@@ -40,6 +41,9 @@ public final class JdbcReaderDao implements ReaderDao {
 
     private static final String UPDATE_PERSON =
             "UPDATE person SET full_name = ?, phone = ?, email = ?, address = ? WHERE id = ?";
+
+    private static final String UPDATE_PASSWORD_HASH =
+            "UPDATE person SET password_hash = ? WHERE id = ?";
 
     private static final String UPDATE_READER_DETAIL =
             "UPDATE reader_detail SET card_number = ?, reader_type = ?, membership_date = ?, "
@@ -65,12 +69,12 @@ public final class JdbcReaderDao implements ReaderDao {
 
     private static final String PERSON_TYPE_READER = "READER";
     private static final String ROLE_READER = "READER";
-    private static final String NO_PASSWORD_HASH = "";
     private static final String STATUS_BORROWED = "BORROWED";
     private static final String STATUS_OVERDUE = "OVERDUE";
 
     private static final String SAVE_FAILED = "Không lưu được thông tin độc giả";
     private static final String LOCK_FAILED = "Không khoá được thẻ độc giả";
+    private static final String NO_PASSWORD_HASH_MESSAGE = "Mật khẩu chưa được mã hoá";
     private static final String COUNT_FAILED = "Không đếm được phiếu mượn";
     private static final String HISTORY_FAILED = "Không đọc được lịch sử mượn";
     private static final String PERSON_MISSING = "Không tìm thấy độc giả";
@@ -163,7 +167,9 @@ public final class JdbcReaderDao implements ReaderDao {
              PreparedStatement statement = connection.prepareStatement(SET_ACTIVE)) {
             statement.setBoolean(1, active);
             statement.setString(2, personId);
-            statement.executeUpdate();
+            if (statement.executeUpdate() == 0) {
+                throw new DataAccessException(PERSON_MISSING, null);
+            }
         } catch (SQLException e) {
             throw new DataAccessException(LOCK_FAILED, e);
         }
@@ -171,12 +177,16 @@ public final class JdbcReaderDao implements ReaderDao {
 
     private static void insertPerson(Connection connection, String personId, ReaderForm form)
             throws SQLException {
+        String passwordHash = form.getPasswordHash();
+        if (passwordHash == null || passwordHash.isBlank()) {
+            throw new DataAccessException(NO_PASSWORD_HASH_MESSAGE, null);
+        }
         try (PreparedStatement statement = connection.prepareStatement(INSERT_PERSON)) {
             statement.setString(1, personId);
             statement.setString(2, PERSON_TYPE_READER);
             statement.setString(3, ROLE_READER);
             statement.setString(4, form.getUsername());
-            statement.setString(5, NO_PASSWORD_HASH);
+            statement.setString(5, passwordHash);
             statement.setString(6, form.getFullName());
             statement.setString(7, form.getPhone());
             statement.setString(8, form.getEmail());
@@ -200,12 +210,31 @@ public final class JdbcReaderDao implements ReaderDao {
     }
 
     private static void updatePerson(Connection connection, ReaderForm form) throws SQLException {
+        updatePersonFields(connection, form);
+        if (form.getPasswordHash() != null) {
+            updatePasswordHash(connection, form);
+        }
+    }
+
+    private static void updatePersonFields(Connection connection, ReaderForm form)
+            throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(UPDATE_PERSON)) {
             statement.setString(1, form.getFullName());
             statement.setString(2, form.getPhone());
             statement.setString(3, form.getEmail());
             statement.setString(4, form.getAddress());
             statement.setString(5, form.getPersonId());
+            if (statement.executeUpdate() == 0) {
+                throw new DataAccessException(PERSON_MISSING, null);
+            }
+        }
+    }
+
+    private static void updatePasswordHash(Connection connection, ReaderForm form)
+            throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(UPDATE_PASSWORD_HASH)) {
+            statement.setString(1, form.getPasswordHash());
+            statement.setString(2, form.getPersonId());
             if (statement.executeUpdate() == 0) {
                 throw new DataAccessException(PERSON_MISSING, null);
             }

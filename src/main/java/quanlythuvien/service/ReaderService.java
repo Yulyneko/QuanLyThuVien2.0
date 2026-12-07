@@ -49,6 +49,7 @@ public final class ReaderService {
     private final PersonDao personDao;
     private final ReaderDao readerDao;
     private final ClockProvider clock;
+    private final ReaderPasswordPolicy passwords = new ReaderPasswordPolicy();
 
     /**
      * @param personDao read side
@@ -112,9 +113,11 @@ public final class ReaderService {
      *
      * @param personId person primary key
      * @param locked   true stores {@code reader_detail.active = false}
+     * @throws LibraryException when the reader does not exist
      */
     public void lock(String personId, boolean locked) {
         String id = requiredText(personId, "Mã độc giả không được để trống");
+        personDao.find(id).orElseThrow(() -> new LibraryException("Không tìm thấy độc giả"));
         readerDao.setActive(id, !locked);
     }
 
@@ -127,7 +130,7 @@ public final class ReaderService {
      * @return page of profiles
      */
     public Page<ReaderProfile> page(String keyword, int page, int size) {
-        int pageNumber = Math.max(page, FIRST_PAGE);
+        int pageNumber = clampPage(page);
         int pageSize = Math.max(size, FIRST_PAGE);
         String filter = optionalText(keyword);
         List<ReaderProfile> items = personDao.search(filter, pageNumber, pageSize);
@@ -157,12 +160,16 @@ public final class ReaderService {
      * @return page of loans, newest first
      */
     public Page<LoanHistory> history(String readerId, int page, int size) {
-        int pageNumber = Math.max(page, FIRST_PAGE);
+        int pageNumber = clampPage(page);
         int pageSize = Math.max(size, FIRST_PAGE);
         String id = requiredText(readerId, "Mã độc giả không được để trống");
         List<LoanHistory> items = readerDao.history(id, pageNumber, pageSize);
         long total = readerDao.countHistory(id);
         return new Page<>(items, pageNumber, pageSize, total);
+    }
+
+    private static int clampPage(int page) {
+        return Math.min(Math.max(page, FIRST_PAGE), CatalogService.MAX_PAGE);
     }
 
     /**
@@ -174,6 +181,7 @@ public final class ReaderService {
      */
     public String create(ReaderForm form) {
         validate(form, true);
+        form.setPasswordHash(passwords.apply(form.getPassword(), true));
         try {
             return readerDao.create(form, quotaOf(form));
         } catch (DataAccessException e) {
@@ -192,6 +200,10 @@ public final class ReaderService {
         String id = requiredText(personId, "Mã độc giả không được để trống");
         form.setPersonId(id);
         validate(form, false);
+        form.setPasswordHash(passwords.apply(form.getPassword(), false));
+        if (!form.isActivePresent()) {
+            personDao.find(id).ifPresent(current -> form.setActive(current.isActive()));
+        }
         try {
             readerDao.update(form, quotaOf(form));
         } catch (DataAccessException e) {
