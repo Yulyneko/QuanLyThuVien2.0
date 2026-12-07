@@ -12,6 +12,7 @@ final class GeneratedIds {
     private static final int SUFFIX_LENGTH = 8;
     private static final String DOCUMENT_PREFIX = "DOC";
     private static final String COPY_PREFIX = "CPY";
+    private static final String PERSON_PREFIX = "PSN";
 
     private GeneratedIds() {
     }
@@ -28,6 +29,13 @@ final class GeneratedIds {
      */
     static String copyId() {
         return COPY_PREFIX + randomSuffix();
+    }
+
+    /**
+     * @return a new person id such as {@code PSN1A2B3C4D}
+     */
+    static String personId() {
+        return PERSON_PREFIX + randomSuffix();
     }
 
     private static String randomSuffix() {

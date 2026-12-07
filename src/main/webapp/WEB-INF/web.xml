@@ -66,6 +66,14 @@
         <servlet-name>documentFormServlet</servlet-name>
         <servlet-class>quanlythuvien.web.servlet.DocumentFormServlet</servlet-class>
     </servlet>
+    <servlet>
+        <servlet-name>readerServlet</servlet-name>
+        <servlet-class>quanlythuvien.web.servlet.ReaderServlet</servlet-class>
+    </servlet>
+    <servlet>
+        <servlet-name>profileServlet</servlet-name>
+        <servlet-class>quanlythuvien.web.servlet.ProfileServlet</servlet-class>
+    </servlet>
 
     <servlet-mapping>
         <servlet-name>loginServlet</servlet-name>
@@ -102,6 +110,18 @@
     <servlet-mapping>
         <servlet-name>documentFormServlet</servlet-name>
         <url-pattern>/librarian/documents/*</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>readerServlet</servlet-name>
+        <url-pattern>/librarian/readers</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>readerServlet</servlet-name>
+        <url-pattern>/librarian/readers/*</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>profileServlet</servlet-name>
+        <url-pattern>/reader/profile</url-pattern>
     </servlet-mapping>
 
     <session-config>

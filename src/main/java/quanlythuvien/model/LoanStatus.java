@@ -53,4 +53,19 @@ public enum LoanStatus {
                     "Không thể chuyển trạng thái phiếu mượn từ " + this + " sang " + target);
         }
     }
+
+    /**
+     * Vietnamese label shown on the reader profile history table.
+     *
+     * @return display label
+     */
+    public String label() {
+        return switch (this) {
+            case BORROWED -> "Đang mượn";
+            case OVERDUE -> "Quá hạn";
+            case PENDING_INSPECTION -> "Chờ kiểm tra";
+            case RETURNED -> "Đã trả";
+            case LOST -> "Mất";
+        };
+    }
 }

@@ -81,6 +81,36 @@ final class SqlFailureTranslator {
         return Optional.empty();
     }
 
+    /**
+     * Translates a failure while saving a reader ({@code person} +
+     * {@code reader_detail}).
+     *
+     * @param failure DAO failure
+     * @return a user-facing exception, or empty when the failure is not a
+     *         constraint violation
+     */
+    static Optional<LibraryException> readerFailure(DataAccessException failure) {
+        SQLException sql = sqlCause(failure);
+        if (sql == null || !isIntegrityViolation(sql)) {
+            return Optional.empty();
+        }
+        String message = lowerCase(sql.getMessage());
+        if (message.contains("uq_reader_card") || message.contains("card_number")) {
+            return Optional.of(new LibraryException("Mã thẻ đã tồn tại", failure));
+        }
+        if (message.contains("uq_person_username") || message.contains("username")) {
+            return Optional.of(new LibraryException("Tên đăng nhập đã tồn tại", failure));
+        }
+        if (message.contains("uq_person_email") || message.contains("email")) {
+            return Optional.of(new LibraryException("Email đã tồn tại", failure));
+        }
+        if (message.contains("fk_reader_person")) {
+            return Optional.of(new LibraryException("Không tìm thấy độc giả", failure));
+        }
+        return Optional.of(new LibraryException(
+                "Thông tin độc giả không hợp lệ hoặc bị trùng dữ liệu", failure));
+    }
+
     private static LibraryException translateCopyConstraint(String message, DataAccessException failure) {
         if (message.contains("barcode")) {
             return new LibraryException("Mã vạch đã tồn tại", failure);
