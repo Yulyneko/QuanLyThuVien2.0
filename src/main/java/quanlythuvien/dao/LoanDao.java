@@ -56,16 +56,18 @@ public interface LoanDao {
     Optional<String> lockReader(Connection connection, String readerId) throws SQLException;
 
     /**
-     * Locks the oldest pending hold for a reader on a document.
+     * Locks the oldest live hold for a reader on a document. Holds whose
+     * deadline is at or before {@code now} do not authorise a checkout.
      *
      * @param connection transaction connection
      * @param documentId document primary key
      * @param readerId   reader primary key
-     * @return reservation id, or empty when the reader has no hold
+     * @param now        caller clock bound to the expiry comparison
+     * @return reservation id, or empty when the reader has no live hold
      * @throws SQLException when the query fails
      */
     Optional<String> findPendingReservation(Connection connection, String documentId,
-                                            String readerId) throws SQLException;
+                                            String readerId, LocalDateTime now) throws SQLException;
 
     /**
      * Moves a reserved copy back to {@code AVAILABLE} before the loan insert.

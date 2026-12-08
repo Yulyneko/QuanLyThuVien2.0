@@ -85,7 +85,7 @@ class LoanServiceTest {
                 .thenReturn(Optional.of(new LoanDao.CopySnapshot(COPY_ID, DOCUMENT_ID,
                         CopyStatus.AVAILABLE)));
         when(loanDao.lockReader(connection, READER_ID)).thenReturn(Optional.of(READER_ID));
-        when(loanDao.findPendingReservation(connection, DOCUMENT_ID, READER_ID))
+        when(loanDao.findPendingReservation(connection, DOCUMENT_ID, READER_ID, CLOCK_NOW))
                 .thenReturn(Optional.empty());
         when(loanDao.insert(connection, READER_ID, COPY_ID, TODAY,
                 TODAY.plusDays(STUDENT_LOAN_DAYS))).thenReturn(LOAN_ID);
@@ -173,7 +173,7 @@ class LoanServiceTest {
         when(loanDao.lockCopy(connection, COPY_ID))
                 .thenReturn(Optional.of(new LoanDao.CopySnapshot(COPY_ID, DOCUMENT_ID,
                         CopyStatus.RESERVED)));
-        when(loanDao.findPendingReservation(connection, DOCUMENT_ID, READER_ID))
+        when(loanDao.findPendingReservation(connection, DOCUMENT_ID, READER_ID, CLOCK_NOW))
                 .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.checkout(READER_ID, COPY_ID, TOKEN, ACTOR))
@@ -191,7 +191,7 @@ class LoanServiceTest {
         when(loanDao.lockCopy(connection, COPY_ID))
                 .thenReturn(Optional.of(new LoanDao.CopySnapshot(COPY_ID, DOCUMENT_ID,
                         CopyStatus.RESERVED)));
-        when(loanDao.findPendingReservation(connection, DOCUMENT_ID, READER_ID))
+        when(loanDao.findPendingReservation(connection, DOCUMENT_ID, READER_ID, CLOCK_NOW))
                 .thenReturn(Optional.of(RESERVATION_ID));
 
         String loanId = service.checkout(READER_ID, COPY_ID, TOKEN, ACTOR);
@@ -202,6 +202,7 @@ class LoanServiceTest {
         order.verify(loanDao).fulfillReservation(connection, RESERVATION_ID);
         order.verify(loanDao).insert(connection, READER_ID, COPY_ID, TODAY,
                 TODAY.plusDays(STUDENT_LOAN_DAYS));
+        verify(loanDao).findPendingReservation(connection, DOCUMENT_ID, READER_ID, CLOCK_NOW);
     }
 
     @Test

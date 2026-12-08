@@ -164,8 +164,9 @@ public final class JdbcLoanDao implements LoanDao {
 
     @Override
     public Optional<String> findPendingReservation(Connection connection, String documentId,
-                                                   String readerId) throws SQLException {
-        return reservationDao.findPendingId(connection, documentId, readerId);
+                                                   String readerId, LocalDateTime now)
+            throws SQLException {
+        return reservationDao.findPendingId(connection, documentId, readerId, now);
     }
 
     @Override

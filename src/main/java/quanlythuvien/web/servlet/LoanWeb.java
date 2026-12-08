@@ -45,7 +45,7 @@ final class LoanWeb {
         ReaderService readerService = new ReaderService(new JdbcPersonDao(provider),
                 new JdbcReaderDao(provider), ClockProvider.system());
         return new LoanService(new QrTokenService(), readerService,
-                new JdbcLoanDao(provider, new JdbcReservationDao()),
+                new JdbcLoanDao(provider, new JdbcReservationDao(provider)),
                 ClockProvider.system());
     }
 

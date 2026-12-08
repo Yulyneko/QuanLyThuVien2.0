@@ -84,7 +84,8 @@ public final class LoanService {
                 throw new LibraryException(blocked.get());
             }
             Optional<String> hold =
-                    loanDao.findPendingReservation(connection, snapshot.documentId(), reader);
+                    loanDao.findPendingReservation(connection, snapshot.documentId(), reader,
+                            clock.localDateTime());
             boolean ownHold = snapshot.status() == CopyStatus.RESERVED && hold.isPresent();
             requireBorrowableCopy(snapshot.status(), ownHold);
             if (ownHold) {

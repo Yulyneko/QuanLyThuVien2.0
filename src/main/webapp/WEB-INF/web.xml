@@ -90,6 +90,10 @@
         <servlet-name>inspectionServlet</servlet-name>
         <servlet-class>quanlythuvien.web.servlet.InspectionServlet</servlet-class>
     </servlet>
+    <servlet>
+        <servlet-name>reservationServlet</servlet-name>
+        <servlet-class>quanlythuvien.web.servlet.ReservationServlet</servlet-class>
+    </servlet>
 
     <servlet-mapping>
         <servlet-name>loginServlet</servlet-name>
@@ -163,6 +167,22 @@
         <servlet-name>inspectionServlet</servlet-name>
         <url-pattern>/librarian/loans/inspect</url-pattern>
     </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>reservationServlet</servlet-name>
+        <url-pattern>/reader/reservations</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>reservationServlet</servlet-name>
+        <url-pattern>/librarian/reservations</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>reservationServlet</servlet-name>
+        <url-pattern>/admin/reservations/expire</url-pattern>
+    </servlet-mapping>
+
+    <listener>
+        <listener-class>quanlythuvien.web.AppContextListener</listener-class>
+    </listener>
 
     <session-config>
         <session-timeout>30</session-timeout>

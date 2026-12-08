@@ -49,6 +49,17 @@
             </c:choose>
         </dd>
     </dl>
+
+    <c:if test="${currentUser.role == 'READER' and document.availableCopies == 0}">
+        <c:url var="reserveAction" value="/reader/reservations"/>
+        <form method="post" action="<c:out value='${reserveAction}'/>" class="filters">
+            <input type="hidden" name="csrfToken"
+                   value="<c:out value='${sessionScope.csrfToken}'/>">
+            <input type="hidden" name="action" value="place">
+            <input type="hidden" name="documentId" value="<c:out value='${document.id}'/>">
+            <button type="submit">Đặt trước</button>
+        </form>
+    </c:if>
 </div>
 
 <p class="muted"><a href="<c:out value='${catalogUrl}'/>">&laquo; Quay lại tra cứu</a></p>

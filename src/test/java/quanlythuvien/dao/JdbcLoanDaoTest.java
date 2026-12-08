@@ -38,7 +38,8 @@ class JdbcLoanDaoTest {
         resultSet = FakeJdbc.create();
         connection.on("prepareStatement", args -> statement.proxy(PreparedStatement.class));
         statement.on("executeQuery", args -> resultSet.proxy(ResultSet.class));
-        dao = new JdbcLoanDao(() -> connection.proxy(Connection.class), new JdbcReservationDao());
+        dao = new JdbcLoanDao(() -> connection.proxy(Connection.class),
+                new JdbcReservationDao(() -> connection.proxy(Connection.class)));
     }
 
     @Test
