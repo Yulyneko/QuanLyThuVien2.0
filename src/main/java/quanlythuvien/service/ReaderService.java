@@ -35,6 +35,12 @@ public final class ReaderService {
     /** Default rows per page for reader lists and history. */
     public static final int DEFAULT_PAGE_SIZE = 20;
 
+    /** Rejection shown when the card itself is locked. */
+    static final String LOCKED_CARD_MESSAGE = "Thẻ độc giả đang bị khoá";
+
+    /** Rejection shown when the reader already holds the maximum number of books. */
+    static final String QUOTA_MESSAGE = "Độc giả đã hết hạn mức mượn";
+
     private static final int FIRST_PAGE = 1;
     private static final int MIN_MEMBERSHIP_YEAR = 1900;
     private static final int MAX_USERNAME_LENGTH = 50;
@@ -82,12 +88,9 @@ public final class ReaderService {
      * @return policy quota minus active loans, never below zero
      */
     public int remainingQuota(String readerId) {
-        Optional<ReaderProfile> profile = profile(readerId);
-        if (profile.isEmpty()) {
-            return 0;
-        }
-        int quota = quotaOf(profile.get());
-        return Math.max(quota - currentLoans(readerId), 0);
+        return profile(readerId)
+                .map(reader -> Math.max(quotaOf(reader) - currentLoans(readerId), 0))
+                .orElse(0);
     }
 
     /**
@@ -98,14 +101,26 @@ public final class ReaderService {
      *         is temporarily locked or the quota is exhausted
      */
     public boolean canBorrow(String readerId) {
-        Optional<ReaderProfile> profile = profile(readerId);
-        if (profile.isEmpty()) {
-            return false;
+        return profile(readerId)
+                .map(reader -> borrowBlockReason(reader).isEmpty())
+                .orElse(false);
+    }
+
+    /**
+     * Explains why a reader may not borrow, so the checkout can show a card
+     * message instead of the quota one.
+     *
+     * @param reader loaded reader profile
+     * @return the Vietnamese rejection message, or empty when borrowing is allowed
+     */
+    Optional<String> borrowBlockReason(ReaderProfile reader) {
+        Objects.requireNonNull(reader, "reader");
+        if (!reader.isActive() || isAccountLocked(reader)) {
+            return Optional.of(LOCKED_CARD_MESSAGE);
         }
-        ReaderProfile reader = profile.get();
-        return reader.isActive()
-                && !isAccountLocked(reader)
-                && remainingQuota(readerId) > 0;
+        return currentLoans(reader.getPersonId()) >= quotaOf(reader)
+                ? Optional.of(QUOTA_MESSAGE)
+                : Optional.empty();
     }
 
     /**
@@ -145,10 +160,11 @@ public final class ReaderService {
      * @return the profile, or empty when the id is blank or unknown
      */
     public Optional<ReaderProfile> profile(String personId) {
-        if (personId == null || personId.isBlank()) {
-            return Optional.empty();
-        }
-        return personDao.find(personId.trim());
+        return Optional.ofNullable(personId)
+                .filter(id -> !id.isBlank())
+                .map(String::trim)
+                .map(personDao::find)
+                .orElse(Optional.empty());
     }
 
     /**

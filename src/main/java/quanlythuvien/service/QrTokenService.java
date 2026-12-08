@@ -1,5 +1,6 @@
 package quanlythuvien.service;
 
+import quanlythuvien.dao.DataAccessException;
 import quanlythuvien.util.DatabaseConnection;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,6 +15,7 @@ import java.sql.Timestamp;
 import java.sql.Types;
 import java.time.LocalDateTime;
 import java.util.Locale;
+import java.util.Objects;
 
 /**
  * QR Token Service - Issue and consume short-lived, single-use tokens for self-service.
@@ -40,6 +42,8 @@ public class QrTokenService {
     private static final int PARAM_EXPIRES_AT = 5;
 
     private static final int BYTE_MASK = 0xFF;
+
+    private static final String CONSUME_FAILED = "Không kiểm tra được mã QR";
 
     private static final String INSERT_TOKEN = """
             INSERT INTO qr_token (token_hash, person_id, purpose, copy_id, expires_at)
@@ -100,7 +104,45 @@ public class QrTokenService {
     }
 
     /**
-     * Consume (validate and invalidate) a QR token.
+     * Consume (validate and invalidate) a QR token on a caller-owned connection.
+     * <p>
+     * Use this overload from a checkout transaction so a rejected checkout can
+     * roll the {@code used_at} stamp back and the token stays usable. The
+     * single-argument overload keeps the old auto-commit behaviour.
+     * </p>
+     *
+     * @param connection connection owned by the caller; the row update is not
+     *                   committed here
+     * @param token      raw token from QR scan or manual entry
+     * @param personId   person ID claiming the token
+     * @return true if token was valid and consumed
+     * @throws DataAccessException when the statement fails
+     */
+    public boolean consume(Connection connection, String token, String personId) {
+        Objects.requireNonNull(connection, "connection");
+        if (token == null || token.isBlank() || personId == null || personId.isBlank()) {
+            log.debug("Consume failed: missing token or personId");
+            return false;
+        }
+
+        try (PreparedStatement ps = connection.prepareStatement(CONSUME_TOKEN)) {
+            ps.setString(1, hash(token));
+            ps.setString(2, personId);
+
+            boolean success = ps.executeUpdate() == 1;
+            if (success) {
+                log.debug("Consumed QR token for person {}", personId);
+            } else {
+                log.debug("Consume failed: invalid/expired/used token for person {}", personId);
+            }
+            return success;
+        } catch (SQLException e) {
+            throw new DataAccessException(CONSUME_FAILED, e);
+        }
+    }
+
+    /**
+     * Consume (validate and invalidate) a QR token on a fresh connection.
      * Atomic: only succeeds if token matches person, unused, and not expired.
      *
      * @param token    Raw token from QR scan or manual entry
@@ -108,29 +150,9 @@ public class QrTokenService {
      * @return true if token was valid and consumed
      */
     public boolean consume(String token, String personId) {
-        if (token == null || token.isBlank() || personId == null || personId.isBlank()) {
-            log.debug("Consume failed: missing token or personId");
-            return false;
-        }
-
-        try (Connection conn = DatabaseConnection.getInstance().getConnection();
-             PreparedStatement ps = conn.prepareStatement(CONSUME_TOKEN)) {
-
-            ps.setString(1, hash(token));
-            ps.setString(2, personId);
-
-            int updated = ps.executeUpdate();
-            boolean success = updated == 1;
-
-            if (success) {
-                log.debug("Consumed QR token for person {}", personId);
-            } else {
-                log.debug("Consume failed: invalid/expired/used token for person {}", personId);
-            }
-
-            return success;
-
-        } catch (SQLException e) {
+        try (Connection connection = DatabaseConnection.getInstance().getConnection()) {
+            return consume(connection, token, personId);
+        } catch (SQLException | DataAccessException e) {
             log.error("Failed to consume QR token for person {}", personId, e);
             return false;
         }

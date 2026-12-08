@@ -30,16 +30,26 @@ public interface ClockProvider {
     }
 
     /**
-     * Current date-time in the JVM default zone.
+     * Zone used to turn the instant into local dates. Defaults to the JVM zone;
+     * {@link #of(Clock)} inherits the injected clock's zone.
+     *
+     * @return zone used by {@link #localDateTime()} and {@link #today()}
+     */
+    default ZoneId zone() {
+        return ZoneId.systemDefault();
+    }
+
+    /**
+     * Current date-time in {@link #zone()}.
      *
      * @return now as a {@link LocalDateTime}
      */
     default LocalDateTime localDateTime() {
-        return LocalDateTime.ofInstant(instant(), ZoneId.systemDefault());
+        return LocalDateTime.ofInstant(instant(), zone());
     }
 
     /**
-     * Current date in the JVM default zone.
+     * Current date in {@link #zone()}.
      *
      * @return today
      */
@@ -64,6 +74,16 @@ public interface ClockProvider {
      */
     static ClockProvider of(Clock clock) {
         Objects.requireNonNull(clock, "clock");
-        return clock::instant;
+        return new ClockProvider() {
+            @Override
+            public Instant instant() {
+                return clock.instant();
+            }
+
+            @Override
+            public ZoneId zone() {
+                return clock.getZone();
+            }
+        };
     }
 }

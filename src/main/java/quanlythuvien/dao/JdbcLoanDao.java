@@ -12,6 +12,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -37,6 +38,9 @@ public final class JdbcLoanDao implements LoanDao {
     private static final String LOCK_COPY =
             "SELECT id, document_id, status FROM document_copy WHERE id = ? FOR UPDATE";
 
+    private static final String LOCK_READER =
+            "SELECT person_id FROM reader_detail WHERE person_id = ? FOR UPDATE";
+
     private static final String PROMOTE_COPY =
             "UPDATE document_copy SET status = 'AVAILABLE' WHERE id = ?";
 
@@ -48,7 +52,7 @@ public final class JdbcLoanDao implements LoanDao {
             "SELECT id, copy_id, status FROM loan WHERE id = ? FOR UPDATE";
 
     private static final String MARK_PENDING =
-            "UPDATE loan SET status = 'PENDING_INSPECTION' WHERE id = ?";
+            "UPDATE loan SET status = 'PENDING_INSPECTION', return_requested_at = ? WHERE id = ?";
 
     private static final String CLOSE_LOAN =
             "UPDATE loan SET status = 'RETURNED', return_date = ?, inspected_by = ?, "
@@ -146,6 +150,19 @@ public final class JdbcLoanDao implements LoanDao {
     }
 
     @Override
+    public Optional<String> lockReader(Connection connection, String readerId)
+            throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(LOCK_READER)) {
+            statement.setString(1, readerId);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                return resultSet.next()
+                        ? Optional.of(resultSet.getString("person_id"))
+                        : Optional.empty();
+            }
+        }
+    }
+
+    @Override
     public Optional<String> findPendingReservation(Connection connection, String documentId,
                                                    String readerId) throws SQLException {
         return reservationDao.findPendingId(connection, documentId, readerId);
@@ -198,9 +215,11 @@ public final class JdbcLoanDao implements LoanDao {
     }
 
     @Override
-    public void markPendingInspection(Connection connection, String loanId) throws SQLException {
+    public void markPendingInspection(Connection connection, String loanId,
+                                      LocalDateTime requestedAt) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(MARK_PENDING)) {
-            statement.setString(1, loanId);
+            statement.setObject(1, requestedAt);
+            statement.setString(2, loanId);
             statement.executeUpdate();
         }
     }

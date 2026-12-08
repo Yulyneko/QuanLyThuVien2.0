@@ -45,6 +45,17 @@ public interface LoanDao {
     Optional<CopySnapshot> lockCopy(Connection connection, String copyId) throws SQLException;
 
     /**
+     * Locks the reader row so concurrent checkouts for the same reader run one
+     * at a time; the quota count is read after this lock.
+     *
+     * @param connection transaction connection
+     * @param readerId   reader primary key
+     * @return the reader id, or empty when no {@code reader_detail} row exists
+     * @throws SQLException when the query fails
+     */
+    Optional<String> lockReader(Connection connection, String readerId) throws SQLException;
+
+    /**
      * Locks the oldest pending hold for a reader on a document.
      *
      * @param connection transaction connection
@@ -100,14 +111,17 @@ public interface LoanDao {
     Optional<LoanSnapshot> lockLoan(Connection connection, String loanId) throws SQLException;
 
     /**
-     * Sets the loan status to {@code PENDING_INSPECTION}; the triggers stamp
-     * {@code return_requested_at} and move the copy.
+     * Sets the loan status to {@code PENDING_INSPECTION}; the triggers move
+     * the copy. The trigger keeps {@code requestedAt} when it is supplied, so
+     * the caller's clock stays authoritative.
      *
-     * @param connection transaction connection
-     * @param loanId     loan primary key
+     * @param connection  transaction connection
+     * @param loanId      loan primary key
+     * @param requestedAt return request timestamp from the service clock
      * @throws SQLException when a trigger rejects the update
      */
-    void markPendingInspection(Connection connection, String loanId) throws SQLException;
+    void markPendingInspection(Connection connection, String loanId, LocalDateTime requestedAt)
+            throws SQLException;
 
     /**
      * Closes a loan and records the copy outcome in one transaction.

@@ -72,14 +72,17 @@ public final class LoanService {
         String loanId = run(connection -> {
             LoanDao.CopySnapshot snapshot = loanDao.lockCopy(connection, copy)
                     .orElseThrow(() -> new LibraryException("Không tìm thấy bản sao"));
-            if (!qrTokenService.consume(rawToken, reader)) {
+            loanDao.lockReader(connection, reader)
+                    .orElseThrow(() -> new LibraryException("Không tìm thấy độc giả"));
+            if (!qrTokenService.consume(connection, rawToken, reader)) {
                 throw new LibraryException("Mã QR không hợp lệ");
-            }
-            if (!readerService.canBorrow(reader)) {
-                throw new LibraryException("Độc giả đã hết hạn mức mượn");
             }
             ReaderProfile profile = readerService.profile(reader)
                     .orElseThrow(() -> new LibraryException("Không tìm thấy độc giả"));
+            Optional<String> blocked = readerService.borrowBlockReason(profile);
+            if (blocked.isPresent()) {
+                throw new LibraryException(blocked.get());
+            }
             Optional<String> hold =
                     loanDao.findPendingReservation(connection, snapshot.documentId(), reader);
             boolean ownHold = snapshot.status() == CopyStatus.RESERVED && hold.isPresent();
@@ -115,7 +118,7 @@ public final class LoanService {
                 throw new LibraryException("Phiếu mượn đã ở trạng thái chờ kiểm tra");
             }
             requireTransition(loan.status(), LoanStatus.PENDING_INSPECTION);
-            loanDao.markPendingInspection(connection, id);
+            loanDao.markPendingInspection(connection, id, clock.localDateTime());
             return null;
         });
         log.info("Return requested for loan {} by {}", id, actorId);
@@ -137,7 +140,7 @@ public final class LoanService {
         run(connection -> {
             LoanDao.LoanSnapshot loan = loanDao.lockLoan(connection, id)
                     .orElseThrow(() -> new LibraryException("Không tìm thấy phiếu mượn"));
-            requireTransition(loan.status(), LoanStatus.RETURNED);
+            requirePendingInspection(loan.status());
             CopyStatus target = damaged ? CopyStatus.DAMAGED : CopyStatus.AVAILABLE;
             requireCopyTransition(target);
             loanDao.completeInspection(connection, new LoanDao.Inspection(id, loan.copyId(),
@@ -218,6 +221,12 @@ public final class LoanService {
             from.requireTransitionTo(to);
         } catch (IllegalStateException e) {
             throw new LibraryException(e.getMessage(), e);
+        }
+    }
+
+    private static void requirePendingInspection(LoanStatus status) {
+        if (status != LoanStatus.PENDING_INSPECTION) {
+            throw new LibraryException("Phiếu mượn chưa ở trạng thái chờ kiểm tra");
         }
     }
 

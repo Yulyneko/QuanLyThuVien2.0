@@ -19,6 +19,7 @@ import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Optional;
 
@@ -50,6 +51,7 @@ class LoanServiceTest {
     private static final String RESERVATION_ID = "R00000001";
     private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final Instant NOW = Instant.parse("2026-12-06T05:00:00Z");
+    private static final LocalDateTime CLOCK_NOW = LocalDateTime.of(2026, 12, 6, 12, 0);
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 6);
     private static final int STUDENT_LOAN_DAYS = 14;
 
@@ -82,6 +84,7 @@ class LoanServiceTest {
         when(loanDao.lockCopy(connection, COPY_ID))
                 .thenReturn(Optional.of(new LoanDao.CopySnapshot(COPY_ID, DOCUMENT_ID,
                         CopyStatus.AVAILABLE)));
+        when(loanDao.lockReader(connection, READER_ID)).thenReturn(Optional.of(READER_ID));
         when(loanDao.findPendingReservation(connection, DOCUMENT_ID, READER_ID))
                 .thenReturn(Optional.empty());
         when(loanDao.insert(connection, READER_ID, COPY_ID, TODAY,
@@ -115,15 +118,53 @@ class LoanServiceTest {
     }
 
     @Test
-    @DisplayName("exhausted quota is rejected before any insert")
+    @DisplayName("exhausted quota is rejected before any insert and on the transaction connection")
     void checkout_WithExhaustedQuota_ThrowsAndDoesNotInsert() throws Exception {
         when(readerDao.activeLoanCount(READER_ID)).thenReturn(3);
 
         assertThatThrownBy(() -> service.checkout(READER_ID, COPY_ID, TOKEN, ACTOR))
                 .isInstanceOf(LibraryException.class)
-                .hasMessageContaining("hạn mức");
+                .hasMessage("Độc giả đã hết hạn mức mượn");
+
+        assertThat(qrTokenService.consumeCalls()).isEqualTo(1);
+        assertThat(qrTokenService.lastConnection()).isSameAs(connection);
+        verify(loanDao, never()).insert(any(), anyString(), anyString(), any(), any());
+    }
+
+    @Test
+    @DisplayName("a locked card reports the card message, not the quota message")
+    void checkout_WithLockedCard_ThrowsCardMessage() throws Exception {
+        when(personDao.find(READER_ID)).thenReturn(Optional.of(lockedProfile()));
+
+        assertThatThrownBy(() -> service.checkout(READER_ID, COPY_ID, TOKEN, ACTOR))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Thẻ độc giả đang bị khoá");
 
         verify(loanDao, never()).insert(any(), anyString(), anyString(), any(), any());
+    }
+
+    @Test
+    @DisplayName("a missing reader row is rejected after the copy lock, before the token")
+    void checkout_WithUnknownReader_ThrowsBeforeToken() throws Exception {
+        when(loanDao.lockReader(connection, READER_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.checkout(READER_ID, COPY_ID, TOKEN, ACTOR))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Không tìm thấy độc giả");
+
+        assertThat(qrTokenService.consumeCalls()).isZero();
+        verify(loanDao, never()).insert(any(), anyString(), anyString(), any(), any());
+    }
+
+    @Test
+    @DisplayName("the reader row is locked on the transaction connection before the quota count")
+    void checkout_LocksReaderBeforeQuotaCount() throws Exception {
+        service.checkout(READER_ID, COPY_ID, TOKEN, ACTOR);
+
+        InOrder order = inOrder(loanDao, readerDao);
+        order.verify(loanDao).lockCopy(connection, COPY_ID);
+        order.verify(loanDao).lockReader(connection, READER_ID);
+        order.verify(readerDao).activeLoanCount(READER_ID);
     }
 
     @Test
@@ -139,6 +180,7 @@ class LoanServiceTest {
                 .isInstanceOf(LibraryException.class)
                 .hasMessageContaining("đặt trước");
 
+        assertThat(qrTokenService.lastConnection()).isSameAs(connection);
         verify(loanDao, never()).promoteToAvailable(any(), anyString());
         verify(loanDao, never()).insert(any(), anyString(), anyString(), any(), any());
     }
@@ -168,6 +210,7 @@ class LoanServiceTest {
         String loanId = service.checkout(READER_ID, COPY_ID, TOKEN, ACTOR);
 
         assertThat(loanId).isEqualTo(LOAN_ID);
+        assertThat(qrTokenService.lastConnection()).isSameAs(connection);
         verify(loanDao, never()).promoteToAvailable(any(), anyString());
         verify(loanDao).insert(connection, READER_ID, COPY_ID, TODAY,
                 TODAY.plusDays(STUDENT_LOAN_DAYS));
@@ -194,7 +237,7 @@ class LoanServiceTest {
 
         service.requestReturn(LOAN_ID, ACTOR);
 
-        verify(loanDao).markPendingInspection(connection, LOAN_ID);
+        verify(loanDao).markPendingInspection(connection, LOAN_ID, CLOCK_NOW);
     }
 
     @Test
@@ -208,7 +251,7 @@ class LoanServiceTest {
                 .isInstanceOf(LibraryException.class)
                 .hasMessageContaining("chờ kiểm tra");
 
-        verify(loanDao, never()).markPendingInspection(any(), anyString());
+        verify(loanDao, never()).markPendingInspection(any(), anyString(), any());
     }
 
     @Test
@@ -221,7 +264,7 @@ class LoanServiceTest {
         assertThatThrownBy(() -> service.requestReturn(LOAN_ID, ACTOR))
                 .isInstanceOf(LibraryException.class);
 
-        verify(loanDao, never()).markPendingInspection(any(), anyString());
+        verify(loanDao, never()).markPendingInspection(any(), anyString(), any());
     }
 
     @Test
@@ -239,7 +282,7 @@ class LoanServiceTest {
         assertThat(inspection.damaged()).isFalse();
         assertThat(inspection.inspectorId()).isEqualTo(ACTOR);
         assertThat(inspection.returnDate()).isEqualTo(TODAY);
-        assertThat(inspection.inspectedAt()).isNotNull();
+        assertThat(inspection.inspectedAt()).isEqualTo(CLOCK_NOW);
     }
 
     @Test
@@ -264,7 +307,22 @@ class LoanServiceTest {
                         LoanStatus.BORROWED)));
 
         assertThatThrownBy(() -> service.inspect(LOAN_ID, false, ACTOR))
-                .isInstanceOf(LibraryException.class);
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Phiếu mượn chưa ở trạng thái chờ kiểm tra");
+
+        verify(loanDao, never()).completeInspection(any(), any());
+    }
+
+    @Test
+    @DisplayName("inspecting an already closed loan fails in the service, not in the trigger")
+    void inspect_WhenReturned_ThrowsPendingMessage() throws Exception {
+        when(loanDao.lockLoan(connection, LOAN_ID))
+                .thenReturn(Optional.of(new LoanDao.LoanSnapshot(LOAN_ID, COPY_ID,
+                        LoanStatus.RETURNED)));
+
+        assertThatThrownBy(() -> service.inspect(LOAN_ID, true, ACTOR))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Phiếu mượn chưa ở trạng thái chờ kiểm tra");
 
         verify(loanDao, never()).completeInspection(any(), any());
     }
@@ -279,6 +337,11 @@ class LoanServiceTest {
     private static ReaderProfile studentProfile() {
         return new ReaderProfile(READER_ID, "reader1", "Nguyen Van A", null, null, null,
                 "CARD-001", ReaderType.STUDENT, LocalDate.of(2024, 9, 1), true, null, 3);
+    }
+
+    private static ReaderProfile lockedProfile() {
+        return new ReaderProfile(READER_ID, "reader1", "Nguyen Van A", null, null, null,
+                "CARD-001", ReaderType.STUDENT, LocalDate.of(2024, 9, 1), false, null, 3);
     }
 
     /**
@@ -323,6 +386,7 @@ class LoanServiceTest {
 
         private boolean valid = true;
         private int consumeCalls;
+        private Connection lastConnection;
 
         void givenValid(boolean value) {
             this.valid = value;
@@ -332,9 +396,14 @@ class LoanServiceTest {
             return consumeCalls;
         }
 
+        Connection lastConnection() {
+            return lastConnection;
+        }
+
         @Override
-        public boolean consume(String token, String personId) {
+        public boolean consume(Connection connection, String token, String personId) {
             consumeCalls++;
+            lastConnection = connection;
             return valid;
         }
     }

@@ -1,0 +1,139 @@
+package quanlythuvien.dao;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import quanlythuvien.service.LibraryException;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/**
+ * JDBC wiring tests for the checkout transaction boundary and the row locks.
+ */
+@DisplayName("JdbcLoanDao - transaction boundary, reader lock and return timestamp")
+class JdbcLoanDaoTest {
+
+    private static final String READER_ID = "PSN1";
+    private static final String LOAN_ID = "L00000001";
+    private static final LocalDateTime REQUESTED_AT = LocalDateTime.of(2026, 12, 6, 12, 0);
+
+    private FakeJdbc connection;
+    private FakeJdbc statement;
+    private FakeJdbc resultSet;
+    private JdbcLoanDao dao;
+
+    @BeforeEach
+    void setUp() {
+        connection = FakeJdbc.create();
+        statement = FakeJdbc.create();
+        resultSet = FakeJdbc.create();
+        connection.on("prepareStatement", args -> statement.proxy(PreparedStatement.class));
+        statement.on("executeQuery", args -> resultSet.proxy(ResultSet.class));
+        dao = new JdbcLoanDao(() -> connection.proxy(Connection.class), new JdbcReservationDao());
+    }
+
+    @Test
+    @DisplayName("committing work commits once and restores auto-commit")
+    void inTransaction_CommitsAndRestoresAutoCommit() {
+        String result = dao.inTransaction(work -> "ok");
+
+        assertThat(result).isEqualTo("ok");
+        assertThat(connection.calls("setAutoCommit")).hasSize(2);
+        assertThat(connection.calls("setAutoCommit").get(0)).containsExactly(false);
+        assertThat(connection.calls("setAutoCommit").get(1)).containsExactly(true);
+        assertThat(connection.count("commit")).isEqualTo(1);
+        assertThat(connection.count("rollback")).isZero();
+    }
+
+    @Test
+    @DisplayName("a SQL failure rolls back and still restores auto-commit")
+    void inTransaction_OnSqlFailure_RollsBackAndRestoresAutoCommit() {
+        SQLException failure = new SQLException("boom");
+
+        assertThatThrownBy(() -> dao.inTransaction(work -> {
+            throw failure;
+        }))
+                .isInstanceOf(DataAccessException.class)
+                .hasCause(failure);
+
+        assertThat(connection.count("rollback")).isEqualTo(1);
+        assertThat(connection.count("commit")).isZero();
+        assertThat(connection.calls("setAutoCommit").get(1)).containsExactly(true);
+    }
+
+    @Test
+    @DisplayName("a failing commit rolls back and still restores auto-commit")
+    void inTransaction_WhenCommitFails_RollsBackAndRestoresAutoCommit() {
+        SQLException failure = new SQLException("commit boom");
+        connection.failWith("commit", failure);
+
+        assertThatThrownBy(() -> dao.inTransaction(work -> "ok"))
+                .isInstanceOf(DataAccessException.class)
+                .hasCause(failure);
+
+        assertThat(connection.count("rollback")).isEqualTo(1);
+        assertThat(connection.calls("setAutoCommit").get(1)).containsExactly(true);
+    }
+
+    @Test
+    @DisplayName("a service rejection rolls back and is rethrown unchanged")
+    void inTransaction_OnRuntimeFailure_RollsBackAndRethrows() {
+        LibraryException rejection = new LibraryException("Mã QR không hợp lệ");
+
+        assertThatThrownBy(() -> dao.inTransaction(work -> {
+            throw rejection;
+        })).isSameAs(rejection);
+
+        assertThat(connection.count("rollback")).isEqualTo(1);
+        assertThat(connection.count("commit")).isZero();
+        assertThat(connection.calls("setAutoCommit").get(1)).containsExactly(true);
+    }
+
+    @Test
+    @DisplayName("lockReader locks reader_detail by person id")
+    void lockReader_LocksReaderDetailRow() throws Exception {
+        resultSet.sequence("next", true, false);
+        resultSet.result("getString", READER_ID);
+
+        Optional<String> locked = dao.lockReader(connection.proxy(Connection.class), READER_ID);
+
+        assertThat(locked).contains(READER_ID);
+        assertThat(preparedSql()).containsExactly(
+                "SELECT person_id FROM reader_detail WHERE person_id = ? FOR UPDATE");
+        assertThat(statement.calls("setString").get(0)).containsExactly(1, READER_ID);
+    }
+
+    @Test
+    @DisplayName("lockReader returns empty when the reader has no detail row")
+    void lockReader_WithoutRow_ReturnsEmpty() throws Exception {
+        resultSet.sequence("next", false);
+
+        assertThat(dao.lockReader(connection.proxy(Connection.class), READER_ID)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("markPendingInspection writes the caller's return request time")
+    void markPendingInspection_BindsRequestedAt() throws Exception {
+        dao.markPendingInspection(connection.proxy(Connection.class), LOAN_ID, REQUESTED_AT);
+
+        assertThat(preparedSql()).containsExactly(
+                "UPDATE loan SET status = 'PENDING_INSPECTION', return_requested_at = ? WHERE id = ?");
+        assertThat(statement.calls("setObject").get(0)).containsExactly(1, REQUESTED_AT);
+        assertThat(statement.calls("setString").get(0)).containsExactly(2, LOAN_ID);
+    }
+
+    private List<String> preparedSql() {
+        return connection.calls("prepareStatement").stream()
+                .map(arguments -> (String) arguments[0])
+                .toList();
+    }
+}
