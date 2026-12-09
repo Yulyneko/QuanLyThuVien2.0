@@ -50,7 +50,8 @@
         </dd>
     </dl>
 
-    <c:if test="${currentUser.role == 'READER' and document.availableCopies == 0}">
+    <c:if test="${currentUser.role == 'READER' and document.availableCopies == 0
+            and document.docType != 'EBOOK'}">
         <c:url var="reserveAction" value="/reader/reservations"/>
         <form method="post" action="<c:out value='${reserveAction}'/>" class="filters">
             <input type="hidden" name="csrfToken"

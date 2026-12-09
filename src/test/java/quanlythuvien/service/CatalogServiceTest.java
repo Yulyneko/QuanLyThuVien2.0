@@ -127,6 +127,6 @@ class CatalogServiceTest {
 
     private static Document document(String id, String title) {
         return new Document(id, title, "CNTT", "NXB Giáo dục", 2020,
-                "005.1", 2, 5, null);
+                "005.1", 2, 5, null, "BOOK");
     }
 }

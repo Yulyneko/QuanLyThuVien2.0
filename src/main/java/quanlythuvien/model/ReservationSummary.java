@@ -1,6 +1,7 @@
 package quanlythuvien.model;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 /**
  * One reservation row joined with the reader card and the reserved document.
@@ -25,6 +26,9 @@ public record ReservationSummary(
         LocalDateTime reservationDate,
         LocalDateTime holdExpiresAt,
         ReservationStatus status) {
+
+    private static final DateTimeFormatter DATE_TIME =
+            DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     // Bean-style getters for JSP EL 3.0.
 
@@ -67,6 +71,14 @@ public record ReservationSummary(
     public LocalDateTime getHoldExpiresAt() {
         return holdExpiresAt;
     }
+    /** @return queue entry time formatted as {@code dd/MM/yyyy HH:mm} */
+    public String getReservationDateText() {
+        return format(reservationDate);
+    }
+    /** @return hold deadline formatted as {@code dd/MM/yyyy HH:mm} */
+    public String getHoldExpiresAtText() {
+        return format(holdExpiresAt);
+    }
 
     /** @return current reservation status */
     public ReservationStatus getStatus() {
@@ -81,5 +93,9 @@ public record ReservationSummary(
     /** @return true when the row can still be cancelled */
     public boolean isCancellable() {
         return status == ReservationStatus.PENDING;
+    }
+
+    private static String format(LocalDateTime value) {
+        return value == null ? "" : DATE_TIME.format(value);
     }
 }

@@ -63,7 +63,7 @@ public interface ReservationDao {
      *
      * @param connection transaction connection
      * @param documentId document primary key
-     * @return the document id, or empty when it does not exist
+     * @return the locked row's {@code doc_type}, or empty when it does not exist
      * @throws SQLException when the query fails
      */
     Optional<String> lockDocument(Connection connection, String documentId) throws SQLException;
@@ -146,16 +146,6 @@ public interface ReservationDao {
     Optional<String> findRole(Connection connection, String personId) throws SQLException;
 
     /**
-     * Counts holds that are due at the caller clock, before the sweep runs.
-     *
-     * @param connection transaction connection
-     * @param now        caller clock
-     * @return number of pending holds at or past their deadline
-     * @throws SQLException when the query fails
-     */
-    int countDue(Connection connection, LocalDateTime now) throws SQLException;
-
-    /**
      * Calls {@code sp_expire_reservation_holds()}, the database's own
      * {@code NOW()}-based sweep.
      *
@@ -166,8 +156,9 @@ public interface ReservationDao {
 
     /**
      * Assigns a hold deadline to the oldest pending reservation of every
-     * document that has an available copy and no assigned hold yet. Rows that
-     * already have a deadline are left untouched.
+     * document that has an available copy, no live hold yet and no pending hold
+     * already carrying a deadline. Rows that already have a deadline are left
+     * untouched, and a document never receives a second hold.
      *
      * @param connection transaction connection
      * @param holdUntil  deadline written to each selected row

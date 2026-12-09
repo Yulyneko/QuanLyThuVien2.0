@@ -59,7 +59,7 @@ class ReservationServiceTest {
             ReservationDao.Work<?> work = invocation.getArgument(0);
             return work.run(connection);
         });
-        when(reservationDao.lockDocument(connection, DOCUMENT_ID)).thenReturn(Optional.of(DOCUMENT_ID));
+        when(reservationDao.lockDocument(connection, DOCUMENT_ID)).thenReturn(Optional.of("BOOK"));
         when(reservationDao.lockReaderActive(connection, READER_ID)).thenReturn(Optional.of(Boolean.TRUE));
         when(reservationDao.countAvailableCopies(connection, DOCUMENT_ID)).thenReturn(1);
         when(reservationDao.hasPending(connection, READER_ID, DOCUMENT_ID)).thenReturn(false);
@@ -102,7 +102,7 @@ class ReservationServiceTest {
     }
 
     @Test
-    @DisplayName("a duplicate PENDING reservation is rejected without an insert")
+    @DisplayName("a duplicate PENDING reservation is rejected without a second hold")
     void place_WithDuplicatePending_Throws() throws Exception {
         when(reservationDao.countAvailableCopies(connection, DOCUMENT_ID)).thenReturn(0);
         when(reservationDao.hasPending(connection, READER_ID, DOCUMENT_ID)).thenReturn(true);
@@ -112,6 +112,7 @@ class ReservationServiceTest {
                 .hasMessage("Bạn đã có đặt trước cho tài liệu này");
 
         verify(reservationDao, never()).insert(any(), anyString(), anyString(), any());
+        verify(reservationDao, never()).assignHolds(any(), any());
     }
 
     @Test
@@ -148,16 +149,28 @@ class ReservationServiceTest {
     }
 
     @Test
-    @DisplayName("expireHolds expires due holds and returns the due count")
-    void expireHolds_ExpiresDueHoldsAndReturnsCount() throws Exception {
-        when(reservationDao.countDue(connection, CLOCK_NOW)).thenReturn(2);
-        when(reservationDao.expireDue(connection, CLOCK_NOW)).thenReturn(2);
+    @DisplayName("place on an EBOOK is rejected before any insert")
+    void place_WithEbook_ThrowsAndDoesNotInsert() throws Exception {
+        when(reservationDao.lockDocument(connection, DOCUMENT_ID)).thenReturn(Optional.of("EBOOK"));
+
+        assertThatThrownBy(() -> service.place(READER_ID, DOCUMENT_ID))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Tài liệu điện tử không có bản sao để đặt trước");
+
+        verify(reservationDao, never()).countAvailableCopies(any(), anyString());
+        verify(reservationDao, never()).insert(any(), anyString(), anyString(), any());
+    }
+
+    @Test
+    @DisplayName("expireHolds returns the expireDue count and runs procedure, holds, expiry")
+    void expireHolds_ReturnsDueCountInSweepOrder() throws Exception {
+        when(reservationDao.assignHolds(connection, HOLD_UNTIL)).thenReturn(1);
+        when(reservationDao.expireDue(connection, CLOCK_NOW)).thenReturn(3);
 
         int expired = service.expireHolds();
 
-        assertThat(expired).isEqualTo(2);
+        assertThat(expired).isEqualTo(3);
         InOrder order = inOrder(reservationDao);
-        order.verify(reservationDao).countDue(connection, CLOCK_NOW);
         order.verify(reservationDao).expireProcedure(connection);
         order.verify(reservationDao).assignHolds(connection, HOLD_UNTIL);
         order.verify(reservationDao).expireDue(connection, CLOCK_NOW);

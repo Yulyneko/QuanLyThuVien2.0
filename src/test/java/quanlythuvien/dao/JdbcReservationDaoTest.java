@@ -4,15 +4,18 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import quanlythuvien.model.ReservationStatus;
+import quanlythuvien.service.LibraryException;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * JDBC wiring for the reservation queue: the clock-guarded pending lookup, the
@@ -26,6 +29,19 @@ class JdbcReservationDaoTest {
     private static final String RESERVATION_ID = "R00000001";
     private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 6, 12, 0);
     private static final LocalDateTime HOLD_UNTIL = NOW.plusHours(72);
+    private static final String OLDEST_OPEN_HOLD_SQL =
+            "SELECT r.id FROM reservation r "
+                    + "WHERE r.status = 'PENDING' AND r.hold_expires_at IS NULL "
+                    + "AND EXISTS (SELECT 1 FROM document_copy c "
+                    + "WHERE c.document_id = r.document_id AND c.status = 'AVAILABLE') "
+                    + "AND NOT EXISTS (SELECT 1 FROM reservation h "
+                    + "WHERE h.document_id = r.document_id AND h.status = 'PENDING' "
+                    + "AND h.hold_expires_at IS NOT NULL) "
+                    + "AND NOT EXISTS (SELECT 1 FROM reservation e "
+                    + "WHERE e.document_id = r.document_id AND e.status = 'PENDING' "
+                    + "AND e.hold_expires_at IS NULL "
+                    + "AND (e.reservation_date < r.reservation_date "
+                    + "OR (e.reservation_date = r.reservation_date AND e.id < r.id)))";
 
     private FakeJdbc connection;
     private FakeJdbc statement;
@@ -62,15 +78,24 @@ class JdbcReservationDaoTest {
     }
 
     @Test
-    @DisplayName("lockDocument locks the document_item row")
-    void lockDocument_LocksDocumentItemRow() throws Exception {
+    @DisplayName("lockDocument returns the doc_type of the locked document_item row")
+    void lockDocument_ReturnsDocType() throws Exception {
         resultSet.sequence("next", true);
-        resultSet.result("getString", DOCUMENT_ID);
+        resultSet.result("getString", "EBOOK");
 
         assertThat(dao.lockDocument(connection.proxy(Connection.class), DOCUMENT_ID))
-                .contains(DOCUMENT_ID);
+                .contains("EBOOK");
         assertThat(preparedSql()).containsExactly(
-                "SELECT id FROM document_item WHERE id = ? FOR UPDATE");
+                "SELECT doc_type FROM document_item WHERE id = ? FOR UPDATE");
+        assertThat(statement.calls("setString").get(0)).containsExactly(1, DOCUMENT_ID);
+    }
+
+    @Test
+    @DisplayName("lockDocument returns empty when the title does not exist")
+    void lockDocument_WithoutRow_ReturnsEmpty() throws Exception {
+        resultSet.sequence("next", false);
+
+        assertThat(dao.lockDocument(connection.proxy(Connection.class), DOCUMENT_ID)).isEmpty();
     }
 
     @Test
@@ -130,10 +155,26 @@ class JdbcReservationDaoTest {
                 .contains("NOT EXISTS");
         assertThat(sql.get(1)).isEqualTo(
                 "UPDATE reservation SET hold_expires_at = ? "
-                        + "WHERE id = ? AND hold_expires_at IS NULL");
+                        + "WHERE id = ? AND status = 'PENDING' AND hold_expires_at IS NULL");
         assertThat(statement.calls("setObject").get(0)).containsExactly(1, HOLD_UNTIL);
         assertThat(statement.calls("setString").get(0)).containsExactly(2, "R1");
         assertThat(statement.calls("setString").get(1)).containsExactly(2, "R2");
+    }
+
+    @Test
+    @DisplayName("assignHolds never gives a document a second live hold")
+    void assignHolds_SkipsDocumentWithAnActiveHold() throws Exception {
+        resultSet.sequence("next", false);
+
+        int assigned = dao.assignHolds(connection.proxy(Connection.class), HOLD_UNTIL);
+
+        assertThat(assigned).isZero();
+        assertThat(preparedSql().get(0)).isEqualTo(OLDEST_OPEN_HOLD_SQL);
+        assertThat(statement.count("executeUpdate")).isZero();
+        assertThat(OLDEST_OPEN_HOLD_SQL)
+                .contains("NOT EXISTS (SELECT 1 FROM reservation h "
+                        + "WHERE h.document_id = r.document_id AND h.status = 'PENDING' "
+                        + "AND h.hold_expires_at IS NOT NULL)");
     }
 
     @Test
@@ -157,6 +198,63 @@ class JdbcReservationDaoTest {
                         + "(id, reader_id, document_id, reservation_date, hold_expires_at, status) "
                         + "VALUES (?, ?, ?, ?, NULL, 'PENDING')");
         assertThat(statement.calls("setObject").get(0)).containsExactly(4, NOW);
+    }
+
+    @Test
+    @DisplayName("committing work commits once and restores auto-commit")
+    void inTransaction_CommitsAndRestoresAutoCommit() {
+        String result = dao.inTransaction(work -> "ok");
+
+        assertThat(result).isEqualTo("ok");
+        assertThat(connection.calls("setAutoCommit")).hasSize(2);
+        assertThat(connection.calls("setAutoCommit").get(0)).containsExactly(false);
+        assertThat(connection.calls("setAutoCommit").get(1)).containsExactly(true);
+        assertThat(connection.count("commit")).isEqualTo(1);
+        assertThat(connection.count("rollback")).isZero();
+    }
+
+    @Test
+    @DisplayName("a SQL failure rolls back and still restores auto-commit")
+    void inTransaction_OnSqlFailure_RollsBackAndRestoresAutoCommit() {
+        SQLException failure = new SQLException("boom");
+
+        assertThatThrownBy(() -> dao.inTransaction(work -> {
+            throw failure;
+        }))
+                .isInstanceOf(DataAccessException.class)
+                .hasCause(failure);
+
+        assertThat(connection.count("rollback")).isEqualTo(1);
+        assertThat(connection.count("commit")).isZero();
+        assertThat(connection.calls("setAutoCommit").get(1)).containsExactly(true);
+    }
+
+    @Test
+    @DisplayName("a failing commit rolls back and still restores auto-commit")
+    void inTransaction_WhenCommitFails_RollsBackAndRestoresAutoCommit() {
+        SQLException failure = new SQLException("commit boom");
+        connection.failWith("commit", failure);
+
+        assertThatThrownBy(() -> dao.inTransaction(work -> "ok"))
+                .isInstanceOf(DataAccessException.class)
+                .hasCause(failure);
+
+        assertThat(connection.count("rollback")).isEqualTo(1);
+        assertThat(connection.calls("setAutoCommit").get(1)).containsExactly(true);
+    }
+
+    @Test
+    @DisplayName("a service rejection rolls back and is rethrown unchanged")
+    void inTransaction_OnLibraryException_RollsBackAndRethrows() {
+        LibraryException rejection = new LibraryException("Tài liệu điện tử không có bản sao để đặt trước");
+
+        assertThatThrownBy(() -> dao.inTransaction(work -> {
+            throw rejection;
+        })).isSameAs(rejection);
+
+        assertThat(connection.count("rollback")).isEqualTo(1);
+        assertThat(connection.count("commit")).isZero();
+        assertThat(connection.calls("setAutoCommit").get(1)).containsExactly(true);
     }
 
     private List<String> preparedSql() {

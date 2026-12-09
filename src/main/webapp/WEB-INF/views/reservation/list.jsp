@@ -38,14 +38,14 @@
                         <tr>
                             <td><c:out value="${reservation.reservationId}"/></td>
                             <td><c:out value="${reservation.documentTitle}"/></td>
-                            <td><c:out value="${reservation.reservationDate}"/></td>
+                            <td><c:out value="${reservation.reservationDateText}"/></td>
                             <td>
                                 <c:choose>
                                     <c:when test="${empty reservation.holdExpiresAt}">
                                         <span class="muted">Chưa có bản</span>
                                     </c:when>
                                     <c:otherwise>
-                                        <c:out value="${reservation.holdExpiresAt}"/>
+                                        <c:out value="${reservation.holdExpiresAtText}"/>
                                     </c:otherwise>
                                 </c:choose>
                             </td>
@@ -133,14 +133,14 @@
                                 <span class="muted">(<c:out value="${reservation.cardNumber}"/>)</span>
                             </td>
                             <td><c:out value="${reservation.documentTitle}"/></td>
-                            <td><c:out value="${reservation.reservationDate}"/></td>
+                            <td><c:out value="${reservation.reservationDateText}"/></td>
                             <td>
                                 <c:choose>
                                     <c:when test="${empty reservation.holdExpiresAt}">
                                         <span class="muted">Chưa có bản</span>
                                     </c:when>
                                     <c:otherwise>
-                                        <c:out value="${reservation.holdExpiresAt}"/>
+                                        <c:out value="${reservation.holdExpiresAtText}"/>
                                     </c:otherwise>
                                 </c:choose>
                             </td>

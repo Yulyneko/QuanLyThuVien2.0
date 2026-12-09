@@ -34,7 +34,7 @@ public final class JdbcDocumentDao implements DocumentDao {
                     + "d.publish_year, c.classification_code, "
                     + "COUNT(cp.id) AS total_copies, "
                     + "COUNT(CASE WHEN cp.status = 'AVAILABLE' THEN 1 END) AS available_copies, "
-                    + "e.download_link AS ebook_link "
+                    + "e.download_link AS ebook_link, d.doc_type "
                     + "FROM document_item d "
                     + "LEFT JOIN category c ON c.id = d.category_id "
                     + "LEFT JOIN publisher p ON p.id = d.publisher_id "
@@ -43,7 +43,7 @@ public final class JdbcDocumentDao implements DocumentDao {
 
     private static final String GROUP_BY =
             "GROUP BY d.id, d.title, c.name, p.name, d.publish_year, "
-                    + "c.classification_code, e.download_link ";
+                    + "c.classification_code, e.download_link, d.doc_type ";
 
     private static final String SEARCH_FILTER =
             "WHERE (? IS NULL OR d.title LIKE ? ESCAPE '\\\\') "
@@ -238,6 +238,7 @@ public final class JdbcDocumentDao implements DocumentDao {
                 resultSet.getString("classification_code"),
                 resultSet.getInt("available_copies"),
                 resultSet.getInt("total_copies"),
-                resultSet.getString("ebook_link"));
+                resultSet.getString("ebook_link"),
+                resultSet.getString("doc_type"));
     }
 }

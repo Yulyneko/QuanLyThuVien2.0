@@ -37,7 +37,7 @@ public final class JdbcReservationDao implements ReservationDao {
             "SELECT id, reader_id, status FROM reservation WHERE id = ? FOR UPDATE";
 
     private static final String LOCK_DOCUMENT =
-            "SELECT id FROM document_item WHERE id = ? FOR UPDATE";
+            "SELECT doc_type FROM document_item WHERE id = ? FOR UPDATE";
 
     private static final String LOCK_READER =
             "SELECT active FROM reader_detail WHERE person_id = ? FOR UPDATE";
@@ -63,10 +63,6 @@ public final class JdbcReservationDao implements ReservationDao {
 
     private static final String FIND_ROLE = "SELECT role FROM person WHERE id = ?";
 
-    private static final String COUNT_DUE =
-            "SELECT COUNT(*) FROM reservation WHERE status = 'PENDING' "
-                    + "AND hold_expires_at IS NOT NULL AND hold_expires_at <= ?";
-
     private static final String CALL_EXPIRE = "CALL sp_expire_reservation_holds()";
 
     private static final String OLDEST_OPEN_HOLD =
@@ -74,6 +70,9 @@ public final class JdbcReservationDao implements ReservationDao {
                     + "WHERE r.status = 'PENDING' AND r.hold_expires_at IS NULL "
                     + "AND EXISTS (SELECT 1 FROM document_copy c "
                     + "WHERE c.document_id = r.document_id AND c.status = 'AVAILABLE') "
+                    + "AND NOT EXISTS (SELECT 1 FROM reservation h "
+                    + "WHERE h.document_id = r.document_id AND h.status = 'PENDING' "
+                    + "AND h.hold_expires_at IS NOT NULL) "
                     + "AND NOT EXISTS (SELECT 1 FROM reservation e "
                     + "WHERE e.document_id = r.document_id AND e.status = 'PENDING' "
                     + "AND e.hold_expires_at IS NULL "
@@ -82,7 +81,7 @@ public final class JdbcReservationDao implements ReservationDao {
 
     private static final String ASSIGN_HOLD =
             "UPDATE reservation SET hold_expires_at = ? "
-                    + "WHERE id = ? AND hold_expires_at IS NULL";
+                    + "WHERE id = ? AND status = 'PENDING' AND hold_expires_at IS NULL";
 
     private static final String EXPIRE_DUE =
             "UPDATE reservation SET status = 'EXPIRED' WHERE status = 'PENDING' "
@@ -187,7 +186,7 @@ public final class JdbcReservationDao implements ReservationDao {
             statement.setString(1, documentId);
             try (ResultSet resultSet = statement.executeQuery()) {
                 return resultSet.next()
-                        ? Optional.of(resultSet.getString("id"))
+                        ? Optional.of(resultSet.getString("doc_type"))
                         : Optional.empty();
             }
         }
@@ -258,16 +257,6 @@ public final class JdbcReservationDao implements ReservationDao {
             statement.setString(1, personId);
             try (ResultSet resultSet = statement.executeQuery()) {
                 return resultSet.next() ? Optional.of(resultSet.getString(1)) : Optional.empty();
-            }
-        }
-    }
-
-    @Override
-    public int countDue(Connection connection, LocalDateTime now) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(COUNT_DUE)) {
-            statement.setObject(1, now);
-            try (ResultSet resultSet = statement.executeQuery()) {
-                return resultSet.next() ? resultSet.getInt(1) : 0;
             }
         }
     }

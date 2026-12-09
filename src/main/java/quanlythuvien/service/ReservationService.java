@@ -67,8 +67,11 @@ public final class ReservationService {
         String reader = requiredText(readerId, "Mã độc giả không được để trống");
         String document = requiredText(documentId, "Mã tài liệu không được để trống");
         String reservationId = reservationDao.inTransaction(connection -> {
-            reservationDao.lockDocument(connection, document)
+            String docType = reservationDao.lockDocument(connection, document)
                     .orElseThrow(() -> new LibraryException("Không tìm thấy tài liệu"));
+            if ("EBOOK".equals(docType)) {
+                throw new LibraryException("Tài liệu điện tử không có bản sao để đặt trước");
+            }
             boolean active = reservationDao.lockReaderActive(connection, reader)
                     .orElseThrow(() -> new LibraryException("Không tìm thấy độc giả"));
             if (!active) {
@@ -117,16 +120,14 @@ public final class ReservationService {
     /**
      * Runs the database sweep and then the clock reconciliation pass.
      *
-     * @return number of holds that were due when the sweep started
+     * @return number of holds expired by the reconciliation pass
      */
     public int expireHolds() {
         int expired = reservationDao.inTransaction(connection -> {
             LocalDateTime now = clock.localDateTime();
-            int due = reservationDao.countDue(connection, now);
             reservationDao.expireProcedure(connection);
             reservationDao.assignHolds(connection, now.plusHours(HOLD_HOURS));
-            reservationDao.expireDue(connection, now);
-            return due;
+            return reservationDao.expireDue(connection, now);
         });
         log.info("Reservation sweep expired {} hold(s)", expired);
         return expired;
