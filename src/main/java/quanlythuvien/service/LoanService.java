@@ -5,12 +5,17 @@ import org.slf4j.LoggerFactory;
 import quanlythuvien.dao.DataAccessException;
 import quanlythuvien.dao.LoanDao;
 import quanlythuvien.model.CopyStatus;
+import quanlythuvien.model.DamageLevel;
+import quanlythuvien.model.FineSummary;
 import quanlythuvien.model.LoanStatus;
 import quanlythuvien.model.LoanSummary;
 import quanlythuvien.model.Page;
 import quanlythuvien.model.ReaderProfile;
 import quanlythuvien.model.ReaderType;
+import quanlythuvien.service.policy.BorrowPolicy;
 
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
@@ -38,6 +43,7 @@ public final class LoanService {
     private final ReaderService readerService;
     private final LoanDao loanDao;
     private final ClockProvider clock;
+    private final FineService fineService;
 
     /**
      * Creates the service.
@@ -46,13 +52,15 @@ public final class LoanService {
      * @param readerService  quota and reader profile lookups
      * @param loanDao        loan writes and reads
      * @param clock          clock used for loan dates
+     * @param fineService    fine assessment called by the inspection
      */
     public LoanService(QrTokenService qrTokenService, ReaderService readerService,
-                       LoanDao loanDao, ClockProvider clock) {
+                       LoanDao loanDao, ClockProvider clock, FineService fineService) {
         this.qrTokenService = Objects.requireNonNull(qrTokenService, "qrTokenService");
         this.readerService = Objects.requireNonNull(readerService, "readerService");
         this.loanDao = Objects.requireNonNull(loanDao, "loanDao");
         this.clock = Objects.requireNonNull(clock, "clock");
+        this.fineService = Objects.requireNonNull(fineService, "fineService");
     }
 
     /**
@@ -127,8 +135,8 @@ public final class LoanService {
 
     /**
      * Closes a pending inspection. Damaged copies take the schema's damaged
-     * path: the loan becomes {@code RETURNED} and the copy {@code DAMAGED}.
-     * Fine calculation belongs to a later task.
+     * path: the loan becomes {@code RETURNED} and the copy {@code DAMAGED},
+     * then the overdue and damage fines are assessed in the same transaction.
      *
      * @param loanId  loan primary key
      * @param damaged true when the returned copy is damaged
@@ -136,19 +144,71 @@ public final class LoanService {
      * @throws LibraryException when the loan is missing or not pending
      */
     public void inspect(String loanId, boolean damaged, String actorId) {
+        inspect(loanId, damaged ? DamageLevel.HEAVY : null, actorId);
+    }
+
+    /**
+     * Closes a pending inspection with an explicit damage level.
+     *
+     * @param loanId      loan primary key
+     * @param damageLevel damage severity, {@code null} when the copy is intact
+     * @param actorId     librarian performing the inspection
+     * @throws LibraryException when the loan is missing or not pending
+     */
+    public void inspect(String loanId, DamageLevel damageLevel, String actorId) {
         String id = requiredText(loanId, "Mã phiếu mượn không được để trống");
         String inspector = requiredText(actorId, "Mã thủ thư không được để trống");
+        boolean damaged = damageLevel != null;
         run(connection -> {
             LoanDao.LoanSnapshot loan = loanDao.lockLoan(connection, id)
                     .orElseThrow(() -> new LibraryException("Không tìm thấy phiếu mượn"));
             requirePendingInspection(loan.status());
             CopyStatus target = damaged ? CopyStatus.DAMAGED : CopyStatus.AVAILABLE;
             requireCopyTransition(target);
+            LocalDate returnDate = clock.today();
             loanDao.completeInspection(connection, new LoanDao.Inspection(id, loan.copyId(),
-                    damaged, inspector, clock.today(), clock.localDateTime()));
+                    damaged, inspector, returnDate, clock.localDateTime()));
+            fineService.assess(connection, id, returnDate, damageLevel);
             return null;
         });
-        log.info("Loan {} inspected by {} (damaged={})", id, inspector, damaged);
+        log.info("Loan {} inspected by {} (damage={})", id, inspector, damageLevel);
+    }
+
+    /**
+     * Extends a loan by the policy loan length of its reader (BR-11, BR-12).
+     *
+     * @param loanId  loan primary key
+     * @param actorId reader or librarian performing the renewal
+     * @throws LibraryException when the loan is not renewable
+     */
+    public void renew(String loanId, String actorId) {
+        String id = requiredText(loanId, "Mã phiếu mượn không được để trống");
+        String actor = requiredText(actorId, "Mã người dùng không được để trống");
+        run(connection -> {
+            LoanDao.RenewalSnapshot loan = loanDao.lockForRenew(connection, id)
+                    .orElseThrow(() -> new LibraryException("Không tìm thấy phiếu mượn"));
+            LoanRules.requireBorrowed(loan.status());
+            LoanRules.requireRenewalAuthority(loan.readerId(), actor,
+                    readerService.profile(actor).isPresent());
+            LoanRules.requireNotOverdue(clock.today(), loan.dueDate());
+            requireNoUnpaidFine(connection, loan.readerId());
+            requireNoPendingHold(connection, loan.copyId());
+            BorrowPolicy policy = policyFor(loan.readerId());
+            LoanRules.requireRenewalsLeft(loan.renewCount(), policy);
+            loanDao.extend(connection, id, loan.dueDate().plusDays(policy.loanDays()));
+            return null;
+        });
+        log.info("Loan {} renewed by {} (borrowed until {})", id, actor, clock.today());
+    }
+
+    /**
+     * Fines attached to a loan, used by the inspection flash message.
+     *
+     * @param loanId loan primary key
+     * @return loan fines
+     */
+    public List<FineSummary> finesForLoan(String loanId) {
+        return fineService.byLoan(loanId);
     }
 
     /**
@@ -215,6 +275,30 @@ public final class LoanService {
             throw new LibraryException("Loại độc giả không hợp lệ");
         }
         return type.policy().loanDays();
+    }
+
+    private BorrowPolicy policyFor(String readerId) {
+        ReaderProfile profile = readerService.profile(readerId)
+                .orElseThrow(() -> new LibraryException("Không tìm thấy độc giả"));
+        ReaderType type = profile.getReaderType();
+        if (type == null) {
+            throw new LibraryException("Loại độc giả không hợp lệ");
+        }
+        return type.policy();
+    }
+
+    private void requireNoUnpaidFine(Connection connection, String readerId) throws SQLException {
+        if (loanDao.countUnpaidFines(connection, readerId) > 0L) {
+            throw new LibraryException("Độc giả còn phạt chưa thanh toán");
+        }
+    }
+
+    private void requireNoPendingHold(Connection connection, String copyId) throws SQLException {
+        String documentId = loanDao.documentOfCopy(connection, copyId)
+                .orElseThrow(() -> new LibraryException("Không tìm thấy bản sao"));
+        if (loanDao.countPendingReservations(connection, documentId) > 0L) {
+            throw new LibraryException("Tài liệu đang có người đặt trước");
+        }
     }
 
     private static void requireTransition(LoanStatus from, LoanStatus to) {

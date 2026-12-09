@@ -15,6 +15,7 @@ final class GeneratedIds {
     private static final String PERSON_PREFIX = "PSN";
     private static final String LOAN_PREFIX = "L";
     private static final String RESERVATION_PREFIX = "R";
+    private static final String FINE_PREFIX = "F";
 
     private GeneratedIds() {
     }
@@ -52,6 +53,13 @@ final class GeneratedIds {
      */
     static String reservationId() {
         return RESERVATION_PREFIX + randomSuffix();
+    }
+
+    /**
+     * @return a new fine id such as {@code F1A2B3C4D}
+     */
+    static String fineId() {
+        return FINE_PREFIX + randomSuffix();
     }
 
     private static String randomSuffix() {

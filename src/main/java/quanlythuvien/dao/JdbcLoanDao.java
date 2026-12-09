@@ -13,7 +13,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -61,29 +60,22 @@ public final class JdbcLoanDao implements LoanDao {
     private static final String SET_COPY_STATUS =
             "UPDATE document_copy SET status = ? WHERE id = ?";
 
-    private static final String SUMMARY_SELECT =
-            "SELECT l.id, l.reader_id, p.full_name, rd.card_number, l.copy_id, c.barcode, "
-                    + "d.title, l.borrow_date, l.due_date, l.return_date, l.status "
-                    + "FROM loan l "
-                    + "JOIN person p ON p.id = l.reader_id "
-                    + "JOIN reader_detail rd ON rd.person_id = l.reader_id "
-                    + "JOIN document_copy c ON c.id = l.copy_id "
-                    + "JOIN document_item d ON d.id = c.document_id";
+    private static final String LOCK_RENEWAL =
+            "SELECT id, reader_id, copy_id, due_date, status, renew_count "
+                    + "FROM loan WHERE id = ? FOR UPDATE";
 
-    private static final String COUNT_LOANS = "SELECT COUNT(*) FROM loan";
+    private static final String COPY_DOCUMENT =
+            "SELECT document_id FROM document_copy WHERE id = ?";
 
-    private static final String COUNT_BY_STATUS = "SELECT COUNT(*) FROM loan WHERE status = ?";
+    private static final String COUNT_UNPAID_FINES =
+            "SELECT COUNT(*) FROM fine_record f JOIN loan l ON l.id = f.loan_id "
+                    + "WHERE l.reader_id = ? AND f.paid = FALSE AND f.waived_by IS NULL";
 
-    private static final String PAGE_ALL = SUMMARY_SELECT
-            + " ORDER BY l.borrow_date DESC, l.id DESC LIMIT ? OFFSET ?";
+    private static final String COUNT_PENDING_RESERVATIONS =
+            "SELECT COUNT(*) FROM reservation WHERE document_id = ? AND status = 'PENDING'";
 
-    private static final String PAGE_BY_STATUS = SUMMARY_SELECT
-            + " WHERE l.status = ? ORDER BY l.borrow_date DESC, l.id DESC LIMIT ? OFFSET ?";
-
-    private static final String ACTIVE_BY_READER =
-            SUMMARY_SELECT + " WHERE l.reader_id = ? "
-                    + "AND l.status IN ('BORROWED','OVERDUE','PENDING_INSPECTION') "
-                    + "ORDER BY l.due_date, l.id";
+    private static final String EXTEND_LOAN =
+            "UPDATE loan SET due_date = ?, renew_count = renew_count + 1 WHERE id = ?";
 
     private final ConnectionProvider connectionProvider;
     private final ReservationDao reservationDao;
@@ -234,17 +226,66 @@ public final class JdbcLoanDao implements LoanDao {
     }
 
     @Override
+    public Optional<RenewalSnapshot> lockForRenew(Connection connection, String loanId)
+            throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(LOCK_RENEWAL)) {
+            statement.setString(1, loanId);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (!resultSet.next()) {
+                    return Optional.empty();
+                }
+                return Optional.of(new RenewalSnapshot(
+                        resultSet.getString("id"),
+                        resultSet.getString("reader_id"),
+                        resultSet.getString("copy_id"),
+                        resultSet.getObject("due_date", LocalDate.class),
+                        LoanStatus.valueOf(resultSet.getString("status")),
+                        resultSet.getInt("renew_count")));
+            }
+        }
+    }
+
+    @Override
+    public Optional<String> documentOfCopy(Connection connection, String copyId)
+            throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(COPY_DOCUMENT)) {
+            statement.setString(1, copyId);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                return resultSet.next()
+                        ? Optional.of(resultSet.getString("document_id"))
+                        : Optional.empty();
+            }
+        }
+    }
+
+    @Override
+    public long countUnpaidFines(Connection connection, String readerId) throws SQLException {
+        return countBy(connection, COUNT_UNPAID_FINES, readerId);
+    }
+
+    @Override
+    public long countPendingReservations(Connection connection, String documentId)
+            throws SQLException {
+        return countBy(connection, COUNT_PENDING_RESERVATIONS, documentId);
+    }
+
+    @Override
+    public void extend(Connection connection, String loanId, LocalDate dueDate)
+            throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(EXTEND_LOAN)) {
+            statement.setObject(1, dueDate);
+            statement.setString(2, loanId);
+            statement.executeUpdate();
+        }
+    }
+
+    @Override
     public Optional<LoanSummary> find(String loanId) {
         if (loanId == null || loanId.isBlank()) {
             return Optional.empty();
         }
-        String sql = SUMMARY_SELECT + " WHERE l.id = ?";
-        try (Connection connection = connectionProvider.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, loanId.trim());
-            try (ResultSet resultSet = statement.executeQuery()) {
-                return resultSet.next() ? Optional.of(mapSummary(resultSet)) : Optional.empty();
-            }
+        try (Connection connection = connectionProvider.getConnection()) {
+            return LoanQueries.find(connection, loanId.trim());
         } catch (SQLException e) {
             throw new DataAccessException(LOOKUP_FAILED, e);
         }
@@ -254,13 +295,8 @@ public final class JdbcLoanDao implements LoanDao {
     public Page<LoanSummary> page(LoanStatus status, int page, int size) {
         int pageNumber = Math.max(page, 1);
         int pageSize = Math.max(size, 1);
-        long offset = (long) (pageNumber - 1) * pageSize;
         try (Connection connection = connectionProvider.getConnection()) {
-            long total = countLoans(connection, status);
-            List<LoanSummary> loans = status == null
-                    ? readPage(connection, pageSize, offset)
-                    : readPageByStatus(connection, status, pageSize, offset);
-            return new Page<>(loans, pageNumber, pageSize, total);
+            return LoanQueries.page(connection, status, pageNumber, pageSize);
         } catch (SQLException e) {
             throw new DataAccessException(READ_FAILED, e);
         }
@@ -268,67 +304,22 @@ public final class JdbcLoanDao implements LoanDao {
 
     @Override
     public List<LoanSummary> activeByReader(String readerId) {
-        List<LoanSummary> loans = new ArrayList<>();
         if (readerId == null || readerId.isBlank()) {
-            return loans;
+            return List.of();
         }
-        try (Connection connection = connectionProvider.getConnection();
-             PreparedStatement statement = connection.prepareStatement(ACTIVE_BY_READER)) {
-            statement.setString(1, readerId.trim());
-            try (ResultSet resultSet = statement.executeQuery()) {
-                while (resultSet.next()) {
-                    loans.add(mapSummary(resultSet));
-                }
-            }
+        try (Connection connection = connectionProvider.getConnection()) {
+            return LoanQueries.activeByReader(connection, readerId.trim());
         } catch (SQLException e) {
             throw new DataAccessException(READ_FAILED, e);
         }
-        return loans;
     }
 
-    private static long countLoans(Connection connection, LoanStatus status) throws SQLException {
-        if (status == null) {
-            try (PreparedStatement statement = connection.prepareStatement(COUNT_LOANS);
-                 ResultSet resultSet = statement.executeQuery()) {
-                return resultSet.next() ? resultSet.getLong(1) : 0L;
-            }
-        }
-        try (PreparedStatement statement = connection.prepareStatement(COUNT_BY_STATUS)) {
-            statement.setString(1, status.name());
+    private static long countBy(Connection connection, String sql, String value)
+            throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, value);
             try (ResultSet resultSet = statement.executeQuery()) {
                 return resultSet.next() ? resultSet.getLong(1) : 0L;
-            }
-        }
-    }
-
-    private static List<LoanSummary> readPage(Connection connection, int size, long offset)
-            throws SQLException {
-        List<LoanSummary> loans = new ArrayList<>();
-        try (PreparedStatement statement = connection.prepareStatement(PAGE_ALL)) {
-            statement.setInt(1, size);
-            statement.setLong(2, offset);
-            appendRows(statement, loans);
-        }
-        return loans;
-    }
-
-    private static List<LoanSummary> readPageByStatus(Connection connection, LoanStatus status,
-                                                      int size, long offset) throws SQLException {
-        List<LoanSummary> loans = new ArrayList<>();
-        try (PreparedStatement statement = connection.prepareStatement(PAGE_BY_STATUS)) {
-            statement.setString(1, status.name());
-            statement.setInt(2, size);
-            statement.setLong(3, offset);
-            appendRows(statement, loans);
-        }
-        return loans;
-    }
-
-    private static void appendRows(PreparedStatement statement, List<LoanSummary> loans)
-            throws SQLException {
-        try (ResultSet resultSet = statement.executeQuery()) {
-            while (resultSet.next()) {
-                loans.add(mapSummary(resultSet));
             }
         }
     }
@@ -351,21 +342,6 @@ public final class JdbcLoanDao implements LoanDao {
             statement.setString(2, copyId);
             statement.executeUpdate();
         }
-    }
-
-    private static LoanSummary mapSummary(ResultSet resultSet) throws SQLException {
-        return new LoanSummary(
-                resultSet.getString("id"),
-                resultSet.getString("reader_id"),
-                resultSet.getString("full_name"),
-                resultSet.getString("card_number"),
-                resultSet.getString("copy_id"),
-                resultSet.getString("barcode"),
-                resultSet.getString("title"),
-                resultSet.getObject("borrow_date", LocalDate.class),
-                resultSet.getObject("due_date", LocalDate.class),
-                resultSet.getObject("return_date", LocalDate.class),
-                LoanStatus.valueOf(resultSet.getString("status")));
     }
 
     private static void rollback(Connection connection, Throwable failure) {

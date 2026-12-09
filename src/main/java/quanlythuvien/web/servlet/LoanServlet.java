@@ -7,6 +7,7 @@ import quanlythuvien.model.LoanStatus;
 import quanlythuvien.model.LoanSummary;
 import quanlythuvien.model.Page;
 import quanlythuvien.model.SessionUser;
+import quanlythuvien.service.LibraryException;
 import quanlythuvien.service.LoanService;
 
 import javax.servlet.ServletException;
@@ -33,6 +34,9 @@ public class LoanServlet extends HttpServlet {
 
     private static final String PARAM_PAGE = "page";
     private static final String PARAM_STATUS = "status";
+    private static final String PARAM_LOAN_ID = "loanId";
+    private static final String PARAM_ACTION = "action";
+    private static final String ACTION_RENEW = "renew";
 
     /**
      * Loan service for this request; tests override it.
@@ -41,6 +45,39 @@ public class LoanServlet extends HttpServlet {
      */
     protected LoanService loanService() {
         return LoanWeb.service();
+    }
+
+    @Override
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        String path = request.getServletPath();
+        boolean reader = READER_PATH.equals(path);
+        if (!reader && !LIBRARIAN_PATH.equals(path)) {
+            response.sendError(HttpServletResponse.SC_NOT_FOUND);
+            return;
+        }
+        SessionUser user = LoanWeb.currentUser(request);
+        if (user == null) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN);
+            return;
+        }
+        if (!ACTION_RENEW.equals(LoanWeb.text(request.getParameter(PARAM_ACTION)))) {
+            response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+            return;
+        }
+        String loanId = LoanWeb.text(request.getParameter(PARAM_LOAN_ID));
+        try {
+            loanService().renew(loanId, user.getPersonId());
+            LoanWeb.flash(request, "Đã gia hạn phiếu " + loanId);
+        } catch (LibraryException e) {
+            log.warn("Renewal rejected: {}", e.getMessage(), e.getCause());
+            LoanWeb.flash(request, "Không thể gia hạn: " + e.getMessage());
+        } catch (DataAccessException e) {
+            log.error("Renewal failed", e);
+            response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            return;
+        }
+        LoanWeb.redirect(request, response, reader ? READER_PATH : LIBRARIAN_PATH);
     }
 
     @Override

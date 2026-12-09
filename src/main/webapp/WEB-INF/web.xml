@@ -94,6 +94,10 @@
         <servlet-name>reservationServlet</servlet-name>
         <servlet-class>quanlythuvien.web.servlet.ReservationServlet</servlet-class>
     </servlet>
+    <servlet>
+        <servlet-name>fineServlet</servlet-name>
+        <servlet-class>quanlythuvien.web.servlet.FineServlet</servlet-class>
+    </servlet>
 
     <servlet-mapping>
         <servlet-name>loginServlet</servlet-name>
@@ -178,6 +182,18 @@
     <servlet-mapping>
         <servlet-name>reservationServlet</servlet-name>
         <url-pattern>/admin/reservations/expire</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>fineServlet</servlet-name>
+        <url-pattern>/librarian/fines</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>fineServlet</servlet-name>
+        <url-pattern>/admin/fines/waive</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>fineServlet</servlet-name>
+        <url-pattern>/reader/fines</url-pattern>
     </servlet-mapping>
 
     <listener>

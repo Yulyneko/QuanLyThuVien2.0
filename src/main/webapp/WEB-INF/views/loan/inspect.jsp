@@ -3,8 +3,9 @@
 <c:set var="pageTitle" value="Hàng chờ kiểm tra"/>
 <%@ include file="/WEB-INF/views/layout/header.jsp" %>
 <h1>Hàng chờ kiểm tra</h1>
-<p class="muted">Các phiếu đã gửi trả. Chọn “Đạt” để đưa bản sao về kệ, “Hỏng” để ghi nhận
-    bản sao hỏng. Việc tính phạt được xử lý ở bước sau.</p>
+<p class="muted">Các phiếu đã gửi trả. Chọn mức độ hư hỏng rồi xác nhận: bản sao nguyên vẹn
+    về kệ, bản sao hỏng bị ghi nhận và phạt theo mức đã chọn. Phạt trễ hạn được tính
+    tự động theo hạn trả.</p>
 
 <c:if test="${not empty flashMessage}">
     <p class="badge"><c:out value="${flashMessage}"/></p>
@@ -51,17 +52,14 @@
                                    value="<c:out value='${sessionScope.csrfToken}'/>">
                             <input type="hidden" name="loanId"
                                    value="<c:out value='${loan.loanId}'/>">
-                            <input type="hidden" name="damaged" value="false">
-                            <button type="submit">Đạt</button>
-                        </form>
-                        <form method="post" action="<c:out value='${inspectAction}'/>"
-                              style="display:inline">
-                            <input type="hidden" name="csrfToken"
-                                   value="<c:out value='${sessionScope.csrfToken}'/>">
-                            <input type="hidden" name="loanId"
-                                   value="<c:out value='${loan.loanId}'/>">
-                            <input type="hidden" name="damaged" value="true">
-                            <button type="submit">Hỏng</button>
+                            <label class="muted" for="damage-${loan.loanId}">Mức độ hỏng</label>
+                            <select id="damage-${loan.loanId}" name="damageLevel">
+                                <option value="NONE">Không hỏng</option>
+                                <option value="LIGHT">Hỏng nhẹ (20%)</option>
+                                <option value="HEAVY">Hỏng nặng (50%)</option>
+                                <option value="UNUSABLE">Không dùng được (100%)</option>
+                            </select>
+                            <button type="submit">Xác nhận</button>
                         </form>
                     </td>
                 </tr>

@@ -5,13 +5,16 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 import quanlythuvien.dao.DataAccessException;
+import quanlythuvien.dao.FineDao;
 import quanlythuvien.dao.LoanDao;
 import quanlythuvien.dao.PersonDao;
 import quanlythuvien.dao.ReaderDao;
 import quanlythuvien.model.CopyStatus;
+import quanlythuvien.model.DamageLevel;
 import quanlythuvien.model.LoanStatus;
 import quanlythuvien.model.ReaderProfile;
 import quanlythuvien.model.ReaderType;
+import quanlythuvien.service.fine.PerDayFineStrategy;
 
 import java.lang.reflect.Proxy;
 import java.sql.Connection;
@@ -21,6 +24,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -61,6 +66,7 @@ class LoanServiceTest {
     private ReaderService readerService;
     private LoanDao loanDao;
     private Connection connection;
+    private FakeFineService fineService;
     private LoanService service;
 
     @BeforeEach
@@ -72,8 +78,9 @@ class LoanServiceTest {
                 ClockProvider.of(Clock.fixed(NOW, ZONE)));
         loanDao = mock(LoanDao.class);
         connection = fakeConnection();
+        fineService = new FakeFineService();
         service = new LoanService(qrTokenService, readerService, loanDao,
-                ClockProvider.of(Clock.fixed(NOW, ZONE)));
+                ClockProvider.of(Clock.fixed(NOW, ZONE)), fineService);
 
         when(loanDao.inTransaction(any())).thenAnswer(invocation -> {
             LoanDao.Work<?> work = invocation.getArgument(0);
@@ -298,6 +305,7 @@ class LoanServiceTest {
         LoanDao.Inspection inspection = captureInspection();
         assertThat(inspection.damaged()).isTrue();
         assertThat(inspection.copyId()).isEqualTo(COPY_ID);
+        assertThat(fineService.assessments()).containsExactly(DamageLevel.HEAVY);
     }
 
     @Test
@@ -380,11 +388,34 @@ class LoanServiceTest {
     }
 
     /**
+     * Fine service double: the inspection only needs to hand the damage level
+     * over, so this overrides the transaction-aware assessment.
+     */
+    private static final class FakeFineService extends FineService {
+
+        private final List<DamageLevel> assessments = new ArrayList<>();
+
+        FakeFineService() {
+            super(mock(FineDao.class), new PerDayFineStrategy(),
+                    ClockProvider.of(Clock.fixed(NOW, ZONE)), new AuditService((conn, entry) -> { }));
+        }
+
+        @Override
+        public void assess(Connection connection, String loanId, LocalDate returnedOn,
+                           DamageLevel damageLevel) {
+            assessments.add(damageLevel);
+        }
+
+        List<DamageLevel> assessments() {
+            return assessments;
+        }
+    }
+
+    /**
      * Deterministic token consumer; Byte Buddy cannot instrument concrete
      * services on the Java 25 test JVM, so this overrides the real method.
      */
     private static final class FakeQrTokenService extends QrTokenService {
-
         private boolean valid = true;
         private int consumeCalls;
         private Connection lastConnection;

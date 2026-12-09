@@ -18,4 +18,11 @@ public interface BorrowPolicy {
      * @return loan days
      */
     int loanDays();
+
+    /**
+     * Number of times a loan may be extended (BR-11).
+     *
+     * @return renewal limit
+     */
+    int maxRenewals();
 }

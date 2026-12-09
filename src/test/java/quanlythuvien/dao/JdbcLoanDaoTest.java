@@ -9,6 +9,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -130,6 +131,72 @@ class JdbcLoanDaoTest {
                 "UPDATE loan SET status = 'PENDING_INSPECTION', return_requested_at = ? WHERE id = ?");
         assertThat(statement.calls("setObject").get(0)).containsExactly(1, REQUESTED_AT);
         assertThat(statement.calls("setString").get(0)).containsExactly(2, LOAN_ID);
+    }
+
+    @Test
+    @DisplayName("lockForRenew locks the loan row with FOR UPDATE")
+    void lockForRenew_UsesRowLock() throws Exception {
+        resultSet.sequence("next", true, false);
+        resultSet.on("getString", args -> "status".equals(args[0]) ? "BORROWED" : LOAN_ID);
+        resultSet.result("getInt", 1);
+
+        Optional<LoanDao.RenewalSnapshot> snapshot =
+                dao.lockForRenew(connection.proxy(Connection.class), LOAN_ID);
+
+        assertThat(snapshot).isPresent();
+        assertThat(snapshot.get().renewCount()).isEqualTo(1);
+        assertThat(preparedSql()).containsExactly(
+                "SELECT id, reader_id, copy_id, due_date, status, renew_count "
+                        + "FROM loan WHERE id = ? FOR UPDATE");
+    }
+
+    @Test
+    @DisplayName("extend cong them renew_count va dat han moi")
+    void extend_IncrementsRenewCount() throws Exception {
+        LocalDate newDue = LocalDate.of(2026, 12, 26);
+
+        dao.extend(connection.proxy(Connection.class), LOAN_ID, newDue);
+
+        assertThat(preparedSql()).containsExactly(
+                "UPDATE loan SET due_date = ?, renew_count = renew_count + 1 WHERE id = ?");
+        assertThat(statement.calls("setObject").get(0)).containsExactly(1, newDue);
+        assertThat(statement.calls("setString").get(0)).containsExactly(2, LOAN_ID);
+    }
+
+    @Test
+    @DisplayName("countUnpaidFines chi dem phat chua thu va chua mien")
+    void countUnpaidFines_BindsReader() throws Exception {
+        resultSet.sequence("next", true, false);
+        resultSet.result("getLong", 2L);
+
+        assertThat(dao.countUnpaidFines(connection.proxy(Connection.class), READER_ID))
+                .isEqualTo(2L);
+        assertThat(preparedSql()).containsExactly(
+                "SELECT COUNT(*) FROM fine_record f JOIN loan l ON l.id = f.loan_id "
+                        + "WHERE l.reader_id = ? AND f.paid = FALSE AND f.waived_by IS NULL");
+        assertThat(statement.calls("setString").get(0)).containsExactly(1, READER_ID);
+    }
+
+    @Test
+    @DisplayName("countPendingReservations chi dem hold dang cho")
+    void countPendingReservations_BindsDocument() throws Exception {
+        resultSet.sequence("next", true, false);
+        resultSet.result("getLong", 1L);
+
+        assertThat(dao.countPendingReservations(connection.proxy(Connection.class), "DOC1"))
+                .isEqualTo(1L);
+        assertThat(preparedSql()).containsExactly(
+                "SELECT COUNT(*) FROM reservation WHERE document_id = ? AND status = 'PENDING'");
+    }
+
+    @Test
+    @DisplayName("documentOfCopy tra ve tai lieu cua ban sao")
+    void documentOfCopy_ReturnsDocument() throws Exception {
+        resultSet.sequence("next", true, false);
+        resultSet.result("getString", "DOC1");
+
+        assertThat(dao.documentOfCopy(connection.proxy(Connection.class), "CP1"))
+                .contains("DOC1");
     }
 
     private List<String> preparedSql() {

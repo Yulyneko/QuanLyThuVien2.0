@@ -3,6 +3,8 @@ package quanlythuvien.web.servlet;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import quanlythuvien.dao.DataAccessException;
+import quanlythuvien.model.DamageLevel;
+import quanlythuvien.model.FineSummary;
 import quanlythuvien.model.LoanStatus;
 import quanlythuvien.model.LoanSummary;
 import quanlythuvien.model.Page;
@@ -15,6 +17,8 @@ import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.math.BigDecimal;
+import java.util.Locale;
 
 /**
  * Post-return inspection queue. Damaged books close the loan on the schema's
@@ -31,8 +35,10 @@ public class InspectionServlet extends HttpServlet {
 
     private static final String PARAM_LOAN_ID = "loanId";
     private static final String PARAM_DAMAGED = "damaged";
+    private static final String PARAM_DAMAGE_LEVEL = "damageLevel";
     private static final String PARAM_PAGE = "page";
     private static final String TRUE = "true";
+    private static final String NO_DAMAGE = "NONE";
 
     /**
      * Loan service for this request; tests override it.
@@ -53,12 +59,11 @@ public class InspectionServlet extends HttpServlet {
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         String loanId = LoanWeb.text(request.getParameter(PARAM_LOAN_ID));
-        boolean damaged = TRUE.equals(request.getParameter(PARAM_DAMAGED));
+        DamageLevel damageLevel = damageLevel(request);
+        LoanService service = loanService();
         try {
-            loanService().inspect(loanId, damaged, actorId(request));
-            LoanWeb.flash(request, damaged
-                    ? "Đã ghi nhận bản sao hỏng cho phiếu " + loanId
-                    : "Đã hoàn tất kiểm tra phiếu " + loanId);
+            service.inspect(loanId, damageLevel, actorId(request));
+            LoanWeb.flash(request, message(service, loanId, damageLevel));
             LoanWeb.redirect(request, response, PATH);
         } catch (LibraryException e) {
             log.warn("Inspection rejected: {}", e.getMessage(), e.getCause());
@@ -68,6 +73,33 @@ public class InspectionServlet extends HttpServlet {
             log.error("Inspection failed", e);
             response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
         }
+    }
+
+    private static String message(LoanService service, String loanId, DamageLevel damageLevel) {
+        BigDecimal total = service.finesForLoan(loanId).stream()
+                .map(FineSummary::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        String head = damageLevel == null
+                ? "Đã hoàn tất kiểm tra phiếu " + loanId
+                : "Đã ghi nhận bản sao hỏng cho phiếu " + loanId;
+        return total.signum() > 0
+                ? head + ", phát sinh phạt " + total + " đ"
+                : head + ", không phát sinh phạt";
+    }
+
+    private static DamageLevel damageLevel(HttpServletRequest request) {
+        String rawLevel = LoanWeb.text(request.getParameter(PARAM_DAMAGE_LEVEL));
+        if (rawLevel != null) {
+            if (NO_DAMAGE.equalsIgnoreCase(rawLevel)) {
+                return null;
+            }
+            try {
+                return DamageLevel.valueOf(rawLevel.toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                throw new LibraryException("Mức độ hỏng không hợp lệ", e);
+            }
+        }
+        return TRUE.equals(request.getParameter(PARAM_DAMAGED)) ? DamageLevel.HEAVY : null;
     }
 
     private void renderQueue(HttpServletRequest request, HttpServletResponse response)

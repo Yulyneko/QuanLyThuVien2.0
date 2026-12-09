@@ -21,6 +21,8 @@
         <a href="<c:out value='${loansUrl}'/>">Mượn / trả sách</a>
         <c:url var="reservationsUrl" value="/librarian/reservations"/>
         <a href="<c:out value='${reservationsUrl}'/>">Đặt trước</a>
+        <c:url var="finesUrl" value="/librarian/fines"/>
+        <a href="<c:out value='${finesUrl}'/>">Quản lý phạt</a>
     </c:if>
     <c:if test="${currentUser.role == 'READER'}">
         <c:url var="readerDashboard" value="/reader/dashboard"/>
@@ -31,6 +33,8 @@
         <a href="<c:out value='${myLoansUrl}'/>">Phiếu mượn của tôi</a>
         <c:url var="myReservationsUrl" value="/reader/reservations"/>
         <a href="<c:out value='${myReservationsUrl}'/>">Đặt trước của tôi</a>
+        <c:url var="myFinesUrl" value="/reader/fines"/>
+        <a href="<c:out value='${myFinesUrl}'/>">Phạt của tôi</a>
     </c:if>
     <c:if test="${empty currentUser}">
         <c:url var="loginUrl" value="/login"/>

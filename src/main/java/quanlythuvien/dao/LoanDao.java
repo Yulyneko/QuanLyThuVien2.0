@@ -135,6 +135,56 @@ public interface LoanDao {
     void completeInspection(Connection connection, Inspection inspection) throws SQLException;
 
     /**
+     * Locks a loan row for a renewal and reads the fields the rules need.
+     *
+     * @param connection transaction connection
+     * @param loanId     loan primary key
+     * @return the locked loan, or empty when it does not exist
+     * @throws SQLException when the query fails
+     */
+    Optional<RenewalSnapshot> lockForRenew(Connection connection, String loanId) throws SQLException;
+
+    /**
+     * Reads the document owning a copy, used for the reservation check.
+     *
+     * @param connection transaction connection
+     * @param copyId     copy primary key
+     * @return document id, or empty when the copy does not exist
+     * @throws SQLException when the query fails
+     */
+    Optional<String> documentOfCopy(Connection connection, String copyId) throws SQLException;
+
+    /**
+     * Counts open fines of a reader (BR-12: no renewal while a fine is unpaid).
+     *
+     * @param connection transaction connection
+     * @param readerId   reader primary key
+     * @return number of fines with {@code paid = FALSE AND waived_by IS NULL}
+     * @throws SQLException when the query fails
+     */
+    long countUnpaidFines(Connection connection, String readerId) throws SQLException;
+
+    /**
+     * Counts holds waiting for a document (BR-12: no renewal while reserved).
+     *
+     * @param connection transaction connection
+     * @param documentId document primary key
+     * @return number of reservations in {@code PENDING}
+     * @throws SQLException when the query fails
+     */
+    long countPendingReservations(Connection connection, String documentId) throws SQLException;
+
+    /**
+     * Extends the due date and increments {@code renew_count}.
+     *
+     * @param connection transaction connection
+     * @param loanId     loan primary key
+     * @param dueDate    new due date
+     * @throws SQLException when the update fails
+     */
+    void extend(Connection connection, String loanId, LocalDate dueDate) throws SQLException;
+
+    /**
      * Reads one loan with reader and copy details.
      *
      * @param loanId loan primary key
@@ -192,6 +242,20 @@ public interface LoanDao {
      */
     record Inspection(String loanId, String copyId, boolean damaged, String inspectorId,
                       LocalDate returnDate, LocalDateTime inspectedAt) {
+    }
+
+    /**
+     * Loan row locked for a renewal.
+     *
+     * @param loanId     loan primary key
+     * @param readerId   borrowing reader
+     * @param copyId     physical copy
+     * @param dueDate    current due date
+     * @param status     current status
+     * @param renewCount renewals already used
+     */
+    record RenewalSnapshot(String loanId, String readerId, String copyId, LocalDate dueDate,
+                           LoanStatus status, int renewCount) {
     }
 
     /**

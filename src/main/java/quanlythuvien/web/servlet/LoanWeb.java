@@ -1,6 +1,8 @@
 package quanlythuvien.web.servlet;
 
 import quanlythuvien.dao.ConnectionProvider;
+import quanlythuvien.dao.JdbcAuditDao;
+import quanlythuvien.dao.JdbcFineDao;
 import quanlythuvien.dao.JdbcLoanDao;
 import quanlythuvien.dao.JdbcPersonDao;
 import quanlythuvien.dao.JdbcReaderDao;
@@ -8,10 +10,13 @@ import quanlythuvien.dao.JdbcReservationDao;
 import quanlythuvien.model.LoanStatus;
 import quanlythuvien.model.OptionRef;
 import quanlythuvien.model.SessionUser;
+import quanlythuvien.service.AuditService;
 import quanlythuvien.service.ClockProvider;
+import quanlythuvien.service.FineService;
 import quanlythuvien.service.LoanService;
 import quanlythuvien.service.QrTokenService;
 import quanlythuvien.service.ReaderService;
+import quanlythuvien.service.fine.PerDayFineStrategy;
 import quanlythuvien.util.DatabaseConnection;
 import quanlythuvien.web.SessionKeys;
 
@@ -46,7 +51,18 @@ final class LoanWeb {
                 new JdbcReaderDao(provider), ClockProvider.system());
         return new LoanService(new QrTokenService(), readerService,
                 new JdbcLoanDao(provider, new JdbcReservationDao(provider)),
-                ClockProvider.system());
+                ClockProvider.system(), fineService());
+    }
+
+    /**
+     * Builds a fine service backed by the pooled database.
+     *
+     * @return production service
+     */
+    static FineService fineService() {
+        ConnectionProvider provider = () -> DatabaseConnection.getInstance().getConnection();
+        return new FineService(new JdbcFineDao(provider), new PerDayFineStrategy(),
+                ClockProvider.system(), new AuditService(new JdbcAuditDao()));
     }
 
     /**
