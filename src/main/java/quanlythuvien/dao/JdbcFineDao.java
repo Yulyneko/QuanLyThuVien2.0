@@ -7,6 +7,7 @@ import quanlythuvien.model.FineSummary;
 import quanlythuvien.model.FineType;
 import quanlythuvien.model.Page;
 import quanlythuvien.model.Role;
+import quanlythuvien.service.LibraryException;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -50,6 +51,8 @@ public final class JdbcFineDao implements FineDao {
             "SELECT id FROM loan WHERE id = ? FOR UPDATE";
 
     private static final String SKIP_TRIGGERS = "SET @skip_loan_triggers = 1";
+
+    private static final String RESTORE_TRIGGERS = "SET @skip_loan_triggers = 0";
 
     private static final String INSERT_FINE =
             "INSERT INTO fine_record (id, loan_id, fine_type, damage_level, base_price, "
@@ -119,19 +122,19 @@ public final class JdbcFineDao implements FineDao {
                     committed = true;
                     return result;
                 } catch (SQLException e) {
-                    rollback(connection, e);
+                    TransactionSupport.rollback(connection, e);
                     rolledBack = true;
                     throw new DataAccessException(TRANSACTION_FAILED, e);
                 } catch (RuntimeException e) {
-                    rollback(connection, e);
+                    TransactionSupport.rollback(connection, e);
                     rolledBack = true;
                     throw e;
                 }
             } finally {
                 if (!committed && !rolledBack) {
-                    rollbackQuietly(connection);
+                    TransactionSupport.rollbackQuietly(connection);
                 }
-                resetAutoCommit(connection);
+                TransactionSupport.resetAutoCommit(connection);
             }
         } catch (SQLException e) {
             throw new DataAccessException(TRANSACTION_FAILED, e);
@@ -172,7 +175,7 @@ public final class JdbcFineDao implements FineDao {
             statement.setString(1, loanId);
             try (ResultSet resultSet = statement.executeQuery()) {
                 if (!resultSet.next()) {
-                    throw new SQLException("Cannot lock a missing loan row");
+                    throw new LibraryException("Không tìm thấy phiếu mượn");
                 }
             }
         }
@@ -182,6 +185,15 @@ public final class JdbcFineDao implements FineDao {
     public void suppressTriggers(Connection connection) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(SKIP_TRIGGERS)) {
             statement.executeUpdate();
+        }
+    }
+
+    @Override
+    public void restoreTriggers(Connection connection) {
+        try (PreparedStatement statement = connection.prepareStatement(RESTORE_TRIGGERS)) {
+            statement.executeUpdate();
+        } catch (SQLException e) {
+            log.warn("Could not restore the trigger flag on the fine connection", e);
         }
     }
 
@@ -369,28 +381,4 @@ public final class JdbcFineDao implements FineDao {
         return fines;
     }
 
-    private static void rollback(Connection connection, Throwable failure) {
-        try {
-            connection.rollback();
-        } catch (SQLException rollbackFailure) {
-            failure.addSuppressed(rollbackFailure);
-            log.warn("Rollback failed during a fine transaction", rollbackFailure);
-        }
-    }
-
-    private static void rollbackQuietly(Connection connection) {
-        try {
-            connection.rollback();
-        } catch (SQLException e) {
-            log.warn("Could not roll back an unfinished fine transaction", e);
-        }
-    }
-
-    private static void resetAutoCommit(Connection connection) {
-        try {
-            connection.setAutoCommit(true);
-        } catch (SQLException e) {
-            log.warn("Could not restore auto-commit after a fine transaction", e);
-        }
-    }
 }

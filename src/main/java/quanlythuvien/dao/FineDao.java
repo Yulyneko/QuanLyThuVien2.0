@@ -65,6 +65,14 @@ public interface FineDao {
     void suppressTriggers(Connection connection) throws SQLException;
 
     /**
+     * Restores the session trigger flag so the next borrower of this pooled
+     * connection still gets every schema trigger (audit and guards).
+     *
+     * @param connection transaction connection
+     */
+    void restoreTriggers(Connection connection);
+
+    /**
      * Tells whether the loan already carries a fine of this category.
      *
      * @param connection transaction connection

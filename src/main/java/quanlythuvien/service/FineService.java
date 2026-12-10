@@ -178,10 +178,14 @@ public class FineService {
             requireAdmin(connection, admin);
             FineDao.FineRow fine = requireOpenFine(connection, id);
             fineDao.suppressTriggers(connection);
-            fineDao.markWaived(connection, id, waiverReason, admin, clock.localDateTime());
-            auditService.record(connection, new AuditEntry(admin, AUDIT_ACTION_WAIVE,
-                    AUDIT_ENTITY, id, describe(fine, null),
-                    describe(fine, waiverReason)));
+            try {
+                fineDao.markWaived(connection, id, waiverReason, admin, clock.localDateTime());
+                auditService.record(connection, new AuditEntry(admin, AUDIT_ACTION_WAIVE,
+                        AUDIT_ENTITY, id, describe(fine, null),
+                        describe(fine, waiverReason)));
+            } finally {
+                fineDao.restoreTriggers(connection);
+            }
             return null;
         });
         log.info("Fine {} waived by {}: {}", id, admin, waiverReason);

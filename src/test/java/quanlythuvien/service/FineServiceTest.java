@@ -29,6 +29,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
@@ -197,6 +198,7 @@ class FineServiceTest {
         InOrder order = inOrder(fineDao);
         order.verify(fineDao).suppressTriggers(connection);
         order.verify(fineDao).markWaived(connection, FINE_ID, "Mất thẻ độc giả", ADMIN, CLOCK_NOW);
+        order.verify(fineDao).restoreTriggers(connection);
         assertThat(auditRows).hasSize(1);
         AuditEntry entry = auditRows.get(0);
         assertThat(entry.actorId()).isEqualTo(ADMIN);
@@ -204,6 +206,26 @@ class FineServiceTest {
         assertThat(entry.entityType()).isEqualTo("fine_record");
         assertThat(entry.entityId()).isEqualTo(FINE_ID);
         assertThat(entry.newValue()).contains("Mất thẻ độc giả");
+    }
+
+    @Test
+    @DisplayName("co trigger duoc bat lai ca khi mien phat that bai")
+    void waive_WhenMarkFails_RestoresTriggers() throws Exception {
+        when(fineDao.actorRole(connection, ADMIN)).thenReturn(Optional.of(Role.ADMIN));
+        when(fineDao.lockFine(connection, FINE_ID))
+                .thenReturn(Optional.of(new FineDao.FineRow(FINE_ID, LOAN_ID, false, null)));
+        doThrow(new LibraryException("Lỗi cập nhật"))
+                .when(fineDao).markWaived(connection, FINE_ID, "Mất thẻ", ADMIN, CLOCK_NOW);
+
+        assertThatThrownBy(() -> service.waive(FINE_ID, "Mất thẻ", ADMIN))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Lỗi cập nhật");
+
+        InOrder order = inOrder(fineDao);
+        order.verify(fineDao).suppressTriggers(connection);
+        order.verify(fineDao).markWaived(connection, FINE_ID, "Mất thẻ", ADMIN, CLOCK_NOW);
+        order.verify(fineDao).restoreTriggers(connection);
+        assertThat(auditRows).isEmpty();
     }
 
     @Test

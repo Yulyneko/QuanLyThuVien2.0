@@ -167,6 +167,24 @@ class JdbcFineDaoTest {
     }
 
     @Test
+    @DisplayName("lockLoan bao loi nghiep vu khi khong tim thay phieu muon")
+    void lockLoan_MissingLoan_Rejected() throws Exception {
+        resultSet.sequence("next", false);
+
+        assertThatThrownBy(() -> dao.lockLoan(connection.proxy(Connection.class), LOAN_ID))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Không tìm thấy phiếu mượn");
+    }
+
+    @Test
+    @DisplayName("restoreTriggers bat lai co trigger tren connection")
+    void restoreTriggers_RestoresFlag() throws Exception {
+        dao.restoreTriggers(connection.proxy(Connection.class));
+
+        assertThat(preparedSql()).containsExactly("SET @skip_loan_triggers = 0");
+    }
+
+    @Test
     @DisplayName("suppressTriggers tat trigger audit tren connection giao dich")
     void suppressTriggers_SetsSessionFlag() throws Exception {
         dao.suppressTriggers(connection.proxy(Connection.class));
