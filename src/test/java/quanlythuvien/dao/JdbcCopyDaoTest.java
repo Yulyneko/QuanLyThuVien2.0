@@ -93,6 +93,21 @@ class JdbcCopyDaoTest {
     }
 
     @Test
+    @DisplayName("addCopy on a caller connection inserts on that transaction only")
+    void addCopyOnConnection_SkipsLocalTransaction() throws Exception {
+        insertStatement.sequence("executeUpdate", 1);
+
+        String copyId = dao.addCopy(connection.proxy(Connection.class), DOCUMENT_ID, BARCODE, SLOT_ID);
+
+        assertThat(copyId).startsWith("CPY").hasSize(11);
+        assertThat(preparedSql()).hasSize(1);
+        assertThat(preparedSql().get(0)).contains("INSERT INTO document_copy");
+        assertThat(connection.calls("setAutoCommit")).isEmpty();
+        assertThat(connection.count("commit")).isZero();
+        assertThat(connection.count("rollback")).isZero();
+    }
+
+    @Test
     @DisplayName("a full slot aborts with SlotFullException and never prepares the insert")
     void addCopy_WithFullSlot_AbortsWithoutInsert() {
         stubSlot(2, 2);

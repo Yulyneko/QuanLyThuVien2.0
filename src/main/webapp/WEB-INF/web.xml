@@ -98,6 +98,10 @@
         <servlet-name>fineServlet</servlet-name>
         <servlet-class>quanlythuvien.web.servlet.FineServlet</servlet-class>
     </servlet>
+    <servlet>
+        <servlet-name>purchaseServlet</servlet-name>
+        <servlet-class>quanlythuvien.web.servlet.PurchaseServlet</servlet-class>
+    </servlet>
 
     <servlet-mapping>
         <servlet-name>loginServlet</servlet-name>
@@ -194,6 +198,22 @@
     <servlet-mapping>
         <servlet-name>fineServlet</servlet-name>
         <url-pattern>/reader/fines</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>purchaseServlet</servlet-name>
+        <url-pattern>/librarian/purchases</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>purchaseServlet</servlet-name>
+        <url-pattern>/librarian/purchases/form</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>purchaseServlet</servlet-name>
+        <url-pattern>/librarian/purchases/detail</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>purchaseServlet</servlet-name>
+        <url-pattern>/admin/purchases</url-pattern>
     </servlet-mapping>
 
     <listener>

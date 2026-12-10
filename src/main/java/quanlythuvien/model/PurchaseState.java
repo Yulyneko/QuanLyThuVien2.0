@@ -50,4 +50,19 @@ public enum PurchaseState {
                     "Không thể chuyển trạng thái đơn mua từ " + this + " sang " + target);
         }
     }
+
+    /**
+     * Vietnamese label shown on the purchase screens.
+     *
+     * @return display label
+     */
+    public String label() {
+        return switch (this) {
+            case DRAFT -> "Nháp";
+            case SUBMITTED -> "Chờ duyệt";
+            case APPROVED -> "Đã duyệt";
+            case RECEIVED -> "Đã nhận hàng";
+            case CANCELLED -> "Đã huỷ";
+        };
+    }
 }

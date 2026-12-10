@@ -16,6 +16,8 @@ final class GeneratedIds {
     private static final String LOAN_PREFIX = "L";
     private static final String RESERVATION_PREFIX = "R";
     private static final String FINE_PREFIX = "F";
+    private static final String PURCHASE_ORDER_PREFIX = "PO";
+    private static final String PURCHASE_ITEM_PREFIX = "POI";
 
     private GeneratedIds() {
     }
@@ -60,6 +62,20 @@ final class GeneratedIds {
      */
     static String fineId() {
         return FINE_PREFIX + randomSuffix();
+    }
+
+    /**
+     * @return a new purchase order id such as {@code PO1A2B3C4D}
+     */
+    static String purchaseOrderId() {
+        return PURCHASE_ORDER_PREFIX + randomSuffix();
+    }
+
+    /**
+     * @return a new purchase order item id such as {@code POI1A2B3C4D}
+     */
+    static String purchaseItemId() {
+        return PURCHASE_ITEM_PREFIX + randomSuffix();
     }
 
     private static String randomSuffix() {

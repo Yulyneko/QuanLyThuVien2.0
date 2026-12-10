@@ -96,6 +96,14 @@ public final class JdbcCopyDao implements CopyDao {
     }
 
     @Override
+    public String addCopy(Connection connection, String documentId, String barcode, String slotId)
+            throws SQLException {
+        String copyId = GeneratedIds.copyId();
+        insertCopy(connection, copyId, barcode, documentId, slotId);
+        return copyId;
+    }
+
+    @Override
     public int countActiveInSlot(String slotId) {
         try (Connection connection = connectionProvider.getConnection()) {
             return countInSlot(connection, slotId);
