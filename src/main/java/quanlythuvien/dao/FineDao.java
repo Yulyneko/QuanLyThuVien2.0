@@ -46,6 +46,25 @@ public interface FineDao {
     Optional<LoanFine> loanForFine(Connection connection, String loanId) throws SQLException;
 
     /**
+     * Locks the loan row so concurrent assessments serialize and only one fine
+     * per category is inserted (R38).
+     *
+     * @param connection transaction connection
+     * @param loanId     loan primary key
+     * @throws SQLException when the query fails
+     */
+    void lockLoan(Connection connection, String loanId) throws SQLException;
+
+    /**
+     * Suppresses the schema audit trigger for the waiver UPDATE so
+     * {@code AuditService} stays the only writer of the audit row (R37).
+     *
+     * @param connection transaction connection
+     * @throws SQLException when the session flag cannot be set
+     */
+    void suppressTriggers(Connection connection) throws SQLException;
+
+    /**
      * Tells whether the loan already carries a fine of this category.
      *
      * @param connection transaction connection

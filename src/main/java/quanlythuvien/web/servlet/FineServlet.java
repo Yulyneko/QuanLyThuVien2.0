@@ -100,6 +100,9 @@ public class FineServlet extends HttpServlet {
             Page<FineSummary> fines = fineService().page(filter, pageNumber,
                     FineService.DEFAULT_PAGE_SIZE);
             int totalPages = LoanWeb.totalPages(fines.total(), fines.size());
+            if (fines.page() > totalPages) {
+                fines = fineService().page(filter, totalPages, FineService.DEFAULT_PAGE_SIZE);
+            }
             request.setAttribute("fines", fines);
             request.setAttribute("pageNumber", fines.page());
             request.setAttribute("totalPages", totalPages);

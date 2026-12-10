@@ -1,9 +1,11 @@
 package quanlythuvien.service;
 
 import quanlythuvien.model.LoanStatus;
+import quanlythuvien.model.Role;
 import quanlythuvien.service.policy.BorrowPolicy;
 
 import java.time.LocalDate;
+import java.util.Optional;
 
 /**
  * Renewal guards (BR-11, BR-12) kept apart from {@link LoanService} so the
@@ -26,18 +28,19 @@ final class LoanRules {
     }
 
     /**
-     * Rejects a renewal requested by another reader; librarians and admins
-     * have no reader profile and are therefore allowed.
+     * Rejects a renewal requested by another reader; librarians and admins are
+     * allowed. The role comes from {@code person}, never from the session.
      *
-     * @param readerId           reader owning the loan
-     * @param actorId            person asking for the renewal
-     * @param actorIsReader      true when the actor has a reader profile
+     * @param readerId  reader owning the loan
+     * @param actorId   person asking for the renewal
+     * @param actorRole stored role of the actor, empty when unknown
      */
-    static void requireRenewalAuthority(String readerId, String actorId, boolean actorIsReader) {
+    static void requireRenewalAuthority(String readerId, String actorId,
+                                        Optional<Role> actorRole) {
         if (actorId.equals(readerId)) {
             return;
         }
-        if (actorIsReader) {
+        if (actorRole.isPresent() && actorRole.get() == Role.READER) {
             throw new LibraryException("Bạn chỉ có thể gia hạn phiếu của mình");
         }
     }

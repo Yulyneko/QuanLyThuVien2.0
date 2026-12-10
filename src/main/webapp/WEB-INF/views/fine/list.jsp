@@ -168,8 +168,10 @@
                                                value="<c:out value='${sessionScope.csrfToken}'/>">
                                         <input type="hidden" name="fineId"
                                                value="<c:out value='${fine.fineId}'/>">
-                                        <label class="muted" for="reason-${fine.fineId}">Lý do</label>
-                                        <input id="reason-${fine.fineId}" type="text" name="reason"
+                                        <label class="muted"
+                                               for="<c:out value='reason-${fine.fineId}'/>">Lý do</label>
+                                        <input id="<c:out value='reason-${fine.fineId}'/>"
+                                               type="text" name="reason"
                                                required maxlength="255">
                                         <button type="submit">Miễn phạt</button>
                                     </form>

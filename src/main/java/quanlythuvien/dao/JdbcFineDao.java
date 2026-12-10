@@ -2,7 +2,6 @@ package quanlythuvien.dao;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import quanlythuvien.model.DamageLevel;
 import quanlythuvien.model.FineFilter;
 import quanlythuvien.model.FineSummary;
 import quanlythuvien.model.FineType;
@@ -47,6 +46,11 @@ public final class JdbcFineDao implements FineDao {
     private static final String COUNT_FINE_TYPE =
             "SELECT COUNT(*) FROM fine_record WHERE loan_id = ? AND fine_type = ?";
 
+    private static final String LOCK_LOAN =
+            "SELECT id FROM loan WHERE id = ? FOR UPDATE";
+
+    private static final String SKIP_TRIGGERS = "SET @skip_loan_triggers = 1";
+
     private static final String INSERT_FINE =
             "INSERT INTO fine_record (id, loan_id, fine_type, damage_level, base_price, "
                     + "days_late, amount) VALUES (?, ?, ?, ?, ?, ?, ?)";
@@ -65,7 +69,7 @@ public final class JdbcFineDao implements FineDao {
     private static final String SUMMARY_SELECT =
             "SELECT f.id, f.loan_id, l.reader_id, p.full_name, rd.card_number, f.fine_type, "
                     + "f.damage_level, f.base_price, f.days_late, f.amount, f.paid, "
-                    + "f.payment_date, f.waived_reason "
+                    + "f.payment_date, f.waived_reason, f.waived_by "
                     + "FROM fine_record f "
                     + "JOIN loan l ON l.id = f.loan_id "
                     + "JOIN person p ON p.id = l.reader_id "
@@ -159,6 +163,25 @@ public final class JdbcFineDao implements FineDao {
             try (ResultSet resultSet = statement.executeQuery()) {
                 return resultSet.next() && resultSet.getLong(1) > 0L;
             }
+        }
+    }
+
+    @Override
+    public void lockLoan(Connection connection, String loanId) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(LOCK_LOAN)) {
+            statement.setString(1, loanId);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (!resultSet.next()) {
+                    throw new SQLException("Cannot lock a missing loan row");
+                }
+            }
+        }
+    }
+
+    @Override
+    public void suppressTriggers(Connection connection) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(SKIP_TRIGGERS)) {
+            statement.executeUpdate();
         }
     }
 
@@ -265,7 +288,7 @@ public final class JdbcFineDao implements FineDao {
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, fineId.trim());
             try (ResultSet resultSet = statement.executeQuery()) {
-                return resultSet.next() ? Optional.of(mapSummary(resultSet)) : Optional.empty();
+                return resultSet.next() ? Optional.of(FineSummaryMapper.map(resultSet)) : Optional.empty();
             }
         } catch (SQLException e) {
             throw new DataAccessException(LOOKUP_FAILED, e);
@@ -282,7 +305,7 @@ public final class JdbcFineDao implements FineDao {
             statement.setString(1, value.trim());
             try (ResultSet resultSet = statement.executeQuery()) {
                 while (resultSet.next()) {
-                    fines.add(mapSummary(resultSet));
+                    fines.add(FineSummaryMapper.map(resultSet));
                 }
             }
         } catch (SQLException e) {
@@ -339,29 +362,11 @@ public final class JdbcFineDao implements FineDao {
             statement.setLong(next + 1, offset);
             try (ResultSet resultSet = statement.executeQuery()) {
                 while (resultSet.next()) {
-                    fines.add(mapSummary(resultSet));
+                    fines.add(FineSummaryMapper.map(resultSet));
                 }
             }
         }
         return fines;
-    }
-
-    private static FineSummary mapSummary(ResultSet resultSet) throws SQLException {
-        String damage = resultSet.getString("damage_level");
-        return new FineSummary(
-                resultSet.getString("id"),
-                resultSet.getString("loan_id"),
-                resultSet.getString("reader_id"),
-                resultSet.getString("full_name"),
-                resultSet.getString("card_number"),
-                FineType.valueOf(resultSet.getString("fine_type")),
-                damage == null ? null : DamageLevel.valueOf(damage),
-                resultSet.getBigDecimal("base_price"),
-                resultSet.getInt("days_late"),
-                resultSet.getBigDecimal("amount"),
-                resultSet.getBoolean("paid"),
-                resultSet.getObject("payment_date", LocalDate.class),
-                resultSet.getString("waived_reason"));
     }
 
     private static void rollback(Connection connection, Throwable failure) {

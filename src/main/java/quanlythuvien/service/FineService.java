@@ -37,6 +37,7 @@ public class FineService {
     private static final Logger log = LoggerFactory.getLogger(FineService.class);
 
     private static final int MONEY_SCALE = 2;
+    private static final int MAX_REASON_LENGTH = 255;
     private static final String AUDIT_ACTION_WAIVE = "FINE_WAIVED";
     private static final String AUDIT_ENTITY = "fine_record";
 
@@ -75,7 +76,8 @@ public class FineService {
         String id = requiredText(loanId, "Mã phiếu mượn không được để trống");
         Objects.requireNonNull(returnedOn, "returnedOn");
         fineDao.inTransaction(connection -> {
-            assess(connection, id, returnedOn, null);
+            fineDao.lockLoan(connection, id);
+            assessLocked(connection, id, returnedOn, null);
             return null;
         });
     }
@@ -95,7 +97,12 @@ public class FineService {
                        DamageLevel damageLevel) throws SQLException {
         String id = requiredText(loanId, "Mã phiếu mượn không được để trống");
         Objects.requireNonNull(returnedOn, "returnedOn");
-        FineDao.LoanFine loan = fineDao.loanForFine(connection, id)
+        assessLocked(connection, id, returnedOn, damageLevel);
+    }
+
+    private void assessLocked(Connection connection, String loanId, LocalDate returnedOn,
+                              DamageLevel damageLevel) throws SQLException {
+        FineDao.LoanFine loan = fineDao.loanForFine(connection, loanId)
                 .orElseThrow(() -> new LibraryException("Không tìm thấy phiếu mượn"));
         assessOverdue(connection, loan, returnedOn);
         assessDamage(connection, loan, damageLevel);
@@ -163,9 +170,14 @@ public class FineService {
         String id = requiredText(fineId, "Mã phiếu phạt không được để trống");
         String admin = requiredText(actorId, "Mã quản trị viên không được để trống");
         String waiverReason = requiredText(reason, "Lý do miễn phạt không được để trống");
+        if (waiverReason.length() > MAX_REASON_LENGTH) {
+            throw new LibraryException("Lý do miễn phạt không được vượt quá "
+                    + MAX_REASON_LENGTH + " ký tự");
+        }
         fineDao.inTransaction(connection -> {
             requireAdmin(connection, admin);
             FineDao.FineRow fine = requireOpenFine(connection, id);
+            fineDao.suppressTriggers(connection);
             fineDao.markWaived(connection, id, waiverReason, admin, clock.localDateTime());
             auditService.record(connection, new AuditEntry(admin, AUDIT_ACTION_WAIVE,
                     AUDIT_ENTITY, id, describe(fine, null),

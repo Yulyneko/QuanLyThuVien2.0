@@ -59,9 +59,9 @@ public class InspectionServlet extends HttpServlet {
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         String loanId = LoanWeb.text(request.getParameter(PARAM_LOAN_ID));
-        DamageLevel damageLevel = damageLevel(request);
         LoanService service = loanService();
         try {
+            DamageLevel damageLevel = damageLevel(request);
             service.inspect(loanId, damageLevel, actorId(request));
             LoanWeb.flash(request, message(service, loanId, damageLevel));
             LoanWeb.redirect(request, response, PATH);

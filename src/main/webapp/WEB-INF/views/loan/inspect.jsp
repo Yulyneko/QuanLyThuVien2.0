@@ -52,8 +52,9 @@
                                    value="<c:out value='${sessionScope.csrfToken}'/>">
                             <input type="hidden" name="loanId"
                                    value="<c:out value='${loan.loanId}'/>">
-                            <label class="muted" for="damage-${loan.loanId}">Mức độ hỏng</label>
-                            <select id="damage-${loan.loanId}" name="damageLevel">
+                            <label class="muted"
+                                   for="<c:out value='damage-${loan.loanId}'/>">Mức độ hỏng</label>
+                            <select id="<c:out value='damage-${loan.loanId}'/>" name="damageLevel">
                                 <option value="NONE">Không hỏng</option>
                                 <option value="LIGHT">Hỏng nhẹ (20%)</option>
                                 <option value="HEAVY">Hỏng nặng (50%)</option>

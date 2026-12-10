@@ -156,6 +156,25 @@ class JdbcFineDaoTest {
     }
 
     @Test
+    @DisplayName("lockLoan khoa dong loan bang FOR UPDATE")
+    void lockLoan_UsesRowLock() throws Exception {
+        resultSet.sequence("next", true, false);
+
+        dao.lockLoan(connection.proxy(Connection.class), LOAN_ID);
+
+        assertThat(preparedSql()).containsExactly("SELECT id FROM loan WHERE id = ? FOR UPDATE");
+        assertThat(statement.calls("setString").get(0)).containsExactly(1, LOAN_ID);
+    }
+
+    @Test
+    @DisplayName("suppressTriggers tat trigger audit tren connection giao dich")
+    void suppressTriggers_SetsSessionFlag() throws Exception {
+        dao.suppressTriggers(connection.proxy(Connection.class));
+
+        assertThat(preparedSql()).containsExactly("SET @skip_loan_triggers = 1");
+    }
+
+    @Test
     @DisplayName("commit mot lan va tra auto-commit")
     void inTransaction_Commits() {
         String result = dao.inTransaction(work -> "ok");

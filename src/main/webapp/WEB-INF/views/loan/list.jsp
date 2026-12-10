@@ -48,7 +48,7 @@
                             <td><c:out value="${loan.statusLabel}"/></td>
                             <td>
                                 <c:choose>
-                                    <c:when test="${loan.returnable}">
+                                    <c:when test="${loan.status == 'BORROWED' or loan.status == 'OVERDUE'}">
                                         <form method="post" action="<c:out value='${returnAction}'/>"
                                               style="display:inline">
                                             <input type="hidden" name="csrfToken"
@@ -149,7 +149,7 @@
                             <td><c:out value="${loan.dueDate}"/></td>
                             <td><c:out value="${loan.statusLabel}"/></td>
                             <td>
-                                <c:if test="${loan.returnable}">
+                                <c:if test="${loan.status == 'BORROWED' or loan.status == 'OVERDUE'}">
                                     <form method="post" action="<c:out value='${returnAction}'/>"
                                           style="display:inline">
                                         <input type="hidden" name="csrfToken"
@@ -166,8 +166,10 @@
                                                value="<c:out value='${sessionScope.csrfToken}'/>">
                                         <input type="hidden" name="loanId"
                                                value="<c:out value='${loan.loanId}'/>">
-                                        <label class="muted" for="damage-${loan.loanId}">Mức độ</label>
-                                        <select id="damage-${loan.loanId}" name="damageLevel">
+                                        <label class="muted"
+                                               for="<c:out value='damage-${loan.loanId}'/>">Mức độ</label>
+                                        <select id="<c:out value='damage-${loan.loanId}'/>"
+                                                name="damageLevel">
                                             <option value="NONE">Không hỏng</option>
                                             <option value="LIGHT">Hỏng nhẹ (20%)</option>
                                             <option value="HEAVY">Hỏng nặng (50%)</option>

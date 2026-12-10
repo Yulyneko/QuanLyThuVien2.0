@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import quanlythuvien.dao.FineDao;
 import quanlythuvien.model.AuditEntry;
 import quanlythuvien.model.DamageLevel;
@@ -29,6 +30,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -136,6 +138,17 @@ class FineServiceTest {
     }
 
     @Test
+    @DisplayName("assess khoa dong loan truoc khi kiem tra va chen phat")
+    void assess_LocksLoanBeforeCheckAndInsert() throws Exception {
+        service.assess(LOAN_ID, DUE.plusDays(1));
+
+        InOrder order = inOrder(fineDao);
+        order.verify(fineDao).lockLoan(connection, LOAN_ID);
+        order.verify(fineDao).exists(connection, LOAN_ID, FineType.OVERDUE);
+        order.verify(fineDao).insert(eq(connection), any());
+    }
+
+    @Test
     @DisplayName("thu phat ghi ngay thu theo dong ho va nguoi thu")
     void pay_UnpaidFine_MarksPaidWithClockDate() throws Exception {
         when(fineDao.lockFine(connection, FINE_ID))
@@ -160,6 +173,19 @@ class FineServiceTest {
     }
 
     @Test
+    @DisplayName("khong thu phieu phat da mien")
+    void pay_AlreadyWaived_Rejected() throws Exception {
+        when(fineDao.lockFine(connection, FINE_ID))
+                .thenReturn(Optional.of(new FineDao.FineRow(FINE_ID, LOAN_ID, false, ADMIN)));
+
+        assertThatThrownBy(() -> service.pay(FINE_ID, LIBRARIAN))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Phiếu phạt đã được miễn");
+
+        verify(fineDao, never()).markPaid(any(), any(), any(), any());
+    }
+
+    @Test
     @DisplayName("mien phat ghi ly do, nguoi mien va audit_log")
     void waive_AdminWithReason_RecordsAudit() throws Exception {
         when(fineDao.actorRole(connection, ADMIN)).thenReturn(Optional.of(Role.ADMIN));
@@ -168,7 +194,9 @@ class FineServiceTest {
 
         service.waive(FINE_ID, "Mất thẻ độc giả", ADMIN);
 
-        verify(fineDao).markWaived(connection, FINE_ID, "Mất thẻ độc giả", ADMIN, CLOCK_NOW);
+        InOrder order = inOrder(fineDao);
+        order.verify(fineDao).suppressTriggers(connection);
+        order.verify(fineDao).markWaived(connection, FINE_ID, "Mất thẻ độc giả", ADMIN, CLOCK_NOW);
         assertThat(auditRows).hasSize(1);
         AuditEntry entry = auditRows.get(0);
         assertThat(entry.actorId()).isEqualTo(ADMIN);
@@ -176,6 +204,20 @@ class FineServiceTest {
         assertThat(entry.entityType()).isEqualTo("fine_record");
         assertThat(entry.entityId()).isEqualTo(FINE_ID);
         assertThat(entry.newValue()).contains("Mất thẻ độc giả");
+    }
+
+    @Test
+    @DisplayName("ly do mien phat toi da 255 ky tu")
+    void waive_ReasonTooLong_Rejected() throws Exception {
+        String reason = "a".repeat(256);
+
+        assertThatThrownBy(() -> service.waive(FINE_ID, reason, ADMIN))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Lý do miễn phạt không được vượt quá 255 ký tự");
+
+        verify(fineDao, never()).suppressTriggers(any());
+        verify(fineDao, never()).markWaived(any(), any(), any(), any(), any());
+        assertThat(auditRows).isEmpty();
     }
 
     @Test

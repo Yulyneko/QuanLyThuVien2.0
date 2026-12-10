@@ -10,6 +10,7 @@ import quanlythuvien.dao.ReaderDao;
 import quanlythuvien.model.LoanStatus;
 import quanlythuvien.model.ReaderProfile;
 import quanlythuvien.model.ReaderType;
+import quanlythuvien.model.Role;
 import quanlythuvien.service.fine.PerDayFineStrategy;
 
 import java.lang.reflect.Proxy;
@@ -75,8 +76,10 @@ class RenewTest {
                 .thenReturn(Optional.of(new LoanDao.RenewalSnapshot(LOAN_ID, READER_ID, COPY_ID,
                         DUE, LoanStatus.BORROWED, 0)));
         when(personDao.find(READER_ID)).thenReturn(Optional.of(profile(READER_ID)));
-        when(personDao.find(OTHER_READER)).thenReturn(Optional.of(profile(OTHER_READER)));
         when(personDao.find(LIBRARIAN)).thenReturn(Optional.empty());
+        when(loanDao.actorRole(connection, READER_ID)).thenReturn(Optional.of(Role.READER));
+        when(loanDao.actorRole(connection, OTHER_READER)).thenReturn(Optional.of(Role.READER));
+        when(loanDao.actorRole(connection, LIBRARIAN)).thenReturn(Optional.of(Role.LIBRARIAN));
         when(loanDao.countUnpaidFines(connection, READER_ID)).thenReturn(0L);
         when(loanDao.documentOfCopy(connection, COPY_ID)).thenReturn(Optional.of(DOCUMENT_ID));
         when(loanDao.countPendingReservations(connection, DOCUMENT_ID)).thenReturn(0L);
@@ -170,6 +173,17 @@ class RenewTest {
                 .hasMessage("Bạn chỉ có thể gia hạn phiếu của mình");
 
         verify(loanDao, never()).extend(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("vai tro doc tu person, khong suy ra tu reader_detail")
+    void renew_ReaderRoleWithoutReaderDetail_Rejected() throws Exception {
+        when(loanDao.actorRole(connection, OTHER_READER)).thenReturn(Optional.of(Role.READER));
+        when(personDao.find(OTHER_READER)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.renew(LOAN_ID, OTHER_READER))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Bạn chỉ có thể gia hạn phiếu của mình");
     }
 
     private static ReaderProfile profile(String personId) {

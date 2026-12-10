@@ -4,6 +4,7 @@ import quanlythuvien.model.CopyStatus;
 import quanlythuvien.model.LoanStatus;
 import quanlythuvien.model.LoanSummary;
 import quanlythuvien.model.Page;
+import quanlythuvien.model.Role;
 
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -183,6 +184,17 @@ public interface LoanDao {
      * @throws SQLException when the update fails
      */
     void extend(Connection connection, String loanId, LocalDate dueDate) throws SQLException;
+
+    /**
+     * Reads the role stored for a person, so renewal authority never trusts
+     * the session shape alone.
+     *
+     * @param connection transaction connection
+     * @param personId   person primary key
+     * @return stored role, or empty when the person is missing
+     * @throws SQLException when the query fails
+     */
+    Optional<Role> actorRole(Connection connection, String personId) throws SQLException;
 
     /**
      * Reads one loan with reader and copy details.

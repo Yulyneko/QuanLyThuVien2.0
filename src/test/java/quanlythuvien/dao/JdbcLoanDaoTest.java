@@ -3,6 +3,7 @@ package quanlythuvien.dao;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import quanlythuvien.model.Role;
 import quanlythuvien.service.LibraryException;
 
 import java.sql.Connection;
@@ -197,6 +198,18 @@ class JdbcLoanDaoTest {
 
         assertThat(dao.documentOfCopy(connection.proxy(Connection.class), "CP1"))
                 .contains("DOC1");
+    }
+
+    @Test
+    @DisplayName("actorRole doc vai tro tu person")
+    void actorRole_ReadsStoredRole() throws Exception {
+        resultSet.sequence("next", true, false);
+        resultSet.result("getString", "LIBRARIAN");
+
+        assertThat(dao.actorRole(connection.proxy(Connection.class), "LIB1"))
+                .contains(Role.LIBRARIAN);
+        assertThat(preparedSql()).containsExactly("SELECT `role` FROM person WHERE id = ?");
+        assertThat(statement.calls("setString").get(0)).containsExactly(1, "LIB1");
     }
 
     private List<String> preparedSql() {

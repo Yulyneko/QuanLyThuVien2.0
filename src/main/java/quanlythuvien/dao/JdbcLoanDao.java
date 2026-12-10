@@ -6,6 +6,7 @@ import quanlythuvien.model.CopyStatus;
 import quanlythuvien.model.LoanStatus;
 import quanlythuvien.model.LoanSummary;
 import quanlythuvien.model.Page;
+import quanlythuvien.model.Role;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -76,6 +77,8 @@ public final class JdbcLoanDao implements LoanDao {
 
     private static final String EXTEND_LOAN =
             "UPDATE loan SET due_date = ?, renew_count = renew_count + 1 WHERE id = ?";
+
+    private static final String ACTOR_ROLE = "SELECT `role` FROM person WHERE id = ?";
 
     private final ConnectionProvider connectionProvider;
     private final ReservationDao reservationDao;
@@ -276,6 +279,18 @@ public final class JdbcLoanDao implements LoanDao {
             statement.setObject(1, dueDate);
             statement.setString(2, loanId);
             statement.executeUpdate();
+        }
+    }
+
+    @Override
+    public Optional<Role> actorRole(Connection connection, String personId) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(ACTOR_ROLE)) {
+            statement.setString(1, personId);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                return resultSet.next()
+                        ? Optional.of(Role.valueOf(resultSet.getString("role")))
+                        : Optional.empty();
+            }
         }
     }
 

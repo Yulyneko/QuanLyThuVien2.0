@@ -19,6 +19,7 @@ import java.time.LocalDate;
  * @param paid         true once collected
  * @param paymentDate  collection date, may be {@code null}
  * @param waivedReason reason recorded when the fine was waived
+ * @param waivedBy     admin who waived the fine, may be {@code null}
  */
 public record FineSummary(
         String fineId,
@@ -33,7 +34,8 @@ public record FineSummary(
         BigDecimal amount,
         boolean paid,
         LocalDate paymentDate,
-        String waivedReason) {
+        String waivedReason,
+        String waivedBy) {
 
     // Bean-style getters for JSP EL 3.0.
 
@@ -112,9 +114,14 @@ public record FineSummary(
         return waivedReason;
     }
 
+    /** @return admin who waived the fine, may be {@code null} */
+    public String getWaivedBy() {
+        return waivedBy;
+    }
+
     /** @return true when an admin waived the fine */
     public boolean isWaived() {
-        return waivedReason != null;
+        return waivedBy != null;
     }
 
     /** @return true when the fine is neither collected nor waived */

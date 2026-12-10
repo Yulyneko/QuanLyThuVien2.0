@@ -184,21 +184,22 @@ public final class LoanService {
     public void renew(String loanId, String actorId) {
         String id = requiredText(loanId, "Mã phiếu mượn không được để trống");
         String actor = requiredText(actorId, "Mã người dùng không được để trống");
-        run(connection -> {
+        LocalDate newDueDate = run(connection -> {
             LoanDao.RenewalSnapshot loan = loanDao.lockForRenew(connection, id)
                     .orElseThrow(() -> new LibraryException("Không tìm thấy phiếu mượn"));
             LoanRules.requireBorrowed(loan.status());
             LoanRules.requireRenewalAuthority(loan.readerId(), actor,
-                    readerService.profile(actor).isPresent());
+                    loanDao.actorRole(connection, actor));
             LoanRules.requireNotOverdue(clock.today(), loan.dueDate());
             requireNoUnpaidFine(connection, loan.readerId());
             requireNoPendingHold(connection, loan.copyId());
             BorrowPolicy policy = policyFor(loan.readerId());
             LoanRules.requireRenewalsLeft(loan.renewCount(), policy);
-            loanDao.extend(connection, id, loan.dueDate().plusDays(policy.loanDays()));
-            return null;
+            LocalDate extended = loan.dueDate().plusDays(policy.loanDays());
+            loanDao.extend(connection, id, extended);
+            return extended;
         });
-        log.info("Loan {} renewed by {} (borrowed until {})", id, actor, clock.today());
+        log.info("Loan {} renewed by {} (new due date {})", id, actor, newDueDate);
     }
 
     /**
