@@ -55,7 +55,7 @@ class PurchaseReceiveIT {
     private static final String BUDGET_ID = "ITBUD1";
     private static final String DOC_ONE = "ITDOC1";
     private static final String DOC_TWO = "ITDOC2";
-    private static final int FISCAL_YEAR = 2026;
+    private static final int FISCAL_YEAR = 2099;
     private static final int ORDER_QUANTITY = 2;
     private static final BigDecimal DOCUMENT_PRICE = new BigDecimal("50000.00");
     private static final BigDecimal BUDGET_TOTAL = new BigDecimal("100000000.00");
