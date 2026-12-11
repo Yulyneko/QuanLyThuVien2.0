@@ -25,6 +25,8 @@
         <a href="<c:out value='${finesUrl}'/>">Quản lý phạt</a>
         <c:url var="purchasesUrl" value="/librarian/purchases"/>
         <a href="<c:out value='${purchasesUrl}'/>">Mua sắm</a>
+        <c:url var="reportsUrl" value="/librarian/reports"/>
+        <a href="<c:out value='${reportsUrl}'/>">Báo cáo</a>
     </c:if>
     <c:if test="${currentUser.role == 'ADMIN'}">
         <c:url var="adminPurchasesUrl" value="/admin/purchases"/>

@@ -9,6 +9,7 @@ import quanlythuvien.model.DamageLevel;
 import quanlythuvien.model.FineSummary;
 import quanlythuvien.model.LoanStatus;
 import quanlythuvien.model.LoanSummary;
+import quanlythuvien.model.Notification;
 import quanlythuvien.model.Page;
 import quanlythuvien.model.ReaderProfile;
 import quanlythuvien.model.ReaderType;
@@ -44,9 +45,10 @@ public final class LoanService {
     private final LoanDao loanDao;
     private final ClockProvider clock;
     private final FineService fineService;
+    private final NotificationCenter notifications;
 
     /**
-     * Creates the service.
+     * Creates the service with a private no-op notification center.
      *
      * @param qrTokenService single-use token consumer
      * @param readerService  quota and reader profile lookups
@@ -56,11 +58,28 @@ public final class LoanService {
      */
     public LoanService(QrTokenService qrTokenService, ReaderService readerService,
                        LoanDao loanDao, ClockProvider clock, FineService fineService) {
+        this(qrTokenService, readerService, loanDao, clock, fineService, NotificationCenter.create());
+    }
+
+    /**
+     * Creates the service.
+     *
+     * @param qrTokenService single-use token consumer
+     * @param readerService  quota and reader profile lookups
+     * @param loanDao        loan writes and reads
+     * @param clock          clock used for loan dates
+     * @param fineService    fine assessment called by the inspection
+     * @param notifications  center that receives checkout events
+     */
+    public LoanService(QrTokenService qrTokenService, ReaderService readerService,
+                       LoanDao loanDao, ClockProvider clock, FineService fineService,
+                       NotificationCenter notifications) {
         this.qrTokenService = Objects.requireNonNull(qrTokenService, "qrTokenService");
         this.readerService = Objects.requireNonNull(readerService, "readerService");
         this.loanDao = Objects.requireNonNull(loanDao, "loanDao");
         this.clock = Objects.requireNonNull(clock, "clock");
         this.fineService = Objects.requireNonNull(fineService, "fineService");
+        this.notifications = Objects.requireNonNull(notifications, "notifications");
     }
 
     /**
@@ -107,6 +126,9 @@ public final class LoanService {
             return loanDao.insert(connection, reader, copy, today, dueDate);
         });
         log.info("Loan {} checked out for reader {} by {}", loanId, reader, actorId);
+        notifications.publish(new Notification("CHECKOUT",
+                "Phiếu mượn " + loanId + " đã tạo cho độc giả " + reader,
+                clock.localDateTime()));
         return loanId;
     }
 

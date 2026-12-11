@@ -14,6 +14,7 @@ import quanlythuvien.service.AuditService;
 import quanlythuvien.service.ClockProvider;
 import quanlythuvien.service.FineService;
 import quanlythuvien.service.LoanService;
+import quanlythuvien.service.NotificationCenter;
 import quanlythuvien.service.QrTokenService;
 import quanlythuvien.service.ReaderService;
 import quanlythuvien.service.fine.PerDayFineStrategy;
@@ -51,7 +52,7 @@ final class LoanWeb {
                 new JdbcReaderDao(provider), ClockProvider.system());
         return new LoanService(new QrTokenService(), readerService,
                 new JdbcLoanDao(provider, new JdbcReservationDao(provider)),
-                ClockProvider.system(), fineService());
+                ClockProvider.system(), fineService(), NotificationCenter.shared());
     }
 
     /**
@@ -62,7 +63,8 @@ final class LoanWeb {
     static FineService fineService() {
         ConnectionProvider provider = () -> DatabaseConnection.getInstance().getConnection();
         return new FineService(new JdbcFineDao(provider), new PerDayFineStrategy(),
-                ClockProvider.system(), new AuditService(new JdbcAuditDao()));
+                ClockProvider.system(), new AuditService(new JdbcAuditDao()),
+                NotificationCenter.shared());
     }
 
     /**

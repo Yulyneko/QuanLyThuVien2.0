@@ -9,6 +9,7 @@ import quanlythuvien.model.DamageLevel;
 import quanlythuvien.model.FineFilter;
 import quanlythuvien.model.FineSummary;
 import quanlythuvien.model.FineType;
+import quanlythuvien.model.Notification;
 import quanlythuvien.model.Page;
 import quanlythuvien.model.Role;
 import quanlythuvien.service.fine.FineStrategy;
@@ -48,9 +49,10 @@ public class FineService {
     private final FineStrategy fineStrategy;
     private final ClockProvider clock;
     private final AuditService auditService;
+    private final NotificationCenter notifications;
 
     /**
-     * Creates the service.
+     * Creates the service with a private no-op notification center.
      *
      * @param fineDao      fine reads and writes
      * @param fineStrategy overdue fine formula
@@ -59,10 +61,25 @@ public class FineService {
      */
     public FineService(FineDao fineDao, FineStrategy fineStrategy, ClockProvider clock,
                        AuditService auditService) {
+        this(fineDao, fineStrategy, clock, auditService, NotificationCenter.create());
+    }
+
+    /**
+     * Creates the service.
+     *
+     * @param fineDao       fine reads and writes
+     * @param fineStrategy  overdue fine formula
+     * @param clock         clock used for return and payment dates
+     * @param auditService  audit trail writer
+     * @param notifications center that receives payment events
+     */
+    public FineService(FineDao fineDao, FineStrategy fineStrategy, ClockProvider clock,
+                       AuditService auditService, NotificationCenter notifications) {
         this.fineDao = Objects.requireNonNull(fineDao, "fineDao");
         this.fineStrategy = Objects.requireNonNull(fineStrategy, "fineStrategy");
         this.clock = Objects.requireNonNull(clock, "clock");
         this.auditService = Objects.requireNonNull(auditService, "auditService");
+        this.notifications = Objects.requireNonNull(notifications, "notifications");
     }
 
     /**
@@ -155,6 +172,8 @@ public class FineService {
             return null;
         });
         log.info("Fine {} collected by {}", id, collector);
+        notifications.publish(new Notification("FINE_PAID",
+                "Đã thu phạt " + id, clock.localDateTime()));
     }
 
     /**
