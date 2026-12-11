@@ -1,5 +1,7 @@
 package quanlythuvien.dao;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import quanlythuvien.model.Page;
 import quanlythuvien.model.PurchaseItem;
 import quanlythuvien.model.PurchaseOrder;
@@ -29,6 +31,8 @@ import java.util.Optional;
  */
 public final class JdbcPurchaseOrderDao implements PurchaseOrderDao {
 
+    private static final Logger log = LoggerFactory.getLogger(JdbcPurchaseOrderDao.class);
+
     private static final String TRANSACTION_FAILED = "Không hoàn tất được giao dịch mua sắm";
     private static final String READ_FAILED = "Không đọc được danh sách đơn mua";
     private static final String LOOKUP_FAILED = "Không đọc được đơn mua";
@@ -55,18 +59,24 @@ public final class JdbcPurchaseOrderDao implements PurchaseOrderDao {
 
     private static final String SET_AUDIT_ACTOR = "SET @audit_actor = ?";
 
+    private static final String RESET_AUDIT_ACTOR = "SET @audit_actor = NULL";
+
+    private static final String SUPPLIER_EXISTS = "SELECT id FROM supplier WHERE id = ?";
+
     private static final String SUBMIT_ORDER =
-            "UPDATE purchase_order SET status = 'SUBMITTED' WHERE id = ?";
+            "UPDATE purchase_order SET status = 'SUBMITTED' WHERE id = ? AND status = 'DRAFT'";
 
     private static final String APPROVE_ORDER =
             "UPDATE purchase_order SET status = 'APPROVED', approved_by = ?, approved_at = ? "
-                    + "WHERE id = ?";
+                    + "WHERE id = ? AND status = 'SUBMITTED'";
 
     private static final String RECEIVE_ORDER =
-            "UPDATE purchase_order SET status = 'RECEIVED', received_at = ? WHERE id = ?";
+            "UPDATE purchase_order SET status = 'RECEIVED', received_at = ? "
+                    + "WHERE id = ? AND status = 'APPROVED'";
 
     private static final String CANCEL_ORDER =
-            "UPDATE purchase_order SET status = 'CANCELLED', cancel_reason = ? WHERE id = ?";
+            "UPDATE purchase_order SET status = 'CANCELLED', cancel_reason = ? "
+                    + "WHERE id = ? AND status IN ('DRAFT', 'SUBMITTED', 'APPROVED')";
 
     private static final String LOCK_BUDGET =
             "SELECT id, total_amount, spent_amount FROM budget WHERE fiscal_year = ? FOR UPDATE";
@@ -131,6 +141,7 @@ public final class JdbcPurchaseOrderDao implements PurchaseOrderDao {
                 if (!committed && !rolledBack) {
                     TransactionSupport.rollbackQuietly(connection);
                 }
+                resetAuditActor(connection);
                 TransactionSupport.resetAutoCommit(connection);
             }
         } catch (SQLException e) {
@@ -224,10 +235,7 @@ public final class JdbcPurchaseOrderDao implements PurchaseOrderDao {
 
     @Override
     public void markSubmitted(Connection connection, String orderId) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(SUBMIT_ORDER)) {
-            statement.setString(1, orderId);
-            statement.executeUpdate();
-        }
+        expectSingleRow(SUBMIT_ORDER, connection, orderId);
     }
 
     @Override
@@ -237,7 +245,7 @@ public final class JdbcPurchaseOrderDao implements PurchaseOrderDao {
             statement.setString(1, actorId);
             statement.setObject(2, approvedAt);
             statement.setString(3, orderId);
-            statement.executeUpdate();
+            requireOneRow(statement.executeUpdate());
         }
     }
 
@@ -247,7 +255,7 @@ public final class JdbcPurchaseOrderDao implements PurchaseOrderDao {
         try (PreparedStatement statement = connection.prepareStatement(RECEIVE_ORDER)) {
             statement.setObject(1, receivedAt);
             statement.setString(2, orderId);
-            statement.executeUpdate();
+            requireOneRow(statement.executeUpdate());
         }
     }
 
@@ -257,7 +265,21 @@ public final class JdbcPurchaseOrderDao implements PurchaseOrderDao {
         try (PreparedStatement statement = connection.prepareStatement(CANCEL_ORDER)) {
             statement.setString(1, reason);
             statement.setString(2, orderId);
-            statement.executeUpdate();
+            requireOneRow(statement.executeUpdate());
+        }
+    }
+
+    private static void expectSingleRow(String sql, Connection connection, String orderId)
+            throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, orderId);
+            requireOneRow(statement.executeUpdate());
+        }
+    }
+
+    private static void requireOneRow(int updated) throws SQLException {
+        if (updated != 1) {
+            throw new SQLException("Trạng thái đơn mua đã thay đổi, không cập nhật được");
         }
     }
 
@@ -294,6 +316,24 @@ public final class JdbcPurchaseOrderDao implements PurchaseOrderDao {
             try (ResultSet resultSet = statement.executeQuery()) {
                 return resultSet.next() ? Optional.of(resultSet.getString(1)) : Optional.empty();
             }
+        }
+    }
+
+    @Override
+    public boolean supplierExists(Connection connection, String supplierId) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(SUPPLIER_EXISTS)) {
+            statement.setString(1, supplierId);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                return resultSet.next();
+            }
+        }
+    }
+
+    private static void resetAuditActor(Connection connection) {
+        try (PreparedStatement statement = connection.prepareStatement(RESET_AUDIT_ACTOR)) {
+            statement.executeUpdate();
+        } catch (SQLException e) {
+            log.warn("Could not reset @audit_actor on the purchase connection", e);
         }
     }
 

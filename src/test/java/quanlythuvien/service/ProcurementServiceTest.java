@@ -70,7 +70,7 @@ class ProcurementServiceTest {
     private ProcurementService service;
 
     @BeforeEach
-    void setUp() {
+    void setUp() throws Exception {
         orderDao = mock(PurchaseOrderDao.class);
         copyDao = mock(CopyDao.class);
         connection = fakeConnection();
@@ -83,6 +83,7 @@ class ProcurementServiceTest {
             PurchaseOrderDao.Work<?> work = invocation.getArgument(0);
             return work.run(connection);
         });
+        when(orderDao.supplierExists(any(), any())).thenReturn(true);
     }
 
     @Test
@@ -255,6 +256,50 @@ class ProcurementServiceTest {
                 .isInstanceOf(LibraryException.class)
                 .hasMessageContaining("Không tìm thấy tài liệu");
         verify(orderDao, never()).insertOrder(any(), any());
+    }
+
+    @Test
+    @DisplayName("createDraft tu choi nha cung cap khong ton tai")
+    void createDraft_UnknownSupplier_Rejected() throws Exception {
+        when(orderDao.supplierExists(connection, SUPPLIER_ID)).thenReturn(false);
+
+        assertThatThrownBy(() -> service.createDraft(SUPPLIER_ID, draftItems(), LIBRARIAN))
+                .isInstanceOf(LibraryException.class)
+                .hasMessageContaining("nhà cung cấp");
+        verify(orderDao, never()).insertOrder(any(), any());
+    }
+
+    @Test
+    @DisplayName("createDraft tu choi don gia qua 2 chu so thap phan")
+    void createDraft_PriceScale_Rejected() throws Exception {
+        when(orderDao.documentTitle(connection, DOC_ONE)).thenReturn(Optional.of("Lập trình Java"));
+
+        assertThatThrownBy(() -> service.createDraft(SUPPLIER_ID,
+                List.of(new Item(DOC_ONE, FIRST_QUANTITY, new BigDecimal("1000.999"))),
+                LIBRARIAN))
+                .isInstanceOf(LibraryException.class)
+                .hasMessageContaining("chữ số thập phân");
+        verify(orderDao, never()).insertOrder(any(), any());
+    }
+
+    @Test
+    @DisplayName("approve va cancel dat audit actor truoc khi doi trang thai")
+    void statusChanges_SetAuditActorFirst() throws Exception {
+        givenOrder(PurchaseState.SUBMITTED);
+        when(orderDao.lockBudget(connection, FISCAL_YEAR))
+                .thenReturn(Optional.of(budget("B1", "1000000.00", "0.00")));
+        service.approve(ORDER_ID, ADMIN);
+
+        InOrder approveOrder = inOrder(orderDao);
+        approveOrder.verify(orderDao).setAuditActor(connection, ADMIN);
+        approveOrder.verify(orderDao).markApproved(connection, ORDER_ID, ADMIN, CLOCK_NOW);
+
+        givenOrder(PurchaseState.DRAFT);
+        service.cancel(ORDER_ID, "Nhà cung cấp giao trễ", ADMIN);
+
+        InOrder cancelOrder = inOrder(orderDao);
+        cancelOrder.verify(orderDao).setAuditActor(connection, ADMIN);
+        cancelOrder.verify(orderDao).markCancelled(connection, ORDER_ID, "Nhà cung cấp giao trễ");
     }
 
     @Test

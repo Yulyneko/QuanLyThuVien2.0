@@ -57,7 +57,7 @@
                            aria-label="Số lượng dòng <c:out value='${row}'/>">
                 </td>
                 <td>
-                    <input type="number" name="unitPrice" min="1" step="1000"
+                    <input type="number" name="unitPrice" min="0.01" step="any"
                            aria-label="Đơn giá dòng <c:out value='${row}'/>">
                 </td>
             </tr>

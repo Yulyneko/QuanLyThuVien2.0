@@ -171,6 +171,17 @@ public interface PurchaseOrderDao {
     Optional<String> lockSlotWithRoom(Connection connection) throws SQLException;
 
     /**
+     * Tells whether a supplier row exists, so a draft with an unknown supplier
+     * is rejected with a business message instead of a foreign key failure.
+     *
+     * @param connection transaction connection
+     * @param supplierId supplier primary key
+     * @return true when the supplier exists
+     * @throws SQLException when the query fails
+     */
+    boolean supplierExists(Connection connection, String supplierId) throws SQLException;
+
+    /**
      * One page of orders, optionally filtered by state.
      *
      * @param status state filter, {@code null} for every state

@@ -14,6 +14,7 @@ import quanlythuvien.model.Document;
 import quanlythuvien.model.Page;
 import quanlythuvien.model.PurchaseOrder;
 import quanlythuvien.model.PurchaseState;
+import quanlythuvien.model.Role;
 import quanlythuvien.model.SessionUser;
 import quanlythuvien.service.CatalogService;
 import quanlythuvien.service.ClockProvider;
@@ -26,6 +27,8 @@ import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
@@ -158,11 +161,12 @@ public class PurchaseServlet extends HttpServlet {
         PurchaseState status = PurchaseWeb.parseStatus(request.getParameter(PARAM_STATUS));
         int pageNumber = LoanWeb.parsePage(request.getParameter(PARAM_PAGE));
         try {
-            Page<PurchaseOrder> orders = procurementService().page(status, pageNumber,
+            ProcurementService service = procurementService();
+            Page<PurchaseOrder> orders = service.page(status, pageNumber,
                     ProcurementService.DEFAULT_PAGE_SIZE);
             int totalPages = LoanWeb.totalPages(orders.total(), orders.size());
             if (orders.page() > totalPages) {
-                orders = procurementService().page(status, totalPages,
+                orders = service.page(status, totalPages,
                         ProcurementService.DEFAULT_PAGE_SIZE);
             }
             request.setAttribute(ATTR_ORDERS, orders);
@@ -210,7 +214,7 @@ public class PurchaseServlet extends HttpServlet {
             SessionUser user = LoanWeb.currentUser(request);
             request.setAttribute(ATTR_ORDER, order);
             request.setAttribute(ATTR_ADMIN_VIEW,
-                    user != null && "ADMIN".equals(user.getRole().name()));
+                    user != null && Role.ADMIN == user.getRole());
             LoanWeb.moveFlash(request);
             request.getRequestDispatcher(DETAIL_VIEW).forward(request, response);
         } catch (DataAccessException e) {
@@ -234,7 +238,7 @@ public class PurchaseServlet extends HttpServlet {
         try {
             String orderId = procurementService().createDraft(supplierId, items, user.getPersonId());
             LoanWeb.flash(request, "Đã tạo đơn mua " + orderId);
-            LoanWeb.redirect(request, response, DETAIL_PATH + "?id=" + orderId);
+            LoanWeb.redirect(request, response, DETAIL_PATH + "?id=" + encodeId(orderId));
         } catch (LibraryException e) {
             log.warn("Purchase draft rejected: {}", e.getMessage());
             LoanWeb.flash(request, "Không thể tạo đơn mua: " + e.getMessage());
@@ -302,7 +306,11 @@ public class PurchaseServlet extends HttpServlet {
             response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             return;
         }
-        LoanWeb.redirect(request, response, DETAIL_PATH + "?id=" + orderId);
+        LoanWeb.redirect(request, response, DETAIL_PATH + "?id=" + encodeId(orderId));
+    }
+
+    private static String encodeId(String orderId) {
+        return URLEncoder.encode(orderId, StandardCharsets.UTF_8);
     }
 
     private List<Document> documentOptions() {

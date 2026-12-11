@@ -42,6 +42,7 @@ public class ProcurementService {
     private static final int MAX_REASON_LENGTH = 255;
     private static final int MIN_QUANTITY = 0;
     private static final int MIN_PRICE = 0;
+    private static final BigDecimal MAX_TOTAL = new BigDecimal("9999999999.99");
     private static final String MISSING_ACTOR = "Thiếu người thực hiện thao tác";
     private static final String MISSING_ORDER = "Không tìm thấy đơn mua";
 
@@ -104,6 +105,9 @@ public class ProcurementService {
         BigDecimal total = totalOf(lines);
         String creator = optionalText(actorId);
         return orderDao.inTransaction(connection -> {
+            if (!orderDao.supplierExists(connection, supplier)) {
+                throw new LibraryException("Không tìm thấy nhà cung cấp " + supplier);
+            }
             List<String> titles = new ArrayList<>(lines.size());
             for (Item line : lines) {
                 titles.add(orderDao.documentTitle(connection, line.documentId())
@@ -305,6 +309,10 @@ public class ProcurementService {
         if (unitPrice == null || unitPrice.compareTo(BigDecimal.ZERO) <= MIN_PRICE) {
             throw new LibraryException("Đơn giá phải lớn hơn 0");
         }
+        if (unitPrice.stripTrailingZeros().scale() > MONEY_SCALE) {
+            throw new LibraryException("Đơn giá chỉ được có tối đa " + MONEY_SCALE
+                    + " chữ số thập phân");
+        }
     }
 
     private static BigDecimal totalOf(List<Item> items) {
@@ -312,7 +320,11 @@ public class ProcurementService {
         for (Item item : items) {
             total = total.add(item.unitPrice().multiply(BigDecimal.valueOf(item.quantity())));
         }
-        return total.setScale(MONEY_SCALE, RoundingMode.HALF_UP);
+        BigDecimal rounded = total.setScale(MONEY_SCALE, RoundingMode.HALF_UP);
+        if (rounded.compareTo(MAX_TOTAL) > 0) {
+            throw new LibraryException("Tổng tiền đơn mua vượt quá giới hạn lưu trữ");
+        }
+        return rounded;
     }
 
     private static String requiredText(String value, String message) {

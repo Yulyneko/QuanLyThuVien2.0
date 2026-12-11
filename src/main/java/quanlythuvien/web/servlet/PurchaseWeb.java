@@ -20,6 +20,7 @@ final class PurchaseWeb {
     private static final String PARAM_DOCUMENT = "documentId";
     private static final String PARAM_QUANTITY = "quantity";
     private static final String PARAM_UNIT_PRICE = "unitPrice";
+    private static final int MAX_LINES = 50;
 
     private PurchaseWeb() {
     }
@@ -38,6 +39,9 @@ final class PurchaseWeb {
         String[] prices = request.getParameterValues(PARAM_UNIT_PRICE);
         if (documents == null) {
             return List.of();
+        }
+        if (documents.length > MAX_LINES) {
+            throw new LibraryException("Đơn mua chỉ được tối đa " + MAX_LINES + " dòng hàng");
         }
         List<PurchaseOrderDao.Item> items = new ArrayList<>();
         for (int index = 0; index < documents.length; index++) {

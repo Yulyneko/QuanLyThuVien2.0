@@ -55,6 +55,7 @@ class JdbcPurchaseOrderDaoTest {
         columns = new HashMap<>();
         connection.on("prepareStatement", args -> statement.proxy(PreparedStatement.class));
         statement.on("executeQuery", args -> resultSet.proxy(ResultSet.class));
+        statement.on("executeUpdate", args -> 1);
         resultSet.on("getString", args -> String.valueOf(columnValue(args)));
         resultSet.on("getObject", args -> columnValue(args));
         resultSet.on("getInt", args -> columnValue(args));
@@ -179,7 +180,17 @@ class JdbcPurchaseOrderDaoTest {
         dao.markSubmitted(connection.proxy(Connection.class), ORDER_ID);
 
         assertThat(preparedSql()).containsExactly(
-                "UPDATE purchase_order SET status = 'SUBMITTED' WHERE id = ?");
+                "UPDATE purchase_order SET status = 'SUBMITTED' WHERE id = ? AND status = 'DRAFT'");
+    }
+
+    @Test
+    @DisplayName("markSubmitted tu choi khi trang thai da doi")
+    void markSubmitted_StaleState_Rejected() throws Exception {
+        statement.on("executeUpdate", args -> 0);
+
+        assertThatThrownBy(() -> dao.markSubmitted(connection.proxy(Connection.class), ORDER_ID))
+                .isInstanceOf(SQLException.class)
+                .hasMessageContaining("Trạng thái");
     }
 
     @Test
@@ -189,7 +200,7 @@ class JdbcPurchaseOrderDaoTest {
 
         assertThat(preparedSql()).containsExactly(
                 "UPDATE purchase_order SET status = 'APPROVED', approved_by = ?, approved_at = ? "
-                        + "WHERE id = ?");
+                        + "WHERE id = ? AND status = 'SUBMITTED'");
         assertThat(statement.calls("setString").get(0)).containsExactly(1, ADMIN);
         assertThat(statement.calls("setObject").get(0)).containsExactly(2, APPROVED_AT);
         assertThat(statement.calls("setString").get(1)).containsExactly(3, ORDER_ID);
@@ -201,7 +212,8 @@ class JdbcPurchaseOrderDaoTest {
         dao.markReceived(connection.proxy(Connection.class), ORDER_ID, APPROVED_AT);
 
         assertThat(preparedSql()).containsExactly(
-                "UPDATE purchase_order SET status = 'RECEIVED', received_at = ? WHERE id = ?");
+                "UPDATE purchase_order SET status = 'RECEIVED', received_at = ? "
+                        + "WHERE id = ? AND status = 'APPROVED'");
         assertThat(statement.calls("setObject").get(0)).containsExactly(1, APPROVED_AT);
     }
 
@@ -211,7 +223,8 @@ class JdbcPurchaseOrderDaoTest {
         dao.markCancelled(connection.proxy(Connection.class), ORDER_ID, "Giao trễ");
 
         assertThat(preparedSql()).containsExactly(
-                "UPDATE purchase_order SET status = 'CANCELLED', cancel_reason = ? WHERE id = ?");
+                "UPDATE purchase_order SET status = 'CANCELLED', cancel_reason = ? "
+                        + "WHERE id = ? AND status IN ('DRAFT', 'SUBMITTED', 'APPROVED')");
         assertThat(statement.calls("setString").get(0)).containsExactly(1, "Giao trễ");
     }
 
@@ -273,6 +286,16 @@ class JdbcPurchaseOrderDaoTest {
         resultSet.sequence("next", false);
 
         assertThat(dao.lockSlotWithRoom(connection.proxy(Connection.class))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("supplierExists tim theo khoa chinh")
+    void supplierExists_QueriesById() throws Exception {
+        resultSet.sequence("next", true, false);
+
+        assertThat(dao.supplierExists(connection.proxy(Connection.class), SUPPLIER_ID)).isTrue();
+        assertThat(preparedSql()).containsExactly("SELECT id FROM supplier WHERE id = ?");
+        assertThat(statement.calls("setString").get(0)).containsExactly(1, SUPPLIER_ID);
     }
 
     @Test
