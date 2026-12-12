@@ -45,6 +45,21 @@ class ReportServiceTest {
     }
 
     @Test
+    @DisplayName("trang vuot qua tong so trang thi kep ve trang cuoi")
+    void pageBeyondLast_ClampsToLastPage() {
+        List<TopBook> rows = java.util.stream.IntStream.rangeClosed(1, 25)
+                .mapToObj(index -> new TopBook("D" + index, "T" + index, "BOOK", index))
+                .toList();
+        when(reportDao.topBooks(ReportService.MAX_LIMIT)).thenReturn(rows);
+
+        Page<TopBook> page = service.topBooksPage(999, 20);
+
+        assertThat(page.page()).isEqualTo(2);
+        assertThat(page.items()).hasSize(5);
+        assertThat(page.total()).isEqualTo(25);
+    }
+
+    @Test
     @DisplayName("overdue chi giu phieu chua tra va da qua han theo dong ho")
     void overdue_KeepsOnlyStillBorrowedRowsBeforeToday() {
         OverdueLoan late = new OverdueLoan("L1", "R1", "An", "C001", "Java", "B001",

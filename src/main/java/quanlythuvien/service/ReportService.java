@@ -112,8 +112,9 @@ public final class ReportService {
 
     private static <T> Page<T> pageOf(List<T> rows, int page, int size) {
         int pageSize = size > 0 ? Math.min(size, MAX_LIMIT) : DEFAULT_PAGE_SIZE;
-        int pageNumber = Math.max(page, 1);
         int total = rows.size();
+        int maxPage = total > 0 ? (total + pageSize - 1) / pageSize : 1;
+        int pageNumber = Math.min(Math.max(page, 1), maxPage);
         int from = (int) Math.min((long) (pageNumber - 1) * pageSize, total);
         int to = Math.min(from + pageSize, total);
         return new Page<>(rows.subList(from, to), pageNumber, pageSize, total);

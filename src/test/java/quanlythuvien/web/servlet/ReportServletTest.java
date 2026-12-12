@@ -105,13 +105,70 @@ class ReportServletTest {
     }
 
     @Test
+    @DisplayName("csv top-books khong co limit thi xuat toi da MAX_LIMIT dong")
+    void topBooksCsv_WithoutLimit_ExportsMaxLimit() throws Exception {
+        when(request.getPathInfo()).thenReturn("/top-books");
+        when(request.getParameter("format")).thenReturn("csv");
+        when(request.getParameter("limit")).thenReturn(null);
+        when(reportDao.topBooks(ReportService.MAX_LIMIT)).thenReturn(List.of());
+        when(response.getWriter()).thenReturn(new PrintWriter(new StringWriter(), true));
+
+        new StubReportServlet(reportService).doGet(request, response);
+
+        verify(reportDao).topBooks(ReportService.MAX_LIMIT);
+    }
+
+    @Test
+    @DisplayName("csv o trang index tra 404 thay vi file rong")
+    void indexCsv_SendsNotFound() throws Exception {
+        when(request.getPathInfo()).thenReturn(null);
+        when(request.getParameter("format")).thenReturn("csv");
+
+        new StubReportServlet(reportService).doGet(request, response);
+
+        verify(response).sendError(HttpServletResponse.SC_NOT_FOUND);
+    }
+
+    @Test
+    @DisplayName("csvField vo hieu hoa cong thuc Excel")
+    void csvField_NeutralisesFormula() {
+        assertThat(ReportCsv.csvField("=SUM(A1)")).isEqualTo("'=SUM(A1)");
+        assertThat(ReportCsv.csvField("+1")).isEqualTo("'+1");
+        assertThat(ReportCsv.csvField("@x")).isEqualTo("'@x");
+        assertThat(ReportCsv.csvField("-1")).isEqualTo("'-1");
+    }
+
+    @Test
     @DisplayName("csvField boc truong co dau phay, ngoac kep, xuong dong")
     void csvField_EscapesSpecialCharacters() {
-        assertThat(ReportServlet.csvField("plain")).isEqualTo("plain");
-        assertThat(ReportServlet.csvField("a,b")).isEqualTo("\"a,b\"");
-        assertThat(ReportServlet.csvField("a\"b")).isEqualTo("\"a\"\"b\"");
-        assertThat(ReportServlet.csvField("a\nb")).isEqualTo("\"a\nb\"");
-        assertThat(ReportServlet.csvField(null)).isEmpty();
+        assertThat(ReportCsv.csvField("plain")).isEqualTo("plain");
+        assertThat(ReportCsv.csvField("a,b")).isEqualTo("\"a,b\"");
+        assertThat(ReportCsv.csvField("a\"b")).isEqualTo("\"a\"\"b\"");
+        assertThat(ReportCsv.csvField("a\nb")).isEqualTo("\"a\nb\"");
+        assertThat(ReportCsv.csvField(null)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("cac dong bao cao co getter de JSP EL doc duoc")
+    void reportRows_ExposeBeanProperties() throws Exception {
+        assertThat(propertyNames(quanlythuvien.dao.ReportDao.TopBook.class))
+                .contains("documentId", "title", "docType", "loanCount");
+        assertThat(propertyNames(quanlythuvien.dao.ReportDao.OverdueLoan.class))
+                .contains("loanId", "readerId", "readerName", "cardNumber", "barcode",
+                        "dueDate", "status", "daysLate");
+        assertThat(propertyNames(quanlythuvien.dao.ReportDao.ActiveReader.class))
+                .contains("readerId", "fullName", "cardNumber", "loanCount");
+        assertThat(propertyNames(quanlythuvien.dao.ReportDao.InventoryRow.class))
+                .contains("documentId", "totalCopies", "availableCopies", "onLoanCopies");
+    }
+
+    private static java.util.Set<String> propertyNames(Class<?> type) throws Exception {
+        java.util.Set<String> names = new java.util.HashSet<>();
+        for (java.beans.PropertyDescriptor descriptor
+                : java.beans.Introspector.getBeanInfo(type).getPropertyDescriptors()) {
+            names.add(descriptor.getName());
+        }
+        return names;
     }
 
     @Test

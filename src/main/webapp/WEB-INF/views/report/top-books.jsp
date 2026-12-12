@@ -8,7 +8,6 @@
 
 <c:url var="csvUrl" value="/librarian/reports/top-books">
     <c:param name="format" value="csv"/>
-    <c:param name="limit" value="${result.size}"/>
 </c:url>
 <p><a href="<c:out value='${csvUrl}'/>">Tải CSV</a></p>
 

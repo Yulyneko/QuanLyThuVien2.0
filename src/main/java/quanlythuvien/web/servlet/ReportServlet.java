@@ -5,8 +5,6 @@ import org.slf4j.LoggerFactory;
 import quanlythuvien.dao.ConnectionProvider;
 import quanlythuvien.dao.DataAccessException;
 import quanlythuvien.dao.JdbcReportDao;
-import quanlythuvien.dao.ReportDao.ActiveReader;
-import quanlythuvien.dao.ReportDao.InventoryRow;
 import quanlythuvien.dao.ReportDao.OverdueLoan;
 import quanlythuvien.dao.ReportDao.TopBook;
 import quanlythuvien.model.Page;
@@ -20,7 +18,6 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.PrintWriter;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -155,13 +152,14 @@ public class ReportServlet extends HttpServlet {
     private void exportCsv(HttpServletRequest request, HttpServletResponse response,
                            ReportService service, String path) throws IOException {
         String route = route(path);
-        if (route.isEmpty()) {
+        if (route.isEmpty() || ROUTE_INDEX.equals(route)) {
             response.sendError(HttpServletResponse.SC_NOT_FOUND);
             return;
         }
-        List<String> lines = csvLines(route, service, request.getParameter(PARAM_LIMIT));
+        List<String> lines = ReportCsv.lines(route, service, request.getParameter(PARAM_LIMIT));
         response.setContentType("text/csv;charset=UTF-8");
         response.setCharacterEncoding("UTF-8");
+        response.setHeader("Cache-Control", "no-store");
         response.setHeader("Content-Disposition",
                 "attachment; filename=\"" + route + ".csv\"");
         PrintWriter writer = response.getWriter();
@@ -169,76 +167,6 @@ public class ReportServlet extends HttpServlet {
             writer.print(line);
             writer.print('\n');
         }
-    }
-
-    private static List<String> csvLines(String route, ReportService service, String rawLimit) {
-        List<String> lines = new ArrayList<>();
-        switch (route) {
-            case ROUTE_TOP_BOOKS -> {
-                lines.add(csvLine("documentId", "title", "docType", "loanCount"));
-                for (TopBook row : service.topBooks(parseLimit(rawLimit))) {
-                    lines.add(csvLine(row.documentId(), row.title(), row.docType(),
-                            Long.toString(row.loanCount())));
-                }
-            }
-            case ROUTE_OVERDUE -> {
-                lines.add(csvLine("loanId", "readerId", "readerName", "cardNumber", "title",
-                        "barcode", "dueDate", "status", "daysLate"));
-                for (OverdueLoan row : service.overdue()) {
-                    lines.add(csvLine(row.loanId(), row.readerId(), row.readerName(),
-                            row.cardNumber(), row.title(), row.barcode(),
-                            row.dueDate().toString(), row.status().name(),
-                            Integer.toString(row.daysLate())));
-                }
-            }
-            case ROUTE_ACTIVE_READERS -> {
-                lines.add(csvLine("readerId", "fullName", "cardNumber", "loanCount"));
-                for (ActiveReader row : service.activeReaders(parseLimit(rawLimit))) {
-                    lines.add(csvLine(row.readerId(), row.fullName(), row.cardNumber(),
-                            Long.toString(row.loanCount())));
-                }
-            }
-            case ROUTE_INVENTORY -> {
-                lines.add(csvLine("documentId", "title", "docType", "totalCopies",
-                        "availableCopies", "onLoanCopies"));
-                for (InventoryRow row : service.inventory()) {
-                    lines.add(csvLine(row.documentId(), row.title(), row.docType(),
-                            Long.toString(row.totalCopies()),
-                            Long.toString(row.availableCopies()),
-                            Long.toString(row.onLoanCopies())));
-                }
-            }
-            default -> {
-                // Index has no tabular export; the caller answers 404 before here.
-            }
-        }
-        return lines;
-    }
-
-    private static String csvLine(String... values) {
-        List<String> fields = new ArrayList<>(values.length);
-        for (String value : values) {
-            fields.add(csvField(value));
-        }
-        return String.join(",", fields);
-    }
-
-    /**
-     * Escapes one CSV field when it contains a comma, quote or line break.
-     *
-     * @param value raw value, may be {@code null}
-     * @return escaped field
-     */
-    static String csvField(String value) {
-        if (value == null) {
-            return "";
-        }
-        boolean quote = value.indexOf(',') >= 0 || value.indexOf('"') >= 0
-                || value.indexOf('\n') >= 0 || value.indexOf('\r') >= 0;
-        if (!quote) {
-            return value;
-        }
-        return '"' + value.replace("\"", "\"\"") + '"';
     }
 
     private static String route(String pathInfo) {

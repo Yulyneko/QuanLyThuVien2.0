@@ -54,6 +54,26 @@ public interface ReportDao {
      * @param loanCount  number of loans for every copy of the document
      */
     record TopBook(String documentId, String title, String docType, long loanCount) {
+
+        /** @return document primary key, exposed as {@code documentId} to EL */
+        public String getDocumentId() {
+            return documentId;
+        }
+
+        /** @return document title, exposed as {@code title} to EL */
+        public String getTitle() {
+            return title;
+        }
+
+        /** @return document type, exposed as {@code docType} to EL */
+        public String getDocType() {
+            return docType;
+        }
+
+        /** @return number of loans, exposed as {@code loanCount} to EL */
+        public long getLoanCount() {
+            return loanCount;
+        }
     }
 
     /**
@@ -72,6 +92,51 @@ public interface ReportDao {
     record OverdueLoan(String loanId, String readerId, String readerName, String cardNumber,
                        String title, String barcode, LocalDate dueDate, LoanStatus status,
                        int daysLate) {
+
+        /** @return loan primary key, exposed as {@code loanId} to EL */
+        public String getLoanId() {
+            return loanId;
+        }
+
+        /** @return reader primary key, exposed as {@code readerId} to EL */
+        public String getReaderId() {
+            return readerId;
+        }
+
+        /** @return reader full name, exposed as {@code readerName} to EL */
+        public String getReaderName() {
+            return readerName;
+        }
+
+        /** @return card number, exposed as {@code cardNumber} to EL */
+        public String getCardNumber() {
+            return cardNumber;
+        }
+
+        /** @return document title, exposed as {@code title} to EL */
+        public String getTitle() {
+            return title;
+        }
+
+        /** @return copy barcode, exposed as {@code barcode} to EL */
+        public String getBarcode() {
+            return barcode;
+        }
+
+        /** @return due date, exposed as {@code dueDate} to EL */
+        public LocalDate getDueDate() {
+            return dueDate;
+        }
+
+        /** @return loan status, exposed as {@code status} to EL */
+        public LoanStatus getStatus() {
+            return status;
+        }
+
+        /** @return whole days late, exposed as {@code daysLate} to EL */
+        public int getDaysLate() {
+            return daysLate;
+        }
     }
 
     /**
@@ -83,6 +148,26 @@ public interface ReportDao {
      * @param loanCount number of loans taken by the reader
      */
     record ActiveReader(String readerId, String fullName, String cardNumber, long loanCount) {
+
+        /** @return reader primary key, exposed as {@code readerId} to EL */
+        public String getReaderId() {
+            return readerId;
+        }
+
+        /** @return reader full name, exposed as {@code fullName} to EL */
+        public String getFullName() {
+            return fullName;
+        }
+
+        /** @return card number, exposed as {@code cardNumber} to EL */
+        public String getCardNumber() {
+            return cardNumber;
+        }
+
+        /** @return number of loans, exposed as {@code loanCount} to EL */
+        public long getLoanCount() {
+            return loanCount;
+        }
     }
 
     /**
@@ -97,5 +182,35 @@ public interface ReportDao {
      */
     record InventoryRow(String documentId, String title, String docType, long totalCopies,
                         long availableCopies, long onLoanCopies) {
+
+        /** @return document primary key, exposed as {@code documentId} to EL */
+        public String getDocumentId() {
+            return documentId;
+        }
+
+        /** @return document title, exposed as {@code title} to EL */
+        public String getTitle() {
+            return title;
+        }
+
+        /** @return document type, exposed as {@code docType} to EL */
+        public String getDocType() {
+            return docType;
+        }
+
+        /** @return number of physical copies, exposed as {@code totalCopies} to EL */
+        public long getTotalCopies() {
+            return totalCopies;
+        }
+
+        /** @return available copies, exposed as {@code availableCopies} to EL */
+        public long getAvailableCopies() {
+            return availableCopies;
+        }
+
+        /** @return copies on loan, exposed as {@code onLoanCopies} to EL */
+        public long getOnLoanCopies() {
+            return onLoanCopies;
+        }
     }
 }
