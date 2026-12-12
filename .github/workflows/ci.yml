@@ -6,9 +6,6 @@ on:
   pull_request:
     branches: [main, develop]
 
-env:
-  MAVEN_OPTS: "-Dmaven.repo.local=${{ github.workspace }}/.m2/repository"
-
 jobs:
   # === STAGE 1: Validate & Lint (Fast feedback) ===
   validate:
@@ -92,12 +89,28 @@ jobs:
           path: target/pmd.xml
           retention-days: 7
 
-  # === STAGE 3: Test with Coverage (Back Pressure) ===
+  # === STAGE 3: Test with Coverage + real-DB integration tests ===
   test:
     name: Test & Coverage
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     needs: validate
+
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_ROOT_HOST: "%"
+          MARIADB_DATABASE: thuvien
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -109,13 +122,20 @@ jobs:
           java-version: 17
           cache: maven
 
-      - name: Run Tests with Coverage
-        # Testcontainers starts MySQL 8.3 automatically (Docker is available on ubuntu-latest)
-        run: mvn test -Pci -B --no-transfer-progress
+      - name: Install MariaDB client
+        run: sudo apt-get update && sudo apt-get install -y mariadb-client
 
-      - name: Verify Coverage (JaCoCo)
-        # `@check` applies the execution's thresholds (line 60% / branch 50%)
-        run: mvn jacoco:check@check -B --no-transfer-progress
+      - name: Load canonical schema
+        run: >-
+          mysql --host=127.0.0.1 --port=3306 --user=root --password=root
+          < src/main/resources/schema.sql
+
+      - name: Run Tests with Coverage and Integration Tests
+        env:
+          DB_IT_URL: jdbc:mysql://127.0.0.1:3306/thuvien?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh
+          DB_IT_USER: root
+          DB_IT_PASSWORD: root
+        run: mvn -B verify -Pit --no-transfer-progress
 
       - name: Upload Coverage Report
         if: always()
@@ -130,7 +150,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: test-results
-          path: target/surefire-reports/
+          path: |
+            target/surefire-reports/
+            target/failsafe-reports/
           retention-days: 7
 
   # === STAGE 4: Build & Package ===

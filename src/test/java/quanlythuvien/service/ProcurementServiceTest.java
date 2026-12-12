@@ -283,6 +283,27 @@ class ProcurementServiceTest {
     }
 
     @Test
+    @DisplayName("createDraft tu choi don gia vuot tran DECIMAL(10,2)")
+    void createDraft_PriceAboveCap_Rejected() throws Exception {
+        assertThatThrownBy(() -> service.createDraft(SUPPLIER_ID,
+                List.of(new Item(DOC_ONE, FIRST_QUANTITY, new BigDecimal("100000000.00"))),
+                LIBRARIAN))
+                .isInstanceOf(LibraryException.class)
+                .hasMessageContaining("Đơn giá");
+        verify(orderDao, never()).insertOrder(any(), any());
+    }
+
+    @Test
+    @DisplayName("createDraft tu choi so luong vuot 9999")
+    void createDraft_QuantityAboveCap_Rejected() throws Exception {
+        assertThatThrownBy(() -> service.createDraft(SUPPLIER_ID,
+                List.of(new Item(DOC_ONE, 10000, DOC_ONE_PRICE)), LIBRARIAN))
+                .isInstanceOf(LibraryException.class)
+                .hasMessageContaining("Số lượng");
+        verify(orderDao, never()).insertOrder(any(), any());
+    }
+
+    @Test
     @DisplayName("approve va cancel dat audit actor truoc khi doi trang thai")
     void statusChanges_SetAuditActorFirst() throws Exception {
         givenOrder(PurchaseState.SUBMITTED);

@@ -194,6 +194,39 @@ class JdbcPurchaseOrderDaoTest {
     }
 
     @Test
+    @DisplayName("markApproved tu choi khi trang thai da doi")
+    void markApproved_StaleState_Rejected() throws Exception {
+        statement.on("executeUpdate", args -> 0);
+
+        assertThatThrownBy(() -> dao.markApproved(connection.proxy(Connection.class),
+                ORDER_ID, ADMIN, APPROVED_AT))
+                .isInstanceOf(SQLException.class)
+                .hasMessageContaining("Trạng thái");
+    }
+
+    @Test
+    @DisplayName("markReceived tu choi khi trang thai da doi")
+    void markReceived_StaleState_Rejected() throws Exception {
+        statement.on("executeUpdate", args -> 0);
+
+        assertThatThrownBy(() -> dao.markReceived(connection.proxy(Connection.class),
+                ORDER_ID, APPROVED_AT))
+                .isInstanceOf(SQLException.class)
+                .hasMessageContaining("Trạng thái");
+    }
+
+    @Test
+    @DisplayName("markCancelled tu choi khi trang thai da doi")
+    void markCancelled_StaleState_Rejected() throws Exception {
+        statement.on("executeUpdate", args -> 0);
+
+        assertThatThrownBy(() -> dao.markCancelled(connection.proxy(Connection.class),
+                ORDER_ID, "Giao trễ"))
+                .isInstanceOf(SQLException.class)
+                .hasMessageContaining("Trạng thái");
+    }
+
+    @Test
     @DisplayName("markApproved ghi nguoi duyet va thoi diem")
     void markApproved_BindsApprover() throws Exception {
         dao.markApproved(connection.proxy(Connection.class), ORDER_ID, ADMIN, APPROVED_AT);

@@ -41,7 +41,9 @@ public class ProcurementService {
     private static final int MONEY_SCALE = 2;
     private static final int MAX_REASON_LENGTH = 255;
     private static final int MIN_QUANTITY = 0;
+    private static final int MAX_QUANTITY = 9999;
     private static final int MIN_PRICE = 0;
+    private static final BigDecimal MAX_UNIT_PRICE = new BigDecimal("99999999.99");
     private static final BigDecimal MAX_TOTAL = new BigDecimal("9999999999.99");
     private static final String MISSING_ACTOR = "Thiếu người thực hiện thao tác";
     private static final String MISSING_ORDER = "Không tìm thấy đơn mua";
@@ -303,6 +305,9 @@ public class ProcurementService {
         if (quantity <= MIN_QUANTITY) {
             throw new LibraryException("Số lượng phải lớn hơn 0");
         }
+        if (quantity > MAX_QUANTITY) {
+            throw new LibraryException("Số lượng không được vượt quá " + MAX_QUANTITY);
+        }
     }
 
     private static void requirePrice(BigDecimal unitPrice) {
@@ -312,6 +317,9 @@ public class ProcurementService {
         if (unitPrice.stripTrailingZeros().scale() > MONEY_SCALE) {
             throw new LibraryException("Đơn giá chỉ được có tối đa " + MONEY_SCALE
                     + " chữ số thập phân");
+        }
+        if (unitPrice.compareTo(MAX_UNIT_PRICE) > 0) {
+            throw new LibraryException("Đơn giá không được vượt quá " + MAX_UNIT_PRICE);
         }
     }
 
