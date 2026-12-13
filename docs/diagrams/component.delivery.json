@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "1d9e7cb6-44bc-4d47-bd4e-3af0811c8e92",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\architecture-component-20261212-091130\\candidate.json",
+  "output": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\docs\\diagrams\\component.html",
+  "specification": {
+    "sha256": "8146bebc97ca59817ba52f27f844ed895d692b866be37b177fc5a2dec6eee9b9",
+    "bytes": 5230
+  },
+  "artifact": {
+    "sha256": "256b89a2e6ce86fae0d7653fa3d2fcb7d8d44ce7b5ad79686427edafb4dc4442",
+    "bytes": 850146
+  }
+}

@@ -1,222 +1,109 @@
-# QuanLyThuVien - Library Management System
+# QuanLyThuVien — Hệ thống quản lý thư viện
 
-> **Anti-Slop Software Factory Compliant** — Built with Maven, Checkstyle, SpotBugs, PMD, JaCoCo, Testcontainers
+Ứng dụng web quản lý thư viện viết bằng Java Servlet/JSP, đóng gói WAR, chạy trên Tomcat 8.5/9 với MariaDB. Đồ án môn Lập trình hướng đối tượng (2026).
 
-## 🏗️ Architecture
+## Chức năng
+
+| Module | Nội dung |
+|--------|----------|
+| TV1 — Danh mục và kho | Tài liệu (sách/tạp chí/ebook/báo cáo), tác giả, NXB, khu–kệ–ô, bản sao vật lý |
+| TV2 — Mượn trả | Mượn tại quầy, tự lấy sách bằng QR (TTL 120 s, dùng một lần), trả, hậu kiểm, đặt trước FIFO giữ 72 h |
+| TV3 — Bạn đọc | Đăng nhập PBKDF2, ba vai trò, hồ sơ, đổi mật khẩu, khoá tài khoản |
+| TV4 — Phạt và mua sắm | Phạt trễ/hư hỏng/mất (trần 100 %), thu phạt, miễn phạt có lý do, đơn mua, duyệt, nhận hàng, ngân sách |
+| TV5 — Báo cáo | Bốn báo cáo tổng hợp, xuất CSV (giới hạn 100 dòng, chống formula injection), nhật ký và thông báo |
+
+## Kiến trúc
+
+N-Tier: `web/filter` (Encoding → Auth → Role → Csrf) → `web/servlet` (21 servlet) → `service` (19 lớp) → `dao` (14 lớp `Jdbc*Dao`) → MariaDB.
 
 ```
-src/
-├── main/
-│   ├── java/
-│   │   └── quanlythuvien/
-│   │       ├── QuanLyThuVien.java          # Main entry + health check
-│   │       ├── service/
-│   │       │   ├── AuthService.java        # PBKDF2 login, session mgmt
-│   │       │   └── QrTokenService.java     # Short-lived QR tokens (BR-50..52)
-│   │       └── util/
-│   │           └── DatabaseConnection.java # HikariCP pool (configurable)
-│   └── resources/
-│       ├── logback.xml                     # Structured logging
-│       └── schema.sql                      # DB schema (for reference)
-└── test/
-    ├── java/
-    │   └── quanlythuvien/
-    │       ├── service/AuthServiceTest.java      # Unit tests (Mockito)
-    │       └── util/DatabaseConnectionTest.java  # Integration tests (Testcontainers)
-    └── resources/
-        └── schema.sql                          # Testcontainers init script
+src/main/java/quanlythuvien/
+├── model/     record bất biến dùng chung
+├── dao/       Jdbc*Dao + interface + TransactionSupport
+├── service/   AuthService, LoanService, FineService, ReservationService, ...
+├── util/      DatabaseConnection (HikariCP), Barcodes
+└── web/       filter/, servlet/, AppContextListener
+src/main/webapp/WEB-INF/views/   28 trang JSP, không truy cập trực tiếp được
+src/main/resources/schema.sql    27 bảng, 2 view, 3 procedure, 12 trigger
+docs/seed-data.sql               dữ liệu mẫu cho demo
+docs/diagrams/                   9 biểu đồ UML (HTML + PNG)
 ```
 
-## 🚀 Quick Start
+## Yêu cầu
 
-### Prerequisites
-- **Java 17+** (Temurin/OpenJDK)
-- **Maven 3.9+**
-- **MySQL 8.0+** (or use Testcontainers for tests)
+- JDK 17 trở lên (build với `source/target 17`)
+- MariaDB 10.x hoặc MySQL 8.0.16+ (cần `CHECK` constraint thật)
+- Tomcat 8.5 hoặc 9 (WAR dùng `javax.servlet`; **không** chạy trên Tomcat 10+)
+- Không cần cài Maven: dùng `mvnw.cmd` (Maven Wrapper 3.9.9)
 
-### Development Setup
-
-Use the Maven Wrapper (`mvnw`/`mvnw.cmd`) as the primary build path; a global Maven
-installation is not required (the wrapper downloads Maven 3.9.9 on first run).
-Windows commands are shown below.
+## Cài đặt
 
 ```powershell
-# 1. Clone & enter
-cd Do_An_Java
+# 1. Tạo schema và dữ liệu mẫu
+mysql -h 127.0.0.1 -P 3307 -u root < src\main\resources\schema.sql
+mysql -h 127.0.0.1 -P 3307 -u root < docs\seed-data.sql
 
-# 2. Configure DB (optional - uses localhost:3307/thuvien by default)
-$env:DB_URL = "jdbc:mysql://localhost:3307/thuvien"
-$env:DB_USER = "root"
-$env:DB_PASSWORD = "yourpassword"
-
-# 3. Run unit tests (integration tests tagged `integration` are skipped without Docker)
-.\mvnw.cmd -B test
-
-# 4. Full build with quality gates
+# 2. Build kèm toàn bộ quality gate
 .\mvnw.cmd -B clean verify
 
-# 5. Package the web application (WAR)
+# 3. Đóng gói và triển khai
 .\mvnw.cmd -B -DskipTests package
+Copy-Item target\quanlythuvien-1.0.0-SNAPSHOT.war C:\xampp\tomcat\webapps\quanlythuvien.war
+C:\xampp\tomcat\bin\startup.bat
 ```
 
-The build now produces `target/quanlythuvien-1.0.0-SNAPSHOT.war`
-(Servlet 3.1, `javax.servlet` namespace). It runs on both Tomcat 8.5 (XAMPP)
-and Tomcat 9; it does not run on Tomcat 10+ (jakarta namespace).
+Mở `http://localhost:8080/quanlythuvien/` — trang chủ chuyển tới `/login`.
 
-### Deploy the WAR on Tomcat 8.5/9 (Windows, XAMPP)
+### Cấu hình
+
+| Biến môi trường | Mặc định | Ý nghĩa |
+|-----------------|----------|---------|
+| `DB_URL` | `jdbc:mysql://localhost:3307/thuvien` | Chuỗi kết nối |
+| `DB_USER` | `root` | Tài khoản CSDL |
+| `DB_PASSWORD` | (rỗng) | Mật khẩu CSDL |
+| `LOG_DIR` | `logs/` | Nơi ghi log |
+
+Không có thông tin đăng nhập nào bị viết cứng trong mã nguồn.
+
+### Tài khoản demo
+
+| Tài khoản | Mật khẩu | Vai trò |
+|-----------|----------|---------|
+| `admin` | `123456` | Quản trị |
+| `librarian1` | `123456` | Thủ thư |
+| `reader1` … `reader5` | `123456` | Bạn đọc |
+
+## Kiểm thử
 
 ```powershell
-# 1. Package
-.\mvnw.cmd -B -DskipTests package
+# Unit test + quality gate (không cần CSDL)
+.\mvnw.cmd -B clean verify
 
-# 2. Copy with the name that defines the context path
-Copy-Item target\quanlythuvien-1.0.0-SNAPSHOT.war C:\xampp\tomcat\webapps\quanlythuvien.war
-
-# 3. Start Tomcat (CATALINA_HOME/JAVA_HOME must be set)
-C:\xampp\tomcat\bin\startup.bat
-
-# 4. Open http://localhost:8080/quanlythuvien/
-#    / redirects to /login, which currently renders the placeholder login page.
+# Thêm integration test trên MariaDB thật
+$env:DB_IT_URL='jdbc:mysql://127.0.0.1:3307/thuvien?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh'
+.\mvnw.cmd -B verify -Pit
 ```
 
-Notes:
-- The WAR is built for Servlet 3.1, so it deploys without descriptor warnings on
-  Tomcat 8.5 (XAMPP) and Tomcat 9.
-- The script `mvnw.cmd` (Maven Wrapper 3.3.4) downloads Maven 3.9.9 on first run;
-  no global Maven installation or PATH change is required.
+| Hạng mục | Kết quả hiện tại |
+|----------|------------------|
+| Unit test | 385 test / 48 lớp — 0 lỗi |
+| Integration test | 10 test / 4 lớp (`PurchaseReceiveIT`, `LoanDaoIT`, `FineDaoIT`, `ReservationDaoIT`) |
+| Phủ dòng / nhánh | 56,6 % / 45,6 % (ngưỡng 45 % / 35 %) |
+| Checkstyle · SpotBugs · PMD | 0 vi phạm |
 
-### Docker (Production)
+IT tự bỏ qua khi thiếu `DB_IT_URL`; mỗi lớp IT tự tạo và xoá dữ liệu tiền tố `IT*`. CI (`.github/workflows/ci.yml`) chạy 5 job, có MariaDB service container và bước kiểm tra IT thật sự chạy (fail nếu báo cáo `tests="0"`).
 
-> Dockerfile sẽ được cập nhật ở Task 15; hiện dùng Tomcat local.
+## Tài liệu
 
-```bash
-# Build image
-docker build -t quanlythuvien .
+| Tệp | Nội dung |
+|-----|----------|
+| `docs/bao-cao.docx` / `.md` | Báo cáo đồ án đủ 7 mục theo yêu cầu |
+| `docs/test-data.md` | 12 ca kiểm thử và cách chạy |
+| `docs/demo-script.md` | Kịch bản demo 7 bước |
+| `docs/diagrams/` | 9 biểu đồ UML (use case, lớp, hoạt động, tuần tự, trạng thái, thành phần, triển khai) |
+| `docs/seed-data.sql` | Dữ liệu mẫu 7 tài khoản, 27 bản sao, 10 phiếu mượn |
 
-# Run with MySQL
-docker run -d --name mysql \
-  -e MYSQL_ROOT_PASSWORD=secret \
-  -e MYSQL_DATABASE=thuvien \
-  mysql:8.3
+## Ghi chú
 
-docker run -d --name app \
-  --link mysql:db \
-  -e DB_URL=jdbc:mysql://db:3306/thuvien \
-  -e DB_USER=root \
-  -e DB_PASSWORD=secret \
-  quanlythuvien
-```
-
-## 🛡️ Quality Gates (Anti-Slop Factory Rules)
-
-| Rule | Tool | Gate |
-|------|------|------|
-| **#3 Plan before build** | ADR docs, PR template | Required before merge |
-| **#6 Let agents test** | JUnit 5 + Testcontainers | Unit + Integration tests |
-| **#7 Fight slop with lint** | Checkstyle + SpotBugs + PMD | **Fail build on any violation** |
-| **#10 Evaluate everything** | JaCoCo | Line ≥ 45%, Branch ≥ 35% (bootstrap) |
-| **#11 Unified Forge** | Maven + GitHub Actions | Single pipeline: validate → analyze → test → build → security |
-| **#12 Human review matters** | PR template + Required reviewers | No auto-merge |
-
-### Local Quality Checks
-```bash
-# Fast feedback loop (< 30s)
-mvn validate checkstyle:check
-
-# Full static analysis
-mvn spotbugs:check pmd:check
-
-# Test with coverage
-mvn test jacoco:check@check
-
-# Security scan
-mvn org.owasp:dependency-check-maven:check
-```
-
-## 📊 GitHub Actions Pipeline
-
-```yaml
-# .github/workflows/ci.yml
-validate → static-analysis → test → build → dependency-check → pr-gate
-```
-
-**Status badges:**
-- ![Build](https://github.com/yourorg/quanlythuvien/actions/workflows/ci.yml/badge.svg)
-- ![Coverage](https://img.shields.io/badge/coverage-45%25-yellowgreen)
-- ![Quality Gate](https://img.shields.io/badge/quality-passing-brightgreen)
-
-## 🗄️ Database Schema
-
-Located at `src/main/resources/schema.sql` (copied to `src/test/resources/` for Testcontainers).
-
-**Core Modules:**
-- **TV1**: Documents, Categories, Zones, Shelves, Slots
-- **TV2**: Document Copies, Loans, Reservations, Fines, QR Tokens
-- **TV3**: Persons (Reader/Librarian/Admin), Auth (PBKDF2)
-- **TV4**: Purchase Orders, Suppliers, Budget
-- **TV5**: Notifications, Audit Log
-
-**Key Business Rules Enforced in DB:**
-- Triggers: QR checkout/return, fine calculation, copy state machine, slot capacity
-- Procedures: Account unlock, inspection, reservation expiry
-- Views: Availability, Copy location
-
-## 🔧 Configuration
-
-| Property | Default | Description |
-|----------|---------|-------------|
-| `db.url` | `jdbc:mysql://localhost:3307/thuvien` | JDBC URL |
-| `db.user` | `root` | DB username |
-| `db.password` | `` | DB password |
-| `db.pool.maxSize` | `20` | HikariCP max pool size |
-| `db.pool.minIdle` | `5` | HikariCP min idle connections |
-| `LOG_DIR` | `logs/` | Log output directory |
-
-## 🧪 Testing Strategy
-
-### Unit Tests (Fast, Isolated)
-```bash
-mvn test -Dtest=AuthServiceTest
-```
-- Mockito for DB/external dependencies
-- Pure function testing (hashing, validation)
-- **Target**: < 5s execution
-
-### Integration Tests (Real DB)
-```bash
-mvn test -Dtest=DatabaseConnectionTest
-```
-- Testcontainers spins up real MySQL 8.3
-- Schema initialized from `schema.sql`
-- **Target**: < 30s execution
-
-### Coverage Report
-```bash
-mvn jacoco:report
-# Open target/site/jacoco/index.html
-```
-
-## 📝 Development Workflow
-
-1. **Plan**: Create ADR / update docs before coding
-2. **Branch**: `feature/<issue-id>-short-description`
-3. **Code**: Write tests first (TDD), then implementation
-4. **Validate**: `mvn validate checkstyle:check spotbugs:check pmd:check test jacoco:check@check`
-5. **PR**: Fill PR template, request review
-6. **Merge**: After CI passes + human approval
-
-## 📚 Anti-Slop Manifesto Compliance
-
-This project follows the [Anti-Slop Manifesto](https://slopmanifesto.com):
-
-| Value | Implementation |
-|-------|----------------|
-| Outcomes over Outputs | PRs require working feature + tests, not just lines of code |
-| Understanding over Speed | ADR docs, code comments, explicit error handling |
-| Your thinking over Model's draft | Human writes tests & contracts; agent assists implementation |
-| Better work over Easier work | Quality gates block slop; no `// TODO` without ticket |
-| Fix the system over Delegate output | CI pipeline catches issues early; root cause in retro |
-
-## 📄 License
-
-Proprietary - Course Project (Do An Java 2026)
+- Thư mục `QuanLyThuVien/` là cây NetBeans cũ, chỉ giữ để tham khảo; mã nguồn chính thức nằm trong `src/`.
+- Kiểm thử không dùng Testcontainers (máy phát triển không có Docker); IT kết nối MariaDB qua `DB_IT_URL` hoặc dùng service container trong CI.

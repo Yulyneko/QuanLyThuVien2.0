@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "43d6f877-58e6-4da4-b1f0-180ee33ca797",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\workflow-activity-checkout-20261212-091130\\candidate.json",
+  "output": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\docs\\diagrams\\activity-checkout.html",
+  "specification": {
+    "sha256": "971078b1cc4b0475ff070ae122f864f749c5f67dc87c7efb18a7509b988df814",
+    "bytes": 5376
+  },
+  "artifact": {
+    "sha256": "da7870bc34d5bfc03def2a5dcb85fb97ea64e27da4c10c2e5bd448a5a5983449",
+    "bytes": 848348
+  }
+}

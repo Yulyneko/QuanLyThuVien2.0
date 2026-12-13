@@ -41,6 +41,10 @@ không đụng `LIB1`, `DOC1`, `CP1`, `CP2`.
   `ITR*` (ReservationDaoIT), `IT*` (PurchaseReceiveIT).
 - Sau mỗi lần chạy, kiểm tra lại bằng:
   `SELECT COUNT(*) FROM thuvien.person WHERE id LIKE 'IT%';` (kỳ vọng 0) và
-  `SELECT id, barcode, status FROM thuvien.document_copy;` (kỳ vọng `CP1/CP2`).
+  `SELECT id, barcode, status FROM thuvien.document_copy;` (kỳ vọng không có bản
+  sao nào mang tiền tố `IT`).
+- Bộ dữ liệu demo (`docs/seed-data.sql`) có 7 tài khoản, 27 bản sao (`CP001`…),
+  10 phiếu mượn, 2 đặt trước, 4 khoản phạt, 3 nhà cung cấp, 4 đơn mua và 2 ngân
+  sách — đủ để đi hết kịch bản trong `docs/demo-script.md`.
 - `acquired_date` của bản sao nhận hàng vẫn để trống (minor Task 12 hoãn lại vì
   phải đổi chữ ký `CopyDao` ở 3 tầng).

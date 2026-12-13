@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "e33ade86-d15a-44dd-ab39-24c72031bec2",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\sequence-checkout-20261212-091130\\candidate.json",
+  "output": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\docs\\diagrams\\sequence-checkout.html",
+  "specification": {
+    "sha256": "5175fba6274d277f18b12540612f7780f06bf4754414747fde2c0980f6284a3a",
+    "bytes": 6624
+  },
+  "artifact": {
+    "sha256": "37da6db9f1bf4b4942e69ad87247bb861bdbab34337a7cb9b63f258dd949a069",
+    "bytes": 850446
+  }
+}
