@@ -304,6 +304,35 @@ class ProcurementServiceTest {
     }
 
     @Test
+    @DisplayName("createDraft chap nhan dung tran don gia 99.999.999,99")
+    void createDraft_PriceAtCap_Accepted() throws Exception {
+        when(orderDao.documentTitle(connection, DOC_ONE)).thenReturn(Optional.of("Lập trình Java"));
+        when(orderDao.insertOrder(eq(connection), any())).thenReturn(ORDER_ID);
+
+        BigDecimal maxPrice = new BigDecimal("99999999.99");
+        String id = service.createDraft(SUPPLIER_ID,
+                List.of(new Item(DOC_ONE, 1, maxPrice)), LIBRARIAN);
+
+        assertThat(id).isEqualTo(ORDER_ID);
+        verify(orderDao).insertItem(connection, ORDER_ID, new Item(DOC_ONE, 1, maxPrice),
+                "Lập trình Java");
+    }
+
+    @Test
+    @DisplayName("createDraft chap nhan dung tran so luong 9999")
+    void createDraft_QuantityAtCap_Accepted() throws Exception {
+        when(orderDao.documentTitle(connection, DOC_ONE)).thenReturn(Optional.of("Lập trình Java"));
+        when(orderDao.insertOrder(eq(connection), any())).thenReturn(ORDER_ID);
+
+        String id = service.createDraft(SUPPLIER_ID,
+                List.of(new Item(DOC_ONE, 9999, DOC_ONE_PRICE)), LIBRARIAN);
+
+        assertThat(id).isEqualTo(ORDER_ID);
+        verify(orderDao).insertItem(connection, ORDER_ID,
+                new Item(DOC_ONE, 9999, DOC_ONE_PRICE), "Lập trình Java");
+    }
+
+    @Test
     @DisplayName("approve va cancel dat audit actor truoc khi doi trang thai")
     void statusChanges_SetAuditActorFirst() throws Exception {
         givenOrder(PurchaseState.SUBMITTED);

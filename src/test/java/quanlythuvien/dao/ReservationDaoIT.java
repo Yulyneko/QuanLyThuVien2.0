@@ -159,6 +159,9 @@ class ReservationDaoIT {
                     NEXT_RESERVATION, READER_TWO, BOOK_ID);
         }
 
+        assumeTrue(foreignReservationCount() == 0,
+                "dev DB has real reservations; skipping the global hold sweep");
+
         reservations.expireHolds();
 
         try (Connection connection = dataSource.getConnection()) {
@@ -231,6 +234,19 @@ class ReservationDaoIT {
             execute(connection, "DELETE FROM shelf WHERE id = ?", SHELF_ID);
             execute(connection, "DELETE FROM zone WHERE id = ?", ZONE_ID);
             execute(connection, "DELETE FROM loan_policy WHERE id = ?", POLICY_ID);
+        }
+    }
+
+    private static int foreignReservationCount() throws SQLException {
+        try (Connection connection = dataSource.getConnection();
+             PreparedStatement statement = connection.prepareStatement(
+                     "SELECT COUNT(*) FROM reservation WHERE reader_id NOT IN (?, ?)")) {
+            statement.setString(1, READER_ONE);
+            statement.setString(2, READER_TWO);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                assertThat(resultSet.next()).isTrue();
+                return resultSet.getInt(1);
+            }
         }
     }
 

@@ -137,6 +137,18 @@ jobs:
           DB_IT_PASSWORD: root
         run: mvn -B verify -Pit --no-transfer-progress
 
+      - name: Assert integration tests executed
+        run: |
+          set -euo pipefail
+          ls target/failsafe-reports/TEST-*.xml
+          count=$(ls target/failsafe-reports/TEST-*.xml | wc -l)
+          echo "Failsafe suites: $count"
+          test "$count" -ge 4
+          if grep -l 'tests="0"' target/failsafe-reports/TEST-*.xml; then
+            echo "::error::An integration test suite ran 0 tests (DB_IT_URL wiring or @BeforeAll broke)"
+            exit 1
+          fi
+
       - name: Upload Coverage Report
         if: always()
         uses: actions/upload-artifact@v4
