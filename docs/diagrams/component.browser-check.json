@@ -6,11 +6,11 @@
   "status": "pass",
   "visualReview": "not-requested",
   "provenance": "current",
-  "deliveryReceiptId": "1d9e7cb6-44bc-4d47-bd4e-3af0811c8e92",
+  "deliveryReceiptId": "57718098-b649-4958-8613-ef76283b6b0f",
   "artifact": {
     "path": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\docs\\diagrams\\component.html",
-    "sha256": "256b89a2e6ce86fae0d7653fa3d2fcb7d8d44ce7b5ad79686427edafb4dc4442",
-    "bytes": 850146
+    "sha256": "5cd54df38de8c39ce5a2ea746ac3828c85f1aa0c4b004cbde4e75023f716bc94",
+    "bytes": 949547
   },
   "state": {
     "detail": "read",
@@ -54,7 +54,7 @@
         "viewBoxWidth": 1410,
         "minimumProjectedNodeTextPx": 6.204964539007093,
         "minimumProjectedNonEdgeTextPx": 6.204964539007093,
-        "minimumProjectedEdgeTextPx": 7.636879432624114,
+        "minimumProjectedEdgeTextPx": 9.546099290780143,
         "minimumProjectedNodeText": "DatabaseConnection · PasswordHasher · Barcodes",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
@@ -104,7 +104,7 @@
         "viewBoxWidth": 1410,
         "minimumProjectedNodeTextPx": 6.5,
         "minimumProjectedNonEdgeTextPx": 6.5,
-        "minimumProjectedEdgeTextPx": 8,
+        "minimumProjectedEdgeTextPx": 10,
         "minimumProjectedNodeText": "DatabaseConnection · PasswordHasher · Barcodes",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
@@ -154,7 +154,7 @@
         "viewBoxWidth": 1410,
         "minimumProjectedNodeTextPx": 6.5,
         "minimumProjectedNonEdgeTextPx": 6.5,
-        "minimumProjectedEdgeTextPx": 8,
+        "minimumProjectedEdgeTextPx": 10,
         "minimumProjectedNodeText": "DatabaseConnection · PasswordHasher · Barcodes",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
@@ -204,7 +204,7 @@
         "viewBoxWidth": 1410,
         "minimumProjectedNodeTextPx": 6.5,
         "minimumProjectedNonEdgeTextPx": 6.5,
-        "minimumProjectedEdgeTextPx": 8,
+        "minimumProjectedEdgeTextPx": 10,
         "minimumProjectedNodeText": "DatabaseConnection · PasswordHasher · Barcodes",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
@@ -307,7 +307,7 @@
         "viewBoxWidth": 1410,
         "minimumProjectedNodeTextPx": 6.204964539007093,
         "minimumProjectedNonEdgeTextPx": 6.204964539007093,
-        "minimumProjectedEdgeTextPx": 7.636879432624114,
+        "minimumProjectedEdgeTextPx": 9.546099290780143,
         "minimumProjectedNodeText": "DatabaseConnection · PasswordHasher · Barcodes",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
@@ -357,7 +357,7 @@
         "viewBoxWidth": 1410,
         "minimumProjectedNodeTextPx": 6.5,
         "minimumProjectedNonEdgeTextPx": 6.5,
-        "minimumProjectedEdgeTextPx": 8,
+        "minimumProjectedEdgeTextPx": 10,
         "minimumProjectedNodeText": "DatabaseConnection · PasswordHasher · Barcodes",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
@@ -407,7 +407,7 @@
         "viewBoxWidth": 1410,
         "minimumProjectedNodeTextPx": 6.5,
         "minimumProjectedNonEdgeTextPx": 6.5,
-        "minimumProjectedEdgeTextPx": 8,
+        "minimumProjectedEdgeTextPx": 10,
         "minimumProjectedNodeText": "DatabaseConnection · PasswordHasher · Barcodes",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
@@ -457,7 +457,7 @@
         "viewBoxWidth": 1410,
         "minimumProjectedNodeTextPx": 6.5,
         "minimumProjectedNonEdgeTextPx": 6.5,
-        "minimumProjectedEdgeTextPx": 8,
+        "minimumProjectedEdgeTextPx": 10,
         "minimumProjectedNodeText": "DatabaseConnection · PasswordHasher · Barcodes",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
@@ -512,7 +512,7 @@
         "viewBoxWidth": 1410,
         "minimumProjectedNodeTextPx": 6.204964539007093,
         "minimumProjectedNonEdgeTextPx": 6.204964539007093,
-        "minimumProjectedEdgeTextPx": 7.636879432624114,
+        "minimumProjectedEdgeTextPx": 9.546099290780143,
         "minimumProjectedNodeText": "DatabaseConnection · PasswordHasher · Barcodes",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
@@ -562,7 +562,7 @@
         "viewBoxWidth": 1410,
         "minimumProjectedNodeTextPx": 6.5,
         "minimumProjectedNonEdgeTextPx": 6.5,
-        "minimumProjectedEdgeTextPx": 8,
+        "minimumProjectedEdgeTextPx": 10,
         "minimumProjectedNodeText": "DatabaseConnection · PasswordHasher · Barcodes",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
@@ -612,7 +612,7 @@
         "viewBoxWidth": 1410,
         "minimumProjectedNodeTextPx": 6.5,
         "minimumProjectedNonEdgeTextPx": 6.5,
-        "minimumProjectedEdgeTextPx": 8,
+        "minimumProjectedEdgeTextPx": 10,
         "minimumProjectedNodeText": "DatabaseConnection · PasswordHasher · Barcodes",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
@@ -662,7 +662,7 @@
         "viewBoxWidth": 1410,
         "minimumProjectedNodeTextPx": 6.5,
         "minimumProjectedNonEdgeTextPx": 6.5,
-        "minimumProjectedEdgeTextPx": 8,
+        "minimumProjectedEdgeTextPx": 10,
         "minimumProjectedNodeText": "DatabaseConnection · PasswordHasher · Barcodes",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
@@ -691,7 +691,7 @@
     "contactSheet": null
   },
   "sidecars": {
-    "directory": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\review-comp-6",
+    "directory": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\upd-comp",
     "receipt": "component.browser-check.json",
     "files": []
   }

@@ -6,11 +6,11 @@
   "status": "pass",
   "visualReview": "not-requested",
   "provenance": "current",
-  "deliveryReceiptId": "e33ade86-d15a-44dd-ab39-24c72031bec2",
+  "deliveryReceiptId": "172bdfc2-afa4-46db-a05a-036c49196d35",
   "artifact": {
     "path": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\docs\\diagrams\\sequence-checkout.html",
-    "sha256": "37da6db9f1bf4b4942e69ad87247bb861bdbab34337a7cb9b63f258dd949a069",
-    "bytes": 850446
+    "sha256": "e494b05ddfa1a49ce1eaa5f1f95234645e0216060dbf1d9fa56a2a81c07f2f89",
+    "bytes": 949704
   },
   "state": {
     "detail": "read",
@@ -82,7 +82,7 @@
         "innerWidth": 1600,
         "innerHeight": 1000,
         "scrollWidth": 1600,
-        "scrollHeight": 1359,
+        "scrollHeight": 1358,
         "overflowX": false,
         "overflowY": true,
         "verticalScrollAccepted": true,
@@ -335,7 +335,7 @@
         "innerWidth": 1600,
         "innerHeight": 1000,
         "scrollWidth": 1600,
-        "scrollHeight": 1359,
+        "scrollHeight": 1358,
         "overflowX": false,
         "overflowY": true,
         "verticalScrollAccepted": true,
@@ -540,7 +540,7 @@
         "innerWidth": 1600,
         "innerHeight": 1000,
         "scrollWidth": 1600,
-        "scrollHeight": 1359,
+        "scrollHeight": 1358,
         "overflowX": false,
         "overflowY": true,
         "verticalScrollAccepted": true,
@@ -691,7 +691,7 @@
     "contactSheet": null
   },
   "sidecars": {
-    "directory": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\review-seq-4",
+    "directory": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\upd-seq",
     "receipt": "sequence-checkout.browser-check.json",
     "files": []
   }

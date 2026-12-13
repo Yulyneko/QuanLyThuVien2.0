@@ -12,8 +12,8 @@
   },
   "artifact": {
     "path": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\docs\\diagrams\\component.html",
-    "sha256": "256b89a2e6ce86fae0d7653fa3d2fcb7d8d44ce7b5ad79686427edafb4dc4442",
-    "bytes": 850146
+    "sha256": "5cd54df38de8c39ce5a2ea746ac3828c85f1aa0c4b004cbde4e75023f716bc94",
+    "bytes": 949547
   },
   "gates": {
     "validate": "pass",
@@ -38,12 +38,14 @@
           "zh-TW",
           "es",
           "ko",
-          "ar"
+          "ar",
+          "ru",
+          "th"
         ]
       },
       "supportedFixes": [
         "Supply meta.translations for this locale.",
-        "Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar."
+        "Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar, ru, th."
       ]
     }
   ],
@@ -53,25 +55,22 @@
     "truncated": false
   },
   "evidence": {
-    "receipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\review-comp-6\\component.finalize.json",
-    "summaryReceipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\review-comp-6\\component.finalize-summary.json",
-    "browserCheckReceipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\review-comp-6\\component.browser-check.json"
+    "receipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\upd-comp\\component.finalize.json",
+    "summaryReceipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\upd-comp\\component.finalize-summary.json",
+    "browserCheckReceipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\upd-comp\\component.browser-check.json"
   },
   "update": {
-    "status": "update_available",
-    "installedVersion": "3.2.0",
+    "status": "current",
+    "installedVersion": "3.3.5",
     "availableVersion": "3.3.5",
-    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.5",
-    "severity": "normal",
-    "summary": "Fixes the macOS Chrome disk leak in visual-check, speeds up Architecture routing ~28%, adds Thai locale, and ships Light-DOM Explainer and layout updates.",
-    "checkedAt": "2026-12-13T03:04:20.955Z",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-13T03:42:20.517Z",
     "source": "cache",
-    "noticeRequired": true,
-    "noticeText": "Archify update: 3.2.0 → 3.3.5. A previous check at 2026-12-13T03:04:20.955Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.5. Would you like me to update Archify?",
-    "eventKey": "archify@sha256:9bd02384334090925b39bd08475b08853969c123bd8d120e85eefcc11c903277"
+    "noticeRequired": false,
+    "noticeText": null
   },
   "visualReview": "not-requested",
-  "durationMs": 2888,
+  "durationMs": 3517,
   "browserCheck": {
     "requested": true,
     "ran": true

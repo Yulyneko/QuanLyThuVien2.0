@@ -12,8 +12,8 @@
   },
   "artifact": {
     "path": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\docs\\diagrams\\activity-checkout.html",
-    "sha256": "da7870bc34d5bfc03def2a5dcb85fb97ea64e27da4c10c2e5bd448a5a5983449",
-    "bytes": 848348
+    "sha256": "91be79890d2114a0390f93420ac3b7b8848a7a964a5a7932852018ba8f7fb8ac",
+    "bytes": 947596
   },
   "gates": {
     "validate": "pass",
@@ -22,6 +22,42 @@
     "browser-check": "pass"
   },
   "diagnostics": [
+    {
+      "code": "composition/ambiguous-corridor",
+      "severity": "warning",
+      "message": "[composition/ambiguous-corridor] standard workflow edges[3] \"service\" -> \"lockcopy\" shares a 21px corridor with edges[5] \"lockreader\" -> \"service\" at [520.4, 269] -> [520.4, 290] (segments 0 and 0; minimum 8px) — if the authored route/fromSide/toSide are not required by the user, remove them so the renderer can re-plan; otherwise preserve that intent and adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge.",
+      "subject": {
+        "diagramType": "workflow",
+        "collection": "edges",
+        "index": 3,
+        "from": "service",
+        "to": "lockcopy"
+      },
+      "evidence": {
+        "otherRelationship": {
+          "diagramType": "workflow",
+          "collection": "edges",
+          "index": 5,
+          "from": "lockreader",
+          "to": "service"
+        },
+        "overlapLengthPx": 21,
+        "minimumPx": 8,
+        "from": [
+          520.4000000000001,
+          269
+        ],
+        "to": [
+          520.4000000000001,
+          290
+        ],
+        "segmentIndex": 0,
+        "otherSegmentIndex": 0
+      },
+      "supportedFixes": [
+        "if the authored route/fromSide/toSide are not required by the user, remove them so the renderer can re-plan; otherwise preserve that intent and adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge"
+      ]
+    },
     {
       "code": "i18n/locale-fallback",
       "severity": "warning",
@@ -38,40 +74,39 @@
           "zh-TW",
           "es",
           "ko",
-          "ar"
+          "ar",
+          "ru",
+          "th"
         ]
       },
       "supportedFixes": [
         "Supply meta.translations for this locale.",
-        "Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar."
+        "Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar, ru, th."
       ]
     }
   ],
   "diagnosticSummary": {
-    "total": 1,
-    "shown": 1,
+    "total": 2,
+    "shown": 2,
     "truncated": false
   },
   "evidence": {
-    "receipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\review-act-11\\activity-checkout.finalize.json",
-    "summaryReceipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\review-act-11\\activity-checkout.finalize-summary.json",
-    "browserCheckReceipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\review-act-11\\activity-checkout.browser-check.json"
+    "receipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\upd-act\\activity-checkout.finalize.json",
+    "summaryReceipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\upd-act\\activity-checkout.finalize-summary.json",
+    "browserCheckReceipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\upd-act\\activity-checkout.browser-check.json"
   },
   "update": {
-    "status": "update_available",
-    "installedVersion": "3.2.0",
+    "status": "current",
+    "installedVersion": "3.3.5",
     "availableVersion": "3.3.5",
-    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.5",
-    "severity": "normal",
-    "summary": "Fixes the macOS Chrome disk leak in visual-check, speeds up Architecture routing ~28%, adds Thai locale, and ships Light-DOM Explainer and layout updates.",
-    "checkedAt": "2026-12-13T03:04:20.955Z",
-    "source": "cache",
-    "noticeRequired": true,
-    "noticeText": "Archify update: 3.2.0 → 3.3.5. A previous check at 2026-12-13T03:04:20.955Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.5. Would you like me to update Archify?",
-    "eventKey": "archify@sha256:9bd02384334090925b39bd08475b08853969c123bd8d120e85eefcc11c903277"
+    "releaseNotes": null,
+    "checkedAt": "2026-12-13T03:42:20.517Z",
+    "source": "network",
+    "noticeRequired": false,
+    "noticeText": null
   },
   "visualReview": "not-requested",
-  "durationMs": 2919,
+  "durationMs": 3621,
   "browserCheck": {
     "requested": true,
     "ran": true

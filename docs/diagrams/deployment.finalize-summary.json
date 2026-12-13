@@ -12,8 +12,8 @@
   },
   "artifact": {
     "path": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\docs\\diagrams\\deployment.html",
-    "sha256": "c162dd5dc602358cd555b609bfff3be22d5653c58316c03f3b64a0235c4a968b",
-    "bytes": 847316
+    "sha256": "df3d06fee52c429fc80d32f03d17a5d88465f272bf95fa0ec0a577a661b716b0",
+    "bytes": 946699
   },
   "gates": {
     "validate": "pass",
@@ -38,12 +38,14 @@
           "zh-TW",
           "es",
           "ko",
-          "ar"
+          "ar",
+          "ru",
+          "th"
         ]
       },
       "supportedFixes": [
         "Supply meta.translations for this locale.",
-        "Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar."
+        "Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar, ru, th."
       ]
     }
   ],
@@ -53,69 +55,24 @@
     "truncated": false
   },
   "evidence": {
-    "receipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\docs\\diagrams\\deployment.finalize.json",
-    "summaryReceipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\docs\\diagrams\\deployment.finalize-summary.json",
-    "browserCheckReceipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\docs\\diagrams\\deployment.browser-check.json"
+    "receipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\upd-dep\\deployment.finalize.json",
+    "summaryReceipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\upd-dep\\deployment.finalize-summary.json",
+    "browserCheckReceipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\upd-dep\\deployment.browser-check.json"
   },
   "update": {
-    "status": "update_available",
-    "installedVersion": "3.2.0",
+    "status": "current",
+    "installedVersion": "3.3.5",
     "availableVersion": "3.3.5",
-    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.5",
-    "severity": "normal",
-    "summary": "Fixes the macOS Chrome disk leak in visual-check, speeds up Architecture routing ~28%, adds Thai locale, and ships Light-DOM Explainer and layout updates.",
-    "checkedAt": "2026-12-12T02:12:54.928Z",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-13T03:42:20.517Z",
     "source": "cache",
-    "noticeRequired": true,
-    "noticeText": "Archify update: 3.2.0 → 3.3.5. A previous check at 2026-12-12T02:12:54.928Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.5. Would you like me to update Archify?",
-    "eventKey": "archify@sha256:9bd02384334090925b39bd08475b08853969c123bd8d120e85eefcc11c903277"
+    "noticeRequired": false,
+    "noticeText": null
   },
   "visualReview": "not-requested",
-  "durationMs": 4727,
+  "durationMs": 3663,
   "browserCheck": {
     "requested": true,
     "ran": true
-  },
-  "visualReviewRecommendation": {
-    "action": "inspect-route-readability",
-    "signals": {
-      "routesOverSuggestedBends": 2
-    },
-    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
-    "affectedRoutes": {
-      "crossings": [],
-      "detours": [
-        {
-          "relationship": {
-            "id": "browser-tomcat",
-            "from": "browser",
-            "to": "tomcat",
-            "label": "HTTP :8080/quanlythuvien",
-            "collectionIndex": 0,
-            "artifactIndex": 1
-          },
-          "bends": 3,
-          "stretch": 1.234
-        },
-        {
-          "relationship": {
-            "id": "war-pool",
-            "from": "war",
-            "to": "pool",
-            "label": "getConnection()",
-            "collectionIndex": 3,
-            "artifactIndex": 4
-          },
-          "bends": 3,
-          "stretch": 1.257
-        }
-      ],
-      "truncated": false
-    },
-    "hints": [
-      "browser → tomcat needs 3 bends: move node browser or tomcat so they share a row or column with matching centers, or sit diagonally with a clear corner.",
-      "war → pool needs 3 bends: move node war or pool so they share a row or column with matching centers, or sit diagonally with a clear corner."
-    ],
-    "repair": "Trace these relationships at the desktop viewport. For Architecture, use references/architecture-layout-repair.md: reflow a blocked main path or tangled connected scene, and repair an isolated defect locally only when the surrounding composition is accepted. Preserve all semantic content and user-fixed geometry. Rerun finalize once after the edit."
   }
 }

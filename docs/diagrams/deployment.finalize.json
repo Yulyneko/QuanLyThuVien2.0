@@ -5,7 +5,7 @@
   "status": "pass",
   "type": "architecture",
   "quality": "standard",
-  "startedAt": "2026-12-12T02:14:14.706Z",
+  "startedAt": "2026-12-13T03:42:39.803Z",
   "specification": {
     "path": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\architecture-deployment-20261212-091130\\candidate.json",
     "sha256": "de01733b417717d6bf65994a5bcfa42c982f74ba1a17b34608e50c5d8c38d73e",
@@ -13,8 +13,8 @@
   },
   "artifact": {
     "path": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\docs\\diagrams\\deployment.html",
-    "sha256": "c162dd5dc602358cd555b609bfff3be22d5653c58316c03f3b64a0235c4a968b",
-    "bytes": 847316
+    "sha256": "df3d06fee52c429fc80d32f03d17a5d88465f272bf95fa0ec0a577a661b716b0",
+    "bytes": 946699
   },
   "stages": {
     "validate": {
@@ -54,7 +54,7 @@
     "deliver": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 1050,
+      "durationMs": 902,
       "command": [
         "C:\\Users\\Lenovo\\AppData\\Roaming\\fnm\\node-versions\\v26.13.1\\installation\\node.exe",
         "C:\\Users\\Lenovo\\.agents\\skills\\archify\\bin\\archify.mjs",
@@ -68,7 +68,7 @@
       ],
       "receipt": {
         "schemaVersion": 1,
-        "receiptId": "4dc76dc1-f5e0-4ea6-b487-93ace22b2997",
+        "receiptId": "011ee064-d646-4adf-b455-2d1f48226885",
         "ok": true,
         "command": "deliver",
         "type": "architecture",
@@ -79,8 +79,8 @@
           "bytes": 3591
         },
         "artifact": {
-          "sha256": "c162dd5dc602358cd555b609bfff3be22d5653c58316c03f3b64a0235c4a968b",
-          "bytes": 847316
+          "sha256": "df3d06fee52c429fc80d32f03d17a5d88465f272bf95fa0ec0a577a661b716b0",
+          "bytes": 946699
         },
         "validation": {
           "checksPassed": 9,
@@ -107,12 +107,14 @@
                 "zh-TW",
                 "es",
                 "ko",
-                "ar"
+                "ar",
+                "ru",
+                "th"
               ]
             },
             "supportedFixes": [
               "Supply meta.translations for this locale.",
-              "Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar."
+              "Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar, ru, th."
             ]
           }
         ],
@@ -133,7 +135,7 @@
     "check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 230,
+      "durationMs": 199,
       "command": [
         "C:\\Users\\Lenovo\\AppData\\Roaming\\fnm\\node-versions\\v26.13.1\\installation\\node.exe",
         "C:\\Users\\Lenovo\\.agents\\skills\\archify\\bin\\archify.mjs",
@@ -145,8 +147,8 @@
         "ok": true,
         "file": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\docs\\diagrams\\deployment.html",
         "artifact": {
-          "sha256": "c162dd5dc602358cd555b609bfff3be22d5653c58316c03f3b64a0235c4a968b",
-          "bytes": 847316
+          "sha256": "df3d06fee52c429fc80d32f03d17a5d88465f272bf95fa0ec0a577a661b716b0",
+          "bytes": 946699
         },
         "checks": [
           {
@@ -213,13 +215,13 @@
             "containerBorderRuns": 0,
             "labelRouteClearanceIssues": 0,
             "labelCanvasOverflowIssues": 0,
-            "minLabelRouteClearance": 18,
+            "minLabelRouteClearance": 74.7,
             "desktopReadabilityIssues": 0,
             "viewportHeightIssues": 0,
             "minProjectedNodeTextPx": 7.5,
-            "maxBends": 3,
-            "routesOverSuggestedBends": 2,
-            "maxStretch": 1.257,
+            "maxBends": 2,
+            "routesOverSuggestedBends": 0,
+            "maxStretch": 1,
             "routesOverSuggestedStretch": 0,
             "minSegmentPx": 20,
             "minInteriorSegmentPx": 20,
@@ -236,32 +238,7 @@
           },
           "routeReview": {
             "crossings": [],
-            "detours": [
-              {
-                "relationship": {
-                  "id": "browser-tomcat",
-                  "from": "browser",
-                  "to": "tomcat",
-                  "label": "HTTP :8080/quanlythuvien",
-                  "collectionIndex": 0,
-                  "artifactIndex": 1
-                },
-                "bends": 3,
-                "stretch": 1.234
-              },
-              {
-                "relationship": {
-                  "id": "war-pool",
-                  "from": "war",
-                  "to": "pool",
-                  "label": "getConnection()",
-                  "collectionIndex": 3,
-                  "artifactIndex": 4
-                },
-                "bends": 3,
-                "stretch": 1.257
-              }
-            ]
+            "detours": []
           },
           "leadingSpace": {
             "measured": true,
@@ -288,9 +265,9 @@
             "hardFloorMet": true,
             "minimumOwner": {
               "kind": "edge",
-              "id": "browser-tomcat",
-              "from": "browser",
-              "to": "tomcat"
+              "id": "actions-war",
+              "from": "actions",
+              "to": "war"
             },
             "minimumSourceTextPx": 8,
             "minimumProjectedTextPx": 7.5,
@@ -299,20 +276,22 @@
           "issues": []
         },
         "provenance": "current",
-        "deliveryReceiptId": "4dc76dc1-f5e0-4ea6-b487-93ace22b2997"
+        "deliveryReceiptId": "011ee064-d646-4adf-b455-2d1f48226885"
       }
     },
     "browser-check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 2626,
+      "durationMs": 2012,
       "command": [
         "C:\\Users\\Lenovo\\AppData\\Roaming\\fnm\\node-versions\\v26.13.1\\installation\\node.exe",
         "C:\\Users\\Lenovo\\.agents\\skills\\archify\\bin\\archify.mjs",
         "browser-check",
         "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\docs\\diagrams\\deployment.html",
         "--json",
-        "--require-provenance"
+        "--require-provenance",
+        "--out-dir",
+        "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\upd-dep"
       ],
       "execution": "in-process",
       "receipt": {
@@ -323,11 +302,11 @@
         "status": "pass",
         "visualReview": "not-requested",
         "provenance": "current",
-        "deliveryReceiptId": "4dc76dc1-f5e0-4ea6-b487-93ace22b2997",
+        "deliveryReceiptId": "011ee064-d646-4adf-b455-2d1f48226885",
         "artifact": {
           "path": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\docs\\diagrams\\deployment.html",
-          "sha256": "c162dd5dc602358cd555b609bfff3be22d5653c58316c03f3b64a0235c4a968b",
-          "bytes": 847316
+          "sha256": "df3d06fee52c429fc80d32f03d17a5d88465f272bf95fa0ec0a577a661b716b0",
+          "bytes": 946699
         },
         "state": {
           "detail": "read",
@@ -372,13 +351,13 @@
               "minimumProjectedNodeTextPx": 8,
               "minimumProjectedNonEdgeTextPx": 9,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "HTTP :8080/quanlythuvien",
+              "minimumProjectedNodeText": "đóng gói WAR",
               "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
                 "kind": "edge",
-                "id": "browser-tomcat",
-                "from": "browser",
-                "to": "tomcat"
+                "id": "actions-war",
+                "from": "actions",
+                "to": "war"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -424,13 +403,13 @@
               "minimumProjectedNodeTextPx": 8,
               "minimumProjectedNonEdgeTextPx": 9,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "HTTP :8080/quanlythuvien",
+              "minimumProjectedNodeText": "đóng gói WAR",
               "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
                 "kind": "edge",
-                "id": "browser-tomcat",
-                "from": "browser",
-                "to": "tomcat"
+                "id": "actions-war",
+                "from": "actions",
+                "to": "war"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -476,13 +455,13 @@
               "minimumProjectedNodeTextPx": 8,
               "minimumProjectedNonEdgeTextPx": 9,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "HTTP :8080/quanlythuvien",
+              "minimumProjectedNodeText": "đóng gói WAR",
               "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
                 "kind": "edge",
-                "id": "browser-tomcat",
-                "from": "browser",
-                "to": "tomcat"
+                "id": "actions-war",
+                "from": "actions",
+                "to": "war"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -528,13 +507,13 @@
               "minimumProjectedNodeTextPx": 8,
               "minimumProjectedNonEdgeTextPx": 9,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "HTTP :8080/quanlythuvien",
+              "minimumProjectedNodeText": "đóng gói WAR",
               "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
                 "kind": "edge",
-                "id": "browser-tomcat",
-                "from": "browser",
-                "to": "tomcat"
+                "id": "actions-war",
+                "from": "actions",
+                "to": "war"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -633,13 +612,13 @@
               "minimumProjectedNodeTextPx": 8,
               "minimumProjectedNonEdgeTextPx": 9,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "HTTP :8080/quanlythuvien",
+              "minimumProjectedNodeText": "đóng gói WAR",
               "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
                 "kind": "edge",
-                "id": "browser-tomcat",
-                "from": "browser",
-                "to": "tomcat"
+                "id": "actions-war",
+                "from": "actions",
+                "to": "war"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -685,13 +664,13 @@
               "minimumProjectedNodeTextPx": 8,
               "minimumProjectedNonEdgeTextPx": 9,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "HTTP :8080/quanlythuvien",
+              "minimumProjectedNodeText": "đóng gói WAR",
               "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
                 "kind": "edge",
-                "id": "browser-tomcat",
-                "from": "browser",
-                "to": "tomcat"
+                "id": "actions-war",
+                "from": "actions",
+                "to": "war"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -737,13 +716,13 @@
               "minimumProjectedNodeTextPx": 8,
               "minimumProjectedNonEdgeTextPx": 9,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "HTTP :8080/quanlythuvien",
+              "minimumProjectedNodeText": "đóng gói WAR",
               "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
                 "kind": "edge",
-                "id": "browser-tomcat",
-                "from": "browser",
-                "to": "tomcat"
+                "id": "actions-war",
+                "from": "actions",
+                "to": "war"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -789,13 +768,13 @@
               "minimumProjectedNodeTextPx": 8,
               "minimumProjectedNonEdgeTextPx": 9,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "HTTP :8080/quanlythuvien",
+              "minimumProjectedNodeText": "đóng gói WAR",
               "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
                 "kind": "edge",
-                "id": "browser-tomcat",
-                "from": "browser",
-                "to": "tomcat"
+                "id": "actions-war",
+                "from": "actions",
+                "to": "war"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -846,13 +825,13 @@
               "minimumProjectedNodeTextPx": 8,
               "minimumProjectedNonEdgeTextPx": 9,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "HTTP :8080/quanlythuvien",
+              "minimumProjectedNodeText": "đóng gói WAR",
               "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
                 "kind": "edge",
-                "id": "browser-tomcat",
-                "from": "browser",
-                "to": "tomcat"
+                "id": "actions-war",
+                "from": "actions",
+                "to": "war"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -898,13 +877,13 @@
               "minimumProjectedNodeTextPx": 8,
               "minimumProjectedNonEdgeTextPx": 9,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "HTTP :8080/quanlythuvien",
+              "minimumProjectedNodeText": "đóng gói WAR",
               "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
                 "kind": "edge",
-                "id": "browser-tomcat",
-                "from": "browser",
-                "to": "tomcat"
+                "id": "actions-war",
+                "from": "actions",
+                "to": "war"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -950,13 +929,13 @@
               "minimumProjectedNodeTextPx": 8,
               "minimumProjectedNonEdgeTextPx": 9,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "HTTP :8080/quanlythuvien",
+              "minimumProjectedNodeText": "đóng gói WAR",
               "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
                 "kind": "edge",
-                "id": "browser-tomcat",
-                "from": "browser",
-                "to": "tomcat"
+                "id": "actions-war",
+                "from": "actions",
+                "to": "war"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -1002,13 +981,13 @@
               "minimumProjectedNodeTextPx": 8,
               "minimumProjectedNonEdgeTextPx": 9,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "HTTP :8080/quanlythuvien",
+              "minimumProjectedNodeText": "đóng gói WAR",
               "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
                 "kind": "edge",
-                "id": "browser-tomcat",
-                "from": "browser",
-                "to": "tomcat"
+                "id": "actions-war",
+                "from": "actions",
+                "to": "war"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -1032,6 +1011,7 @@
           "contactSheet": null
         },
         "sidecars": {
+          "directory": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\upd-dep",
           "receipt": "deployment.browser-check.json",
           "files": []
         }
@@ -1059,34 +1039,33 @@
           "zh-TW",
           "es",
           "ko",
-          "ar"
+          "ar",
+          "ru",
+          "th"
         ]
       },
       "supportedFixes": [
         "Supply meta.translations for this locale.",
-        "Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar."
+        "Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar, ru, th."
       ]
     }
   ],
   "evidence": {
-    "receipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\docs\\diagrams\\deployment.finalize.json",
-    "summaryReceipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\docs\\diagrams\\deployment.finalize-summary.json",
-    "browserCheckReceipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\docs\\diagrams\\deployment.browser-check.json"
+    "receipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\upd-dep\\deployment.finalize.json",
+    "summaryReceipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\upd-dep\\deployment.finalize-summary.json",
+    "browserCheckReceipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\upd-dep\\deployment.browser-check.json"
   },
   "visualReview": "not-requested",
-  "finishedAt": "2026-12-12T02:14:19.433Z",
-  "durationMs": 4727,
+  "finishedAt": "2026-12-13T03:42:43.467Z",
+  "durationMs": 3663,
   "update": {
-    "status": "update_available",
-    "installedVersion": "3.2.0",
+    "status": "current",
+    "installedVersion": "3.3.5",
     "availableVersion": "3.3.5",
-    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.5",
-    "severity": "normal",
-    "summary": "Fixes the macOS Chrome disk leak in visual-check, speeds up Architecture routing ~28%, adds Thai locale, and ships Light-DOM Explainer and layout updates.",
-    "checkedAt": "2026-12-12T02:12:54.928Z",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-13T03:42:20.517Z",
     "source": "cache",
-    "noticeRequired": true,
-    "noticeText": "Archify update: 3.2.0 → 3.3.5. A previous check at 2026-12-12T02:12:54.928Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.5. Would you like me to update Archify?",
-    "eventKey": "archify@sha256:9bd02384334090925b39bd08475b08853969c123bd8d120e85eefcc11c903277"
+    "noticeRequired": false,
+    "noticeText": null
   }
 }

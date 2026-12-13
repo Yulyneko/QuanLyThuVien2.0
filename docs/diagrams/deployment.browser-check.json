@@ -6,11 +6,11 @@
   "status": "pass",
   "visualReview": "not-requested",
   "provenance": "current",
-  "deliveryReceiptId": "4dc76dc1-f5e0-4ea6-b487-93ace22b2997",
+  "deliveryReceiptId": "011ee064-d646-4adf-b455-2d1f48226885",
   "artifact": {
     "path": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\docs\\diagrams\\deployment.html",
-    "sha256": "c162dd5dc602358cd555b609bfff3be22d5653c58316c03f3b64a0235c4a968b",
-    "bytes": 847316
+    "sha256": "df3d06fee52c429fc80d32f03d17a5d88465f272bf95fa0ec0a577a661b716b0",
+    "bytes": 946699
   },
   "state": {
     "detail": "read",
@@ -55,13 +55,13 @@
         "minimumProjectedNodeTextPx": 8,
         "minimumProjectedNonEdgeTextPx": 9,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "HTTP :8080/quanlythuvien",
+        "minimumProjectedNodeText": "đóng gói WAR",
         "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
           "kind": "edge",
-          "id": "browser-tomcat",
-          "from": "browser",
-          "to": "tomcat"
+          "id": "actions-war",
+          "from": "actions",
+          "to": "war"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -107,13 +107,13 @@
         "minimumProjectedNodeTextPx": 8,
         "minimumProjectedNonEdgeTextPx": 9,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "HTTP :8080/quanlythuvien",
+        "minimumProjectedNodeText": "đóng gói WAR",
         "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
           "kind": "edge",
-          "id": "browser-tomcat",
-          "from": "browser",
-          "to": "tomcat"
+          "id": "actions-war",
+          "from": "actions",
+          "to": "war"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -159,13 +159,13 @@
         "minimumProjectedNodeTextPx": 8,
         "minimumProjectedNonEdgeTextPx": 9,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "HTTP :8080/quanlythuvien",
+        "minimumProjectedNodeText": "đóng gói WAR",
         "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
           "kind": "edge",
-          "id": "browser-tomcat",
-          "from": "browser",
-          "to": "tomcat"
+          "id": "actions-war",
+          "from": "actions",
+          "to": "war"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -211,13 +211,13 @@
         "minimumProjectedNodeTextPx": 8,
         "minimumProjectedNonEdgeTextPx": 9,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "HTTP :8080/quanlythuvien",
+        "minimumProjectedNodeText": "đóng gói WAR",
         "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
           "kind": "edge",
-          "id": "browser-tomcat",
-          "from": "browser",
-          "to": "tomcat"
+          "id": "actions-war",
+          "from": "actions",
+          "to": "war"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -316,13 +316,13 @@
         "minimumProjectedNodeTextPx": 8,
         "minimumProjectedNonEdgeTextPx": 9,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "HTTP :8080/quanlythuvien",
+        "minimumProjectedNodeText": "đóng gói WAR",
         "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
           "kind": "edge",
-          "id": "browser-tomcat",
-          "from": "browser",
-          "to": "tomcat"
+          "id": "actions-war",
+          "from": "actions",
+          "to": "war"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -368,13 +368,13 @@
         "minimumProjectedNodeTextPx": 8,
         "minimumProjectedNonEdgeTextPx": 9,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "HTTP :8080/quanlythuvien",
+        "minimumProjectedNodeText": "đóng gói WAR",
         "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
           "kind": "edge",
-          "id": "browser-tomcat",
-          "from": "browser",
-          "to": "tomcat"
+          "id": "actions-war",
+          "from": "actions",
+          "to": "war"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -420,13 +420,13 @@
         "minimumProjectedNodeTextPx": 8,
         "minimumProjectedNonEdgeTextPx": 9,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "HTTP :8080/quanlythuvien",
+        "minimumProjectedNodeText": "đóng gói WAR",
         "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
           "kind": "edge",
-          "id": "browser-tomcat",
-          "from": "browser",
-          "to": "tomcat"
+          "id": "actions-war",
+          "from": "actions",
+          "to": "war"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -472,13 +472,13 @@
         "minimumProjectedNodeTextPx": 8,
         "minimumProjectedNonEdgeTextPx": 9,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "HTTP :8080/quanlythuvien",
+        "minimumProjectedNodeText": "đóng gói WAR",
         "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
           "kind": "edge",
-          "id": "browser-tomcat",
-          "from": "browser",
-          "to": "tomcat"
+          "id": "actions-war",
+          "from": "actions",
+          "to": "war"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -529,13 +529,13 @@
         "minimumProjectedNodeTextPx": 8,
         "minimumProjectedNonEdgeTextPx": 9,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "HTTP :8080/quanlythuvien",
+        "minimumProjectedNodeText": "đóng gói WAR",
         "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
           "kind": "edge",
-          "id": "browser-tomcat",
-          "from": "browser",
-          "to": "tomcat"
+          "id": "actions-war",
+          "from": "actions",
+          "to": "war"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -581,13 +581,13 @@
         "minimumProjectedNodeTextPx": 8,
         "minimumProjectedNonEdgeTextPx": 9,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "HTTP :8080/quanlythuvien",
+        "minimumProjectedNodeText": "đóng gói WAR",
         "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
           "kind": "edge",
-          "id": "browser-tomcat",
-          "from": "browser",
-          "to": "tomcat"
+          "id": "actions-war",
+          "from": "actions",
+          "to": "war"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -633,13 +633,13 @@
         "minimumProjectedNodeTextPx": 8,
         "minimumProjectedNonEdgeTextPx": 9,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "HTTP :8080/quanlythuvien",
+        "minimumProjectedNodeText": "đóng gói WAR",
         "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
           "kind": "edge",
-          "id": "browser-tomcat",
-          "from": "browser",
-          "to": "tomcat"
+          "id": "actions-war",
+          "from": "actions",
+          "to": "war"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -685,13 +685,13 @@
         "minimumProjectedNodeTextPx": 8,
         "minimumProjectedNonEdgeTextPx": 9,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "HTTP :8080/quanlythuvien",
+        "minimumProjectedNodeText": "đóng gói WAR",
         "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
           "kind": "edge",
-          "id": "browser-tomcat",
-          "from": "browser",
-          "to": "tomcat"
+          "id": "actions-war",
+          "from": "actions",
+          "to": "war"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -715,6 +715,7 @@
     "contactSheet": null
   },
   "sidecars": {
+    "directory": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\upd-dep",
     "receipt": "deployment.browser-check.json",
     "files": []
   }

@@ -5,7 +5,7 @@
   "status": "pass",
   "type": "architecture",
   "quality": "standard",
-  "startedAt": "2026-12-13T03:19:03.317Z",
+  "startedAt": "2026-12-13T03:42:36.020Z",
   "specification": {
     "path": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\architecture-component-20261212-091130\\candidate.json",
     "sha256": "8146bebc97ca59817ba52f27f844ed895d692b866be37b177fc5a2dec6eee9b9",
@@ -13,8 +13,8 @@
   },
   "artifact": {
     "path": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\docs\\diagrams\\component.html",
-    "sha256": "256b89a2e6ce86fae0d7653fa3d2fcb7d8d44ce7b5ad79686427edafb4dc4442",
-    "bytes": 850146
+    "sha256": "5cd54df38de8c39ce5a2ea746ac3828c85f1aa0c4b004cbde4e75023f716bc94",
+    "bytes": 949547
   },
   "stages": {
     "validate": {
@@ -95,7 +95,7 @@
     "deliver": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 800,
+      "durationMs": 1245,
       "command": [
         "C:\\Users\\Lenovo\\AppData\\Roaming\\fnm\\node-versions\\v26.13.1\\installation\\node.exe",
         "C:\\Users\\Lenovo\\.agents\\skills\\archify\\bin\\archify.mjs",
@@ -109,7 +109,7 @@
       ],
       "receipt": {
         "schemaVersion": 1,
-        "receiptId": "1d9e7cb6-44bc-4d47-bd4e-3af0811c8e92",
+        "receiptId": "57718098-b649-4958-8613-ef76283b6b0f",
         "ok": true,
         "command": "deliver",
         "type": "architecture",
@@ -120,8 +120,8 @@
           "bytes": 5230
         },
         "artifact": {
-          "sha256": "256b89a2e6ce86fae0d7653fa3d2fcb7d8d44ce7b5ad79686427edafb4dc4442",
-          "bytes": 850146
+          "sha256": "5cd54df38de8c39ce5a2ea746ac3828c85f1aa0c4b004cbde4e75023f716bc94",
+          "bytes": 949547
         },
         "validation": {
           "checksPassed": 9,
@@ -189,12 +189,14 @@
                 "zh-TW",
                 "es",
                 "ko",
-                "ar"
+                "ar",
+                "ru",
+                "th"
               ]
             },
             "supportedFixes": [
               "Supply meta.translations for this locale.",
-              "Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar."
+              "Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar, ru, th."
             ]
           }
         ],
@@ -215,7 +217,7 @@
     "check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 169,
+      "durationMs": 200,
       "command": [
         "C:\\Users\\Lenovo\\AppData\\Roaming\\fnm\\node-versions\\v26.13.1\\installation\\node.exe",
         "C:\\Users\\Lenovo\\.agents\\skills\\archify\\bin\\archify.mjs",
@@ -227,8 +229,8 @@
         "ok": true,
         "file": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\docs\\diagrams\\component.html",
         "artifact": {
-          "sha256": "256b89a2e6ce86fae0d7653fa3d2fcb7d8d44ce7b5ad79686427edafb4dc4442",
-          "bytes": 850146
+          "sha256": "5cd54df38de8c39ce5a2ea746ac3828c85f1aa0c4b004cbde4e75023f716bc94",
+          "bytes": 949547
         },
         "checks": [
           {
@@ -378,6 +380,92 @@
           },
           "issues": [
             {
+              "severity": "info",
+              "code": "composition/label-arrowhead-mask",
+              "label": "service",
+              "labelRelationship": {
+                "id": "servlet-to-service",
+                "from": "servlets",
+                "to": "services",
+                "label": "service",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "otherRelationship": {
+                "id": "servlet-to-service",
+                "from": "servlets",
+                "to": "services",
+                "label": "service",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "labelRect": {
+                "x": 643.2,
+                "y": 322.1,
+                "width": 43.6,
+                "height": 14
+              },
+              "detail": "Label \"service\" covers an arrowhead of relationship id \"servlet-to-service\" (\"servlets\" -> \"services\")."
+            },
+            {
+              "severity": "info",
+              "code": "composition/label-arrowhead-mask",
+              "label": "DAO",
+              "labelRelationship": {
+                "id": "service-to-dao",
+                "from": "services",
+                "to": "dao",
+                "label": "DAO",
+                "collectionIndex": 4,
+                "artifactIndex": 5
+              },
+              "otherRelationship": {
+                "id": "service-to-dao",
+                "from": "services",
+                "to": "dao",
+                "label": "DAO",
+                "collectionIndex": 4,
+                "artifactIndex": 5
+              },
+              "labelRect": {
+                "x": 910,
+                "y": 286,
+                "width": 30,
+                "height": 14
+              },
+              "detail": "Label \"DAO\" covers an arrowhead of relationship id \"service-to-dao\" (\"services\" -> \"dao\")."
+            },
+            {
+              "severity": "info",
+              "code": "composition/label-route-ownership",
+              "label": "service",
+              "labelRelationship": {
+                "id": "servlet-to-service",
+                "from": "servlets",
+                "to": "services",
+                "label": "service",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "otherRelationship": {
+                "id": "filter-to-model",
+                "from": "filters",
+                "to": "model",
+                "label": "",
+                "collectionIndex": 10,
+                "artifactIndex": 11
+              },
+              "ownClearance": 4,
+              "otherClearance": 0,
+              "labelRect": {
+                "x": 643.2,
+                "y": 322.1,
+                "width": 43.6,
+                "height": 14
+              },
+              "detail": "Label \"service\" is closer to relationship id \"filter-to-model\" (\"filters\" -> \"model\") than to its own route."
+            },
+            {
               "severity": "warning",
               "code": "composition/label-route-clearance",
               "label": "service",
@@ -419,13 +507,13 @@
           ]
         },
         "provenance": "current",
-        "deliveryReceiptId": "1d9e7cb6-44bc-4d47-bd4e-3af0811c8e92"
+        "deliveryReceiptId": "57718098-b649-4958-8613-ef76283b6b0f"
       }
     },
     "browser-check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 1397,
+      "durationMs": 1489,
       "command": [
         "C:\\Users\\Lenovo\\AppData\\Roaming\\fnm\\node-versions\\v26.13.1\\installation\\node.exe",
         "C:\\Users\\Lenovo\\.agents\\skills\\archify\\bin\\archify.mjs",
@@ -434,7 +522,7 @@
         "--json",
         "--require-provenance",
         "--out-dir",
-        "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\review-comp-6"
+        "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\upd-comp"
       ],
       "execution": "in-process",
       "receipt": {
@@ -445,11 +533,11 @@
         "status": "pass",
         "visualReview": "not-requested",
         "provenance": "current",
-        "deliveryReceiptId": "1d9e7cb6-44bc-4d47-bd4e-3af0811c8e92",
+        "deliveryReceiptId": "57718098-b649-4958-8613-ef76283b6b0f",
         "artifact": {
           "path": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\docs\\diagrams\\component.html",
-          "sha256": "256b89a2e6ce86fae0d7653fa3d2fcb7d8d44ce7b5ad79686427edafb4dc4442",
-          "bytes": 850146
+          "sha256": "5cd54df38de8c39ce5a2ea746ac3828c85f1aa0c4b004cbde4e75023f716bc94",
+          "bytes": 949547
         },
         "state": {
           "detail": "read",
@@ -493,7 +581,7 @@
               "viewBoxWidth": 1410,
               "minimumProjectedNodeTextPx": 6.204964539007093,
               "minimumProjectedNonEdgeTextPx": 6.204964539007093,
-              "minimumProjectedEdgeTextPx": 7.636879432624114,
+              "minimumProjectedEdgeTextPx": 9.546099290780143,
               "minimumProjectedNodeText": "DatabaseConnection · PasswordHasher · Barcodes",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
@@ -543,7 +631,7 @@
               "viewBoxWidth": 1410,
               "minimumProjectedNodeTextPx": 6.5,
               "minimumProjectedNonEdgeTextPx": 6.5,
-              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedEdgeTextPx": 10,
               "minimumProjectedNodeText": "DatabaseConnection · PasswordHasher · Barcodes",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
@@ -593,7 +681,7 @@
               "viewBoxWidth": 1410,
               "minimumProjectedNodeTextPx": 6.5,
               "minimumProjectedNonEdgeTextPx": 6.5,
-              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedEdgeTextPx": 10,
               "minimumProjectedNodeText": "DatabaseConnection · PasswordHasher · Barcodes",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
@@ -643,7 +731,7 @@
               "viewBoxWidth": 1410,
               "minimumProjectedNodeTextPx": 6.5,
               "minimumProjectedNonEdgeTextPx": 6.5,
-              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedEdgeTextPx": 10,
               "minimumProjectedNodeText": "DatabaseConnection · PasswordHasher · Barcodes",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
@@ -746,7 +834,7 @@
               "viewBoxWidth": 1410,
               "minimumProjectedNodeTextPx": 6.204964539007093,
               "minimumProjectedNonEdgeTextPx": 6.204964539007093,
-              "minimumProjectedEdgeTextPx": 7.636879432624114,
+              "minimumProjectedEdgeTextPx": 9.546099290780143,
               "minimumProjectedNodeText": "DatabaseConnection · PasswordHasher · Barcodes",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
@@ -796,7 +884,7 @@
               "viewBoxWidth": 1410,
               "minimumProjectedNodeTextPx": 6.5,
               "minimumProjectedNonEdgeTextPx": 6.5,
-              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedEdgeTextPx": 10,
               "minimumProjectedNodeText": "DatabaseConnection · PasswordHasher · Barcodes",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
@@ -846,7 +934,7 @@
               "viewBoxWidth": 1410,
               "minimumProjectedNodeTextPx": 6.5,
               "minimumProjectedNonEdgeTextPx": 6.5,
-              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedEdgeTextPx": 10,
               "minimumProjectedNodeText": "DatabaseConnection · PasswordHasher · Barcodes",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
@@ -896,7 +984,7 @@
               "viewBoxWidth": 1410,
               "minimumProjectedNodeTextPx": 6.5,
               "minimumProjectedNonEdgeTextPx": 6.5,
-              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedEdgeTextPx": 10,
               "minimumProjectedNodeText": "DatabaseConnection · PasswordHasher · Barcodes",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
@@ -951,7 +1039,7 @@
               "viewBoxWidth": 1410,
               "minimumProjectedNodeTextPx": 6.204964539007093,
               "minimumProjectedNonEdgeTextPx": 6.204964539007093,
-              "minimumProjectedEdgeTextPx": 7.636879432624114,
+              "minimumProjectedEdgeTextPx": 9.546099290780143,
               "minimumProjectedNodeText": "DatabaseConnection · PasswordHasher · Barcodes",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
@@ -1001,7 +1089,7 @@
               "viewBoxWidth": 1410,
               "minimumProjectedNodeTextPx": 6.5,
               "minimumProjectedNonEdgeTextPx": 6.5,
-              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedEdgeTextPx": 10,
               "minimumProjectedNodeText": "DatabaseConnection · PasswordHasher · Barcodes",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
@@ -1051,7 +1139,7 @@
               "viewBoxWidth": 1410,
               "minimumProjectedNodeTextPx": 6.5,
               "minimumProjectedNonEdgeTextPx": 6.5,
-              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedEdgeTextPx": 10,
               "minimumProjectedNodeText": "DatabaseConnection · PasswordHasher · Barcodes",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
@@ -1101,7 +1189,7 @@
               "viewBoxWidth": 1410,
               "minimumProjectedNodeTextPx": 6.5,
               "minimumProjectedNonEdgeTextPx": 6.5,
-              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedEdgeTextPx": 10,
               "minimumProjectedNodeText": "DatabaseConnection · PasswordHasher · Barcodes",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
@@ -1130,7 +1218,7 @@
           "contactSheet": null
         },
         "sidecars": {
-          "directory": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\review-comp-6",
+          "directory": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\upd-comp",
           "receipt": "component.browser-check.json",
           "files": []
         }
@@ -1158,34 +1246,33 @@
           "zh-TW",
           "es",
           "ko",
-          "ar"
+          "ar",
+          "ru",
+          "th"
         ]
       },
       "supportedFixes": [
         "Supply meta.translations for this locale.",
-        "Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar."
+        "Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar, ru, th."
       ]
     }
   ],
   "evidence": {
-    "receipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\review-comp-6\\component.finalize.json",
-    "summaryReceipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\review-comp-6\\component.finalize-summary.json",
-    "browserCheckReceipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\review-comp-6\\component.browser-check.json"
+    "receipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\upd-comp\\component.finalize.json",
+    "summaryReceipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\upd-comp\\component.finalize-summary.json",
+    "browserCheckReceipt": "C:\\Users\\Lenovo\\Desktop\\Do_An_Java\\.archify\\upd-comp\\component.browser-check.json"
   },
   "visualReview": "not-requested",
-  "finishedAt": "2026-12-13T03:19:06.206Z",
-  "durationMs": 2888,
+  "finishedAt": "2026-12-13T03:42:39.538Z",
+  "durationMs": 3517,
   "update": {
-    "status": "update_available",
-    "installedVersion": "3.2.0",
+    "status": "current",
+    "installedVersion": "3.3.5",
     "availableVersion": "3.3.5",
-    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.5",
-    "severity": "normal",
-    "summary": "Fixes the macOS Chrome disk leak in visual-check, speeds up Architecture routing ~28%, adds Thai locale, and ships Light-DOM Explainer and layout updates.",
-    "checkedAt": "2026-12-13T03:04:20.955Z",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-13T03:42:20.517Z",
     "source": "cache",
-    "noticeRequired": true,
-    "noticeText": "Archify update: 3.2.0 → 3.3.5. A previous check at 2026-12-13T03:04:20.955Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.5. Would you like me to update Archify?",
-    "eventKey": "archify@sha256:9bd02384334090925b39bd08475b08853969c123bd8d120e85eefcc11c903277"
+    "noticeRequired": false,
+    "noticeText": null
   }
 }
