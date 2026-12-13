@@ -54,6 +54,21 @@ C:\xampp\tomcat\bin\startup.bat
 
 Mở `http://localhost:8080/quanlythuvien/` — trang chủ chuyển tới `/login`.
 
+### Mở bằng NetBeans
+
+Đồ án là **project Maven**, NetBeans đọc trực tiếp `pom.xml` (không cần tạo project Ant):
+
+1. NetBeans 18+ → `File` → `Open Project` → chọn thư mục gốc `Do_An_Java` (biểu tượng Maven `pom.xml`).
+2. `Services` → `Servers` → `Add Server` → `Apache Tomcat or TomEE` → trỏ tới `C:\xampp\tomcat` (cần `JAVA_HOME` là JDK 17+).
+3. Chuột phải project → `Properties` → `Run` → chọn server Tomcat, đặt `Context Path` = `/quanlythuvien` (hoặc để mặc định `quanlythuvien-1.0.0-SNAPSHOT`).
+4. `Run` (F6) — NetBeans gọi `mvn package` rồi deploy WAR lên Tomcat.
+
+Lưu ý:
+
+- Mã nguồn nằm ở `src/main/java` + `src/main/webapp`; NetBeans tự nhận đúng nhờ `pom.xml` (`packaging=war`).
+- Thư mục `QuanLyThuVien/` là project Ant cũ của giai đoạn đầu (chỉ 4 tệp Java, không có JSP) — chỉ để tham khảo, **không** mở để chạy đồ án.
+- NetBeans chạy `mvn verify` sẽ kéo theo Checkstyle/SpotBugs/PMD/JaCoCo; muốn chạy nhanh thì dùng `mvn -DskipTests package` trong cửa sổ Maven của IDE.
+
 ### Cấu hình
 
 | Biến môi trường | Mặc định | Ý nghĩa |

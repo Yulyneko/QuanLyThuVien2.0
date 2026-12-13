@@ -273,6 +273,8 @@ C:\xampp\tomcat\bin\startup.bat
 
 Biến môi trường tuỳ chọn: `DB_URL`, `DB_USER`, `DB_PASSWORD` (mặc định `jdbc:mysql://localhost:3307/thuvien`, `root`, rỗng). Không có thông tin đăng nhập nào bị viết cứng trong mã nguồn.
 
+Đồ án dùng Maven làm hệ thống build duy nhất nhưng vẫn mở và chạy trực tiếp trong NetBeans: `File → Open Project` trỏ vào thư mục gốc (NetBeans nhận `pom.xml`), gắn Tomcat 8.5/9 trong `Services → Servers`, đặt context path `/quanlythuvien` rồi bấm `Run`. NetBeans gọi `mvn package` và deploy WAR, không cần tạo project Ant riêng; toàn bộ cấu hình biên dịch (Java 17, `-Xlint`, Checkstyle/SpotBugs/PMD/JaCoCo) nằm trong `pom.xml` nên IDE và dòng lệnh cho cùng kết quả.
+
 ### 4.4. Tài khoản dùng thử
 
 | Tài khoản | Mật khẩu | Vai trò |
