@@ -14,7 +14,7 @@
 
 ## Kiến trúc
 
-N-Tier: `web/filter` (Encoding → Auth → Role → Csrf) → `web/servlet` (21 servlet) → `service` (19 lớp) → `dao` (14 lớp `Jdbc*Dao`) → MariaDB.
+N-Tier: `web/filter` (Encoding → Auth → Role → Csrf) → `web/servlet` (16 servlet) → `service` (19 lớp) → `dao` (14 lớp `Jdbc*Dao`) → MariaDB.
 
 ```
 src/main/java/quanlythuvien/
@@ -23,7 +23,7 @@ src/main/java/quanlythuvien/
 ├── service/   AuthService, LoanService, FineService, ReservationService, ...
 ├── util/      DatabaseConnection (HikariCP), Barcodes
 └── web/       filter/, servlet/, AppContextListener
-src/main/webapp/WEB-INF/views/   28 trang JSP, không truy cập trực tiếp được
+src/main/webapp/WEB-INF/views/   27 trang JSP, không truy cập trực tiếp được
 src/main/resources/schema.sql    27 bảng, 2 view, 3 procedure, 12 trigger
 docs/seed-data.sql               dữ liệu mẫu cho demo
 docs/diagrams/                   9 biểu đồ UML (HTML + PNG)
@@ -31,7 +31,7 @@ docs/diagrams/                   9 biểu đồ UML (HTML + PNG)
 
 ## Giao diện
 
-Một tệp `src/main/webapp/assets/css/theme.css` cho toàn bộ 28 trang JSP: nền giấy ngà, mahogany + đồng thau, tiêu đề serif Cormorant Garamond, nội dung Crimson Pro. Bảng màu đạt WCAG AA, có `focus-visible`, skip link, `aria-current` cho mục điều hướng đang mở, và ba breakpoint 1440/768/390px (dưới 960px điều hướng thành thanh ngang, bảng cuộn trong vùng nội dung).
+Một tệp `src/main/webapp/assets/css/theme.css` cho toàn bộ 27 trang giao diện: nền giấy ngà, mahogany + đồng thau, tiêu đề serif Cormorant Garamond, nội dung Crimson Pro. Bảng màu đạt WCAG AA, có `focus-visible`, skip link, `aria-current` cho mục điều hướng đang mở, và breakpoint 960/760/560px (dưới 960px điều hướng thành thanh ngang, bảng cuộn trong vùng nội dung); giao diện được kiểm tra ở 1440/768/390px.
 
 Nền là bốn ảnh chụp thật của các thư viện (public domain / CC) trong `src/main/webapp/assets/img/`; nguồn và giấy phép ghi ở `docs/ui/CREDITS.md`. Số tiền hiển thị theo kiểu Việt Nam: không thập phân, nhóm ba chữ số bằng khoảng trắng (`1 200 000 đ`) qua `util/Money`.
 
@@ -124,9 +124,9 @@ $env:DB_IT_URL='jdbc:mysql://127.0.0.1:3307/thuvien?useSSL=false&allowPublicKeyR
 
 | Hạng mục | Kết quả hiện tại |
 |----------|------------------|
-| Unit test | 385 test / 48 lớp — 0 lỗi |
+| Unit test | 390 test / 48 tệp test — 0 lỗi |
 | Integration test | 10 test / 4 lớp (`PurchaseReceiveIT`, `LoanDaoIT`, `FineDaoIT`, `ReservationDaoIT`) |
-| Phủ dòng / nhánh | 56,6 % / 45,6 % (ngưỡng 45 % / 35 %) |
+| Phủ dòng / nhánh | 55,3 % / 45,4 % (ngưỡng 45 % / 35 %) |
 | Checkstyle · SpotBugs · PMD | 0 vi phạm |
 
 IT tự bỏ qua khi thiếu `DB_IT_URL`; mỗi lớp IT tự tạo và xoá dữ liệu tiền tố `IT*`. CI (`.github/workflows/ci.yml`) chạy 5 job, có MariaDB service container và bước kiểm tra IT thật sự chạy (fail nếu báo cáo `tests="0"`).

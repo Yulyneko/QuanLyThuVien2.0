@@ -50,7 +50,7 @@
                                 <c:choose>
                                     <c:when test="${loan.status == 'BORROWED' or loan.status == 'OVERDUE'}">
                                         <form method="post" action="<c:out value='${returnAction}'/>"
-                                              style="display:inline">
+                                              class="inline-form">
                                             <input type="hidden" name="csrfToken"
                                                    value="<c:out value='${sessionScope.csrfToken}'/>">
                                             <input type="hidden" name="loanId"
@@ -64,7 +64,7 @@
                                 </c:choose>
                                 <c:if test="${loan.status == 'BORROWED'}">
                                     <form method="post" action="<c:out value='${renewAction}'/>"
-                                          style="display:inline">
+                                          class="inline-form">
                                         <input type="hidden" name="csrfToken"
                                                value="<c:out value='${sessionScope.csrfToken}'/>">
                                         <input type="hidden" name="loanId"
@@ -151,7 +151,7 @@
                             <td>
                                 <c:if test="${loan.status == 'BORROWED' or loan.status == 'OVERDUE'}">
                                     <form method="post" action="<c:out value='${returnAction}'/>"
-                                          style="display:inline">
+                                          class="inline-form">
                                         <input type="hidden" name="csrfToken"
                                                value="<c:out value='${sessionScope.csrfToken}'/>">
                                         <input type="hidden" name="loanId"
@@ -161,7 +161,7 @@
                                 </c:if>
                                 <c:if test="${loan.pendingInspection}">
                                     <form method="post" action="<c:out value='${inspectAction}'/>"
-                                          style="display:inline">
+                                          class="inline-form">
                                         <input type="hidden" name="csrfToken"
                                                value="<c:out value='${sessionScope.csrfToken}'/>">
                                         <input type="hidden" name="loanId"
@@ -180,7 +180,7 @@
                                 </c:if>
                                 <c:if test="${loan.status == 'BORROWED'}">
                                     <form method="post" action="<c:out value='${renewAction}'/>"
-                                          style="display:inline">
+                                          class="inline-form">
                                         <input type="hidden" name="csrfToken"
                                                value="<c:out value='${sessionScope.csrfToken}'/>">
                                         <input type="hidden" name="loanId"

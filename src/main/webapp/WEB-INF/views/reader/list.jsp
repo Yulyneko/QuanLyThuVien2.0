@@ -68,7 +68,7 @@
                         <a href="<c:out value='${profileUrl}'/>">Hồ sơ</a>
                         &middot; <a href="<c:out value='${editUrl}'/>">Sửa</a>
                         <form method="post" action="<c:out value='${lockAction}'/>"
-                              style="display:inline">
+                              class="inline-form">
                             <input type="hidden" name="csrfToken"
                                    value="<c:out value='${sessionScope.csrfToken}'/>">
                             <input type="hidden" name="id" value="<c:out value='${reader.personId}'/>">

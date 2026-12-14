@@ -154,8 +154,8 @@ Mã QR chỉ tồn tại 120 giây, dùng một lần, và chỉ lưu **hash SHA
 
 | Tầng | Thành phần | Trách nhiệm | Không được làm |
 |------|-----------|-------------|----------------|
-| Trình bày | 28 trang JSP trong `WEB-INF/views` | Hiển thị, định dạng, escape dữ liệu | Không gọi DAO, không chứa nghiệp vụ |
-| Điều khiển | 21 servlet | Đọc và kiểm tra dữ liệu form, gọi service, chọn view, đặt flash message | Không viết SQL, không tự quyết định luật nghiệp vụ |
+| Trình bày | 27 trang JSP trong `WEB-INF/views` | Hiển thị, định dạng, escape dữ liệu | Không gọi DAO, không chứa nghiệp vụ |
+| Điều khiển | 16 servlet | Đọc và kiểm tra dữ liệu form, gọi service, chọn view, đặt flash message | Không viết SQL, không tự quyết định luật nghiệp vụ |
 | Nghiệp vụ | 19 lớp service | Kiểm tra luật nghiệp vụ, phối hợp nhiều DAO, quyết định commit/rollback | Không biết gì về `HttpServletRequest` |
 | Dữ liệu | 14 lớp `Jdbc*Dao` + interface | SQL, ánh xạ `ResultSet` sang record, quản lý transaction | Không ném ngoại lệ servlet, không định dạng hiển thị |
 
@@ -225,11 +225,11 @@ Ba quyết định ở mức CSDL đáng nêu:
 | Máy chủ | Tomcat 8.5.96 (XAMPP) hoặc Tomcat 9 |
 | CSDL | MariaDB 10.x / MySQL 8.0.16+, HikariCP làm pool |
 | Thư viện | SLF4J + Logback (log), JUnit 5 + Mockito (test), không dùng framework web ngoài Servlet API |
-| Tệp Java | 121 tệp trong `src/main/java`, 47 tệp test |
-| Trang JSP | 28 trang, toàn bộ nằm dưới `WEB-INF/views` (không truy cập trực tiếp được) |
-| Servlet / Service / DAO | 21 / 19 / 14 lớp `Jdbc*Dao` |
+| Tệp Java | 122 tệp trong `src/main/java`, 48 tệp test |
+| Trang JSP | 27 trang trong `WEB-INF/views` (không truy cập trực tiếp được) + `index.jsp` chuyển hướng ở gốc |
+| Servlet / Service / DAO | 16 servlet / 19 lớp trong `service` / 14 lớp `Jdbc*Dao` |
 
-Toàn bộ ứng dụng **không dùng annotation servlet** mà khai báo trong `web.xml` (descriptor 3.1). Cách này giữ cho cấu hình đường dẫn nằm một chỗ, dễ đối chiếu với bảng route ở mục 4.5, và không phụ thuộc vào annotation scanning của container.
+Toàn bộ ứng dụng **không dùng annotation servlet** mà khai báo trong `web.xml` (descriptor 3.1). Cách này giữ cho cấu hình đường dẫn nằm một chỗ, dễ đối chiếu với danh sách servlet, và không phụ thuộc vào annotation scanning của container.
 
 ### 4.2. Cấu trúc mã nguồn
 
@@ -242,7 +242,7 @@ src/main/java/quanlythuvien/
 ├── util/         DatabaseConnection (HikariCP), Barcodes, PasswordHasher
 └── web/
     ├── filter/   Encoding → Auth → Role → Csrf
-    ├── servlet/  21 servlet điều khiển
+    ├── servlet/  16 servlet điều khiển
     └── AppContextListener.java   dựng pool, đóng pool khi tắt
 src/main/webapp/
 ├── WEB-INF/web.xml, WEB-INF/views/**.jsp
@@ -287,7 +287,7 @@ Mật khẩu được lưu dưới dạng `pbkdf2_sha256$<iterations>$<saltB64>$
 
 ### 4.5. Giao diện và hệ thống thiết kế
 
-Bộ giao diện được làm lại theo hướng **phòng đọc thư viện**: nền giấy ngà, mảng gỗ mahogany ở thanh trên và nhãn đồng thau cho tiêu đề, chữ tiêu đề dùng serif Cormorant Garamond, chữ nội dung dùng Crimson Pro. Toàn bộ 28 trang JSP chỉ dùng một tệp `assets/css/theme.css` với biến CSS dùng chung, không có style nội tuyến trùng lặp.
+Bộ giao diện được làm lại theo hướng **phòng đọc thư viện**: nền giấy ngà, mảng gỗ mahogany ở thanh trên và nhãn đồng thau cho tiêu đề, chữ tiêu đề dùng serif Cormorant Garamond, chữ nội dung dùng Crimson Pro. Toàn bộ 27 trang giao diện chỉ dùng một tệp `assets/css/theme.css` với biến CSS dùng chung, không có style nội tuyến.
 
 Ảnh nền là ảnh chụp thật của bốn thư viện (Thư viện Quốc hội Hoa Kỳ, tu viện Strahov, Đại học Yale, Đại học Graz), giấy phép public domain hoặc CC, ghi nguồn ở `docs/ui/CREDITS.md` và ngay dưới trang đăng nhập. Mỗi ảnh được phủ một lớp gradient mahogany để chữ trắng vẫn đạt tương phản AA, kể cả trên vùng ảnh sáng nhất.
 
@@ -336,7 +336,7 @@ Nguyên tắc chung khi dùng: mọi thao tác thay đổi dữ liệu đều l�
 
 | Lớp | Công cụ | Câu hỏi trả lời | Số lượng |
 |-----|---------|-----------------|----------|
-| Unit test | JUnit 5 + Mockito | Luật nghiệp vụ đúng chưa, khi không có CSDL? | 385 test trong 48 lớp |
+| Unit test | JUnit 5 + Mockito | Luật nghiệp vụ đúng chưa, khi không có CSDL? | 390 test trong 48 tệp test |
 | Integration test | JUnit 5 + MariaDB thật qua `DB_IT_URL` | SQL, trigger, transaction có đúng trên CSDL thật? | 10 test trong 4 lớp |
 | Kiểm thử thủ công | Trình duyệt + Tomcat | Người dùng thật có đi hết được luồng không? | 12 ca + smoke 5 trang |
 
@@ -348,10 +348,10 @@ Mọi IT tự tạo dữ liệu với tiền tố riêng (`ITL*`, `ITF*`, `ITR*`
 
 | Hạng mục | Kết quả |
 |----------|---------|
-| `mvn clean verify` (unit) | 385 test, 0 lỗi, 0 bỏ qua — BUILD SUCCESS |
-| `mvn verify -Pit` (unit + IT) | 385 test + 10 IT, 0 lỗi — BUILD SUCCESS |
-| Phủ dòng (JaCoCo) | 56,6 % (2.530/4.468 dòng) — ngưỡng yêu cầu 45 % |
-| Phủ nhánh | 45,6 % (670/1.468 nhánh) — ngưỡng yêu cầu 35 % |
+| `mvn clean verify` (unit) | 390 test, 0 lỗi, 0 bỏ qua — BUILD SUCCESS |
+| `mvn verify -Pit` (unit + IT) | 390 test + 10 IT, 0 lỗi — BUILD SUCCESS |
+| Phủ dòng (JaCoCo) | 55,3 % (2.483/4.488 dòng) — ngưỡng yêu cầu 45 % |
+| Phủ nhánh | 45,4 % (670/1.476 nhánh) — ngưỡng yêu cầu 35 % |
 | Checkstyle | 0 vi phạm |
 | SpotBugs (effort Max) | 0 cảnh báo |
 | PMD | 0 vi phạm |
@@ -412,7 +412,7 @@ Ngoài kiểm thử tự động, đồ án có một lượt smoke test trên T
 - Hoàn thành **năm module** với luồng chính chạy được từ giao diện tới cơ sở dữ liệu, không có chức năng nào chỉ là giao diện rỗng.
 - Cài đặt đầy đủ **bốn loại biểu đồ phân tích** (use case, lớp, hoạt động, tuần tự), **hai biểu đồ thiết kế** (thành phần, triển khai) và **ba biểu đồ trạng thái**; tất cả đều được kiểm tra tự động về bố cục trước khi đưa vào báo cáo.
 - Kiểm soát được tranh chấp dữ liệu: bài kiểm thử hai luồng mượn đồng thời chứng minh chỉ một yêu cầu thành công.
-- Duy trì được kỷ luật chất lượng: 385 unit test, 10 integration test, độ phủ dòng 56,6 %, không vi phạm Checkstyle/SpotBugs/PMD.
+- Duy trì được kỷ luật chất lượng: 390 unit test, 10 integration test, độ phủ dòng 55,3 %, không vi phạm Checkstyle/SpotBugs/PMD.
 - Các ràng buộc nghiệp vụ quan trọng được bảo vệ hai lớp (service + CSDL), nên dữ liệu vẫn đúng kể cả khi có công cụ khác ghi trực tiếp.
 
 ### 6.2. Hạn chế

@@ -53,7 +53,7 @@
                             <td>
                                 <c:if test="${reservation.cancellable}">
                                     <form method="post" action="<c:out value='${cancelAction}'/>"
-                                          style="display:inline">
+                                          class="inline-form">
                                         <input type="hidden" name="csrfToken"
                                                value="<c:out value='${sessionScope.csrfToken}'/>">
                                         <input type="hidden" name="action" value="cancel">
@@ -148,7 +148,7 @@
                             <td>
                                 <c:if test="${reservation.cancellable}">
                                     <form method="post" action="<c:out value='${cancelAction}'/>"
-                                          style="display:inline">
+                                          class="inline-form">
                                         <input type="hidden" name="csrfToken"
                                                value="<c:out value='${sessionScope.csrfToken}'/>">
                                         <input type="hidden" name="action" value="cancel">

@@ -75,7 +75,7 @@
 
 <c:if test="${order.statusName == 'DRAFT'}">
     <c:url var="submitAction" value="/librarian/purchases"/>
-    <form method="post" action="<c:out value='${submitAction}'/>" style="display:inline">
+    <form method="post" action="<c:out value='${submitAction}'/>" class="inline-form">
         <input type="hidden" name="csrfToken"
                value="<c:out value='${sessionScope.csrfToken}'/>">
         <input type="hidden" name="id" value="<c:out value='${order.id}'/>">
@@ -86,7 +86,7 @@
 
 <c:if test="${adminView and order.statusName == 'SUBMITTED'}">
     <c:url var="approveAction" value="/admin/purchases"/>
-    <form method="post" action="<c:out value='${approveAction}'/>" style="display:inline">
+    <form method="post" action="<c:out value='${approveAction}'/>" class="inline-form">
         <input type="hidden" name="csrfToken"
                value="<c:out value='${sessionScope.csrfToken}'/>">
         <input type="hidden" name="id" value="<c:out value='${order.id}'/>">
@@ -97,7 +97,7 @@
 
 <c:if test="${order.statusName == 'APPROVED'}">
     <c:url var="receiveAction" value="/librarian/purchases"/>
-    <form method="post" action="<c:out value='${receiveAction}'/>" style="display:inline">
+    <form method="post" action="<c:out value='${receiveAction}'/>" class="inline-form">
         <input type="hidden" name="csrfToken"
                value="<c:out value='${sessionScope.csrfToken}'/>">
         <input type="hidden" name="id" value="<c:out value='${order.id}'/>">
@@ -109,7 +109,7 @@
 <c:if test="${order.statusName == 'DRAFT' or order.statusName == 'SUBMITTED'
         or order.statusName == 'APPROVED'}">
     <c:url var="cancelAction" value="/librarian/purchases"/>
-    <form method="post" action="<c:out value='${cancelAction}'/>" style="display:inline">
+    <form method="post" action="<c:out value='${cancelAction}'/>" class="inline-form">
         <input type="hidden" name="csrfToken"
                value="<c:out value='${sessionScope.csrfToken}'/>">
         <input type="hidden" name="id" value="<c:out value='${order.id}'/>">

@@ -69,7 +69,7 @@
                         <c:if test="${not adminView and order.statusName == 'DRAFT'}">
                             <c:url var="submitAction" value="/librarian/purchases"/>
                             <form method="post" action="<c:out value='${submitAction}'/>"
-                                  style="display:inline">
+                                  class="inline-form">
                                 <input type="hidden" name="csrfToken"
                                        value="<c:out value='${sessionScope.csrfToken}'/>">
                                 <input type="hidden" name="id"
@@ -81,7 +81,7 @@
                         <c:if test="${not adminView and order.statusName == 'APPROVED'}">
                             <c:url var="receiveAction" value="/librarian/purchases"/>
                             <form method="post" action="<c:out value='${receiveAction}'/>"
-                                  style="display:inline">
+                                  class="inline-form">
                                 <input type="hidden" name="csrfToken"
                                        value="<c:out value='${sessionScope.csrfToken}'/>">
                                 <input type="hidden" name="id"
@@ -93,7 +93,7 @@
                         <c:if test="${adminView and order.statusName == 'SUBMITTED'}">
                             <c:url var="approveAction" value="/admin/purchases"/>
                             <form method="post" action="<c:out value='${approveAction}'/>"
-                                  style="display:inline">
+                                  class="inline-form">
                                 <input type="hidden" name="csrfToken"
                                        value="<c:out value='${sessionScope.csrfToken}'/>">
                                 <input type="hidden" name="id"

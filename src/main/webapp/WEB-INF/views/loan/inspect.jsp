@@ -47,7 +47,7 @@
                     <td><c:out value="${loan.dueDate}"/></td>
                     <td>
                         <form method="post" action="<c:out value='${inspectAction}'/>"
-                              style="display:inline">
+                              class="inline-form">
                             <input type="hidden" name="csrfToken"
                                    value="<c:out value='${sessionScope.csrfToken}'/>">
                             <input type="hidden" name="loanId"

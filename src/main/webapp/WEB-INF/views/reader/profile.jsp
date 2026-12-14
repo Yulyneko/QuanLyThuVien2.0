@@ -66,7 +66,7 @@
 
         <c:if test="${showLock}">
             <c:url var="lockAction" value="/librarian/readers/lock"/>
-            <form method="post" action="<c:out value='${lockAction}'/>" style="display:inline">
+            <form method="post" action="<c:out value='${lockAction}'/>" class="inline-form">
                 <input type="hidden" name="csrfToken"
                        value="<c:out value='${sessionScope.csrfToken}'/>">
                 <input type="hidden" name="id" value="<c:out value='${profile.personId}'/>">
