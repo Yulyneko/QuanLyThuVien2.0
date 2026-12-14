@@ -136,6 +136,10 @@
 
     <build>
 
+        <!-- Ten WAR = context path: /quanlythuvien ca khi build bang Maven lan khi
+             Run trong NetBeans -->
+        <finalName>quanlythuvien</finalName>
+
         <plugins>
             <!-- War: assemble the deployable for Tomcat 8.5 (XAMPP) / Tomcat 9 -->
             <plugin>

@@ -56,26 +56,41 @@ mysql -h 127.0.0.1 -P 3307 -u root < docs\seed-data.sql
 
 # 3. Đóng gói và triển khai
 .\mvnw.cmd -B -DskipTests package
-Copy-Item target\quanlythuvien-1.0.0-SNAPSHOT.war C:\xampp\tomcat\webapps\quanlythuvien.war
+Copy-Item target\quanlythuvien.war C:\xampp\tomcat\webapps\quanlythuvien.war
 C:\xampp\tomcat\bin\startup.bat
 ```
 
 Mở `http://localhost:8080/quanlythuvien/` — trang chủ chuyển tới `/login`.
 
-### Mở bằng NetBeans
+### Mở và chạy bằng NetBeans
 
-Đồ án là **project Maven**, NetBeans đọc trực tiếp `pom.xml` (không cần tạo project Ant):
+Đồ án là **project Maven**, NetBeans đọc trực tiếp `pom.xml` (không cần tạo project Ant). `pom.xml` đặt `<finalName>quanlythuvien</finalName>` nên chạy trong IDE cũng vào đúng `/quanlythuvien`.
 
-1. NetBeans 18+ → `File` → `Open Project` → chọn thư mục gốc `Do_An_Java` (biểu tượng Maven `pom.xml`).
-2. `Services` → `Servers` → `Add Server` → `Apache Tomcat or TomEE` → trỏ tới `C:\xampp\tomcat` (cần `JAVA_HOME` là JDK 17+).
-3. Chuột phải project → `Properties` → `Run` → chọn server Tomcat, đặt `Context Path` = `/quanlythuvien` (hoặc để mặc định `quanlythuvien-1.0.0-SNAPSHOT`).
-4. `Run` (F6) — NetBeans gọi `mvn package` rồi deploy WAR lên Tomcat.
+Chuẩn bị một lần:
+
+1. `File` → `Open Project` → chọn thư mục `Do_An_Java` (biểu tượng Maven).
+2. `Services` (Ctrl+5) → chuột phải `Servers` → `Add Server` → `Apache Tomcat or TomcatEE` → `Next`.
+3. `Catalina Home` = `C:\xampp\tomcat`; `Catalina Base` để trống (dùng luôn thư mục trên); `Platform` chọn JDK 17 trở lên; `Username/Password` = `admin` / `admin` (đã khai trong `conf/tomcat-users.xml`).
+4. Chuột phải project → `Properties` → `Run`:
+   - `Server` = Apache Tomcat vừa thêm
+   - `Context Path` = `/quanlythuvien`
+   - `VM Options` để trống, `Server Port` 8080
+5. Trước khi Run: dừng Tomcat nền nếu đang chạy, kẻo chiếm cổng 8080:
+   `C:\xampp\tomcat\bin\shutdown.bat` → kiểm tra `netstat -ano | findstr :8080` không còn dòng LISTENING.
+6. MariaDB phải đang chạy ở cổng 3307 (XAMPP Control Panel → MySQL Start).
+
+Khi trình bày:
+
+- `Run` → `Clean and Build` (Shift+F11): NetBeans chạy `mvn clean install` kèm Checkstyle/SpotBugs/PMD; Output hiện `BUILD SUCCESS`.
+- `Run Project` (F6): NetBeans đóng gói WAR rồi deploy lên Tomcat, tự mở trình duyệt ở `http://localhost:8080/quanlythuvien/login`.
+- Output của NetBeans có dòng `Deployment of web application archive ... quanlythuvien.war has finished` là deploy xong; log ứng dụng ở cửa sổ `Output → Tomcat`.
+- Sửa JSP/CSS xong chỉ cần `Run` lại (hoặc bật `Deploy on Save` trong `Properties → Run`); sửa Java thì phải `Build` lại.
 
 Lưu ý:
 
 - Mã nguồn nằm ở `src/main/java` + `src/main/webapp`; NetBeans tự nhận đúng nhờ `pom.xml` (`packaging=war`).
 - Thư mục `QuanLyThuVien/` là project Ant cũ của giai đoạn đầu (chỉ 4 tệp Java, không có JSP) — chỉ để tham khảo, **không** mở để chạy đồ án.
-- NetBeans chạy `mvn verify` sẽ kéo theo Checkstyle/SpotBugs/PMD/JaCoCo; muốn chạy nhanh thì dùng `mvn -DskipTests package` trong cửa sổ Maven của IDE.
+- Nếu buổi demo không kịp cấu hình server trong IDE: mở Terminal của NetBeans và chạy `.\mvnw.cmd -B -DskipTests package` rồi copy WAR như mục trên; IDE vẫn dùng để trình bày mã nguồn.
 
 ### Cấu hình
 

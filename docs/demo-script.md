@@ -11,7 +11,7 @@ mysql -h 127.0.0.1 -P 3307 -u root < docs\seed-data.sql
 
 # 2. Build và triển khai
 .\mvnw.cmd -B -DskipTests package
-Copy-Item target\quanlythuvien-1.0.0-SNAPSHOT.war C:\xampp\tomcat\webapps\quanlythuvien.war
+Copy-Item target\quanlythuvien.war C:\xampp\tomcat\webapps\quanlythuvien.war
 C:\xampp\tomcat\bin\startup.bat
 ```
 
