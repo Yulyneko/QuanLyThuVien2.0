@@ -13,16 +13,32 @@
           href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&amp;family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,400&amp;display=swap">
     <c:url var="themeCss" value="/assets/css/theme.css"/>
     <link rel="stylesheet" href="<c:out value='${themeCss}'/>">
+    <c:url var="deniedBg" value="/assets/img/reading-room-graz.jpg"/>
     <style>
+        body {
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: var(--space-5) var(--space-4);
+            background: #2A1508 url("<c:out value='${deniedBg}'/>") center / cover no-repeat fixed;
+        }
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(22, 10, 4, .52) 0%, rgba(22, 10, 4, .76) 100%);
+            pointer-events: none;
+        }
         .denied {
+            position: relative;
+            z-index: 1;
             max-width: 520px;
-            margin: 12vh auto;
             padding: 40px;
-            background: var(--surface);
+            background: rgba(255, 251, 235, .96);
             border: 1px solid var(--line);
             border-top: 3px solid var(--mahogany);
             border-radius: 10px;
-            box-shadow: var(--shadow);
+            box-shadow: var(--shadow-lg);
             text-align: center;
         }
         .denied .code {

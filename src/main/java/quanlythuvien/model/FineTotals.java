@@ -3,6 +3,8 @@ package quanlythuvien.model;
 import java.math.BigDecimal;
 import java.util.List;
 
+import quanlythuvien.util.Money;
+
 /**
  * Totals shown on the reader fine page.
  *
@@ -43,5 +45,10 @@ public record FineTotals(int count, int unpaidCount, BigDecimal unpaidAmount) {
     /** @return outstanding amount in whole dong */
     public BigDecimal getUnpaidAmount() {
         return unpaidAmount;
+    }
+
+    /** @return outstanding amount formatted as grouped dong */
+    public String getUnpaidAmountLabel() {
+        return Money.format(unpaidAmount);
     }
 }

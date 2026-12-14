@@ -63,7 +63,7 @@
                     <td><a href="<c:out value='${detailUrl}'/>"><c:out value="${order.id}"/></a></td>
                     <td><c:out value="${order.supplierName}"/></td>
                     <td><c:out value="${order.orderDate}"/></td>
-                    <td><c:out value="${order.totalCost}"/> đ</td>
+                    <td><c:out value="${order.totalCostLabel}"/> đ</td>
                     <td><c:out value="${order.statusLabel}"/></td>
                     <td>
                         <c:if test="${not adminView and order.statusName == 'DRAFT'}">

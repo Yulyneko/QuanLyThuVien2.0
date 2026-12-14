@@ -5,6 +5,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import quanlythuvien.util.Money;
+
 /**
  * Purchase order shown on the list and detail screens.
  *
@@ -105,6 +107,11 @@ public record PurchaseOrder(String id, String supplierId, String supplierName,
     /** @return order lines */
     public List<PurchaseItem> getItems() {
         return items;
+    }
+
+    /** @return total cost formatted as grouped dong */
+    public String getTotalCostLabel() {
+        return Money.format(totalCost);
     }
 
     /** @return number of lines on the order */

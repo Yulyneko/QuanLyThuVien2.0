@@ -33,6 +33,8 @@ docs/diagrams/                   9 biểu đồ UML (HTML + PNG)
 
 Một tệp `src/main/webapp/assets/css/theme.css` cho toàn bộ 28 trang JSP: nền giấy ngà, mahogany + đồng thau, tiêu đề serif Cormorant Garamond, nội dung Crimson Pro. Bảng màu đạt WCAG AA, có `focus-visible`, skip link, `aria-current` cho mục điều hướng đang mở, và ba breakpoint 1440/768/390px (dưới 960px điều hướng thành thanh ngang, bảng cuộn trong vùng nội dung).
 
+Nền là bốn ảnh chụp thật của các thư viện (public domain / CC) trong `src/main/webapp/assets/img/`; nguồn và giấy phép ghi ở `docs/ui/CREDITS.md`. Số tiền hiển thị theo kiểu Việt Nam: không thập phân, nhóm ba chữ số bằng khoảng trắng (`1 200 000 đ`) qua `util/Money`.
+
 Bộ quyết định thiết kế nằm ở `docs/design-system/quan-ly-thu-vien/` (MASTER.md, tokens.css), ảnh chụp thực tế ở `docs/ui/`.
 
 ## Yêu cầu

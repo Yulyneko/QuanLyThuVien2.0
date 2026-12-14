@@ -3,6 +3,8 @@ package quanlythuvien.model;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+import quanlythuvien.util.Money;
+
 /**
  * One fine row joined with its loan and reader, used by the fine screens.
  *
@@ -127,6 +129,11 @@ public record FineSummary(
     /** @return true when the fine is neither collected nor waived */
     public boolean isUnpaid() {
         return !paid && !isWaived();
+    }
+
+    /** @return amount formatted as grouped dong, e.g. {@code 50 000} */
+    public String getAmountLabel() {
+        return Money.format(amount);
     }
 
     /** @return Vietnamese status label */

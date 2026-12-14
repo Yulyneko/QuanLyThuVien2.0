@@ -3,8 +3,11 @@
 <c:set var="pageTitle" value="Tra cứu tài liệu"/>
 <%@ include file="/WEB-INF/views/layout/header.jsp" %>
 <c:url var="searchAction" value="/catalog"/>
-<h1>Tra cứu tài liệu</h1>
-<p class="muted">Tìm theo tên tài liệu, lọc theo thể loại. Trang công khai, không cần đăng nhập.</p>
+<section class="page-hero" data-photo="yale">
+    <span class="eyebrow">Kho tài liệu</span>
+    <h1>Tra cứu tài liệu</h1>
+    <p>Tìm theo tên tài liệu, lọc theo thể loại. Trang công khai, không cần đăng nhập.</p>
+</section>
 
 <form class="filters" method="get" action="<c:out value='${searchAction}'/>" role="search">
     <input type="search" name="q" placeholder="Nhập tên tài liệu..."

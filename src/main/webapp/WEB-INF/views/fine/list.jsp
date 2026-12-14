@@ -19,7 +19,7 @@
                 <span class="label">Khoản chưa thanh toán</span>
             </div>
             <div class="card">
-                <span class="num"><c:out value="${totals.unpaidAmount}"/> đ</span>
+                <span class="num"><c:out value="${totals.unpaidAmountLabel}"/> đ</span>
                 <span class="label">Tổng tiền còn nợ</span>
             </div>
             <div class="card">
@@ -54,7 +54,7 @@
                             <td><c:out value="${fine.typeLabel}"/></td>
                             <td><c:out value="${fine.daysLate}"/></td>
                             <td><c:out value="${empty fine.damageLabel ? '-' : fine.damageLabel}"/></td>
-                            <td><c:out value="${fine.amount}"/> đ</td>
+                            <td><c:out value="${fine.amountLabel}"/> đ</td>
                             <td><c:out value="${fine.statusLabel}"/></td>
                             <td>
                                 <c:choose>
@@ -148,12 +148,12 @@
                                 </c:if>
                             </td>
                             <td><c:out value="${fine.daysLate}"/></td>
-                            <td><c:out value="${fine.amount}"/> đ</td>
+                            <td><c:out value="${fine.amountLabel}"/> đ</td>
                             <td><c:out value="${fine.statusLabel}"/></td>
                             <td>
+                                <div class="row-actions">
                                 <c:if test="${fine.unpaid}">
-                                    <form method="post" action="<c:out value='${payAction}'/>"
-                                          style="display:inline">
+                                    <form method="post" action="<c:out value='${payAction}'/>">
                                         <input type="hidden" name="csrfToken"
                                                value="<c:out value='${sessionScope.csrfToken}'/>">
                                         <input type="hidden" name="fineId"
@@ -162,8 +162,7 @@
                                     </form>
                                 </c:if>
                                 <c:if test="${adminView and fine.unpaid}">
-                                    <form method="post" action="<c:out value='${waiveAction}'/>"
-                                          style="display:inline">
+                                    <form method="post" action="<c:out value='${waiveAction}'/>">
                                         <input type="hidden" name="csrfToken"
                                                value="<c:out value='${sessionScope.csrfToken}'/>">
                                         <input type="hidden" name="fineId"
@@ -179,6 +178,7 @@
                                 <c:if test="${not fine.unpaid}">
                                     <span class="muted"><c:out value="${fine.statusLabel}"/></span>
                                 </c:if>
+                                </div>
                             </td>
                         </tr>
                     </c:forEach>

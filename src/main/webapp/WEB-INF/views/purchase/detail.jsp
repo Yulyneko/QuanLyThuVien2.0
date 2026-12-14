@@ -34,7 +34,7 @@
         <dt>Lý do huỷ</dt>
         <dd><c:out value="${empty order.cancelReason ? '-' : order.cancelReason}"/></dd>
         <dt>Tổng tiền</dt>
-        <dd><strong><c:out value="${order.totalCost}"/> đ</strong></dd>
+        <dd><strong><c:out value="${order.totalCostLabel}"/> đ</strong></dd>
     </dl>
 </div>
 
@@ -60,8 +60,8 @@
                     <td><c:out value="${item.documentTitle}"/></td>
                     <td><c:out value="${item.documentId}"/></td>
                     <td><c:out value="${item.quantity}"/></td>
-                    <td><c:out value="${item.unitPrice}"/> đ</td>
-                    <td><c:out value="${item.lineTotal}"/> đ</td>
+                    <td><c:out value="${item.unitPriceLabel}"/> đ</td>
+                    <td><c:out value="${item.lineTotalLabel}"/> đ</td>
                 </tr>
             </c:forEach>
             </tbody>

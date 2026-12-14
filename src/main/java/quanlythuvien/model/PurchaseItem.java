@@ -2,6 +2,8 @@ package quanlythuvien.model;
 
 import java.math.BigDecimal;
 
+import quanlythuvien.util.Money;
+
 /**
  * One line of a purchase order: a document, its quantity and unit price.
  */
@@ -38,5 +40,15 @@ public record PurchaseItem(String id, String documentId, String documentTitle,
     /** @return {@code quantity * unitPrice} */
     public BigDecimal getLineTotal() {
         return unitPrice.multiply(BigDecimal.valueOf(quantity));
+    }
+
+    /** @return unit price formatted as grouped dong */
+    public String getUnitPriceLabel() {
+        return Money.format(unitPrice);
+    }
+
+    /** @return line total formatted as grouped dong */
+    public String getLineTotalLabel() {
+        return Money.format(getLineTotal());
     }
 }

@@ -289,21 +289,31 @@ Mật khẩu được lưu dưới dạng `pbkdf2_sha256$<iterations>$<saltB64>$
 
 Bộ giao diện được làm lại theo hướng **phòng đọc thư viện**: nền giấy ngà, mảng gỗ mahogany ở thanh trên và nhãn đồng thau cho tiêu đề, chữ tiêu đề dùng serif Cormorant Garamond, chữ nội dung dùng Crimson Pro. Toàn bộ 28 trang JSP chỉ dùng một tệp `assets/css/theme.css` với biến CSS dùng chung, không có style nội tuyến trùng lặp.
 
+Ảnh nền là ảnh chụp thật của bốn thư viện (Thư viện Quốc hội Hoa Kỳ, tu viện Strahov, Đại học Yale, Đại học Graz), giấy phép public domain hoặc CC, ghi nguồn ở `docs/ui/CREDITS.md` và ngay dưới trang đăng nhập. Mỗi ảnh được phủ một lớp gradient mahogany để chữ trắng vẫn đạt tương phản AA, kể cả trên vùng ảnh sáng nhất.
+
 | Hạng mục | Giá trị | Ghi chú |
 |----------|---------|---------|
 | Bố cục | App shell: thanh trên + điều hướng trái + vùng nội dung | Điều hướng đổi thành thanh ngang cuộn được ở màn hình ≤ 960px |
 | Màu nhấn | `#7C2D12` (mahogany), `#8A6A1F` (đồng thau), `#1E4F3C` (xanh thư viện) | Mọi cặp chữ/nền đạt WCAG AA ≥ 4,5:1 (đo bằng công thức độ tương phản) |
 | Chữ | Cormorant Garamond (tiêu đề), Crimson Pro (nội dung), cỡ gốc 16px, line-height 1,55 | Tải qua Google Fonts, có font dự phòng serif khi offline |
+| Ảnh nền | 4 ảnh thư viện 1600px, nén JPEG q80 (355–454 KB/ảnh) | Hero trang chủ, hero tra cứu, nền đăng nhập, nền trang 403 và dải ảnh dashboard |
 | Thành phần | Thẻ số liệu, bảng dữ liệu, nhãn trạng thái, phân trang, trạng thái rỗng, biểu mẫu | Nút và ô nhập cao ≥ 34px trong bảng, ≥ 44px ngoài bảng |
+| Tiền tệ | Không hiển thị phần thập phân, nhóm ba chữ số bằng khoảng trắng: `1 200 000 đ` | `util/Money` dùng khoảng trắng không ngắt để số không bị xuống dòng |
 | Tiếp cận | Skip link, focus-visible rõ ràng, `aria-current="page"` cho mục đang mở, `aria-hidden` cho icon SVG | Icon vẽ bằng SVG nội tuyến, không dùng emoji |
 
-![Hình 10. Trang đăng nhập — bảng hiệu phòng đọc và biểu mẫu đăng nhập](ui/login.png)
+![Hình 10. Trang đăng nhập — ảnh phòng đọc chính của Thư viện Quốc hội Hoa Kỳ làm nền, panen Strahov bên trái](ui/login.jpg)
 
-![Hình 11. Tra cứu tài liệu — bảng dữ liệu, nhãn khả dụng và phân trang](ui/catalog.png)
+![Hình 11. Dashboard — hero ảnh, thẻ số liệu và dải ảnh phòng đọc Graz](ui/dashboard.jpg)
 
-![Hình 12. Quản lý mượn trả — lọc theo trạng thái, thao tác trả và gia hạn tại từng dòng](ui/loans.png)
+![Hình 12. Tra cứu tài liệu — hero ảnh, bảng dữ liệu, nhãn khả dụng và phân trang](ui/catalog.jpg)
 
-![Hình 13. Giao diện 390px — điều hướng chuyển thành thanh ngang, bảng cuộn trong vùng nội dung](ui/mobile-catalog.png)
+![Hình 13. Quản lý mượn trả — lọc theo trạng thái, thao tác trả và gia hạn tại từng dòng](ui/loans.jpg)
+
+![Hình 14. Quản lý phạt — số tiền đã bỏ phần thập phân, nhóm ba chữ số bằng khoảng trắng](ui/fines.jpg)
+
+![Hình 15. Trang 403 — nền phòng đọc Graz, thẻ thông báo không có quyền truy cập](ui/forbidden.jpg)
+
+![Hình 16. Giao diện 390px — điều hướng chuyển thành thanh ngang, bảng cuộn trong vùng nội dung](ui/mobile-catalog.jpg)
 
 ### 4.6. Hướng dẫn sử dụng theo vai trò
 
