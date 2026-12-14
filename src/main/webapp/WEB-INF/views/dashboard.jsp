@@ -3,8 +3,9 @@
 <c:set var="pageTitle" value="Dashboard"/>
 <%@ include file="/WEB-INF/views/layout/header.jsp" %>
 <c:url var="catalogUrl" value="/catalog"/>
+<span class="eyebrow">Tổng quan</span>
 <h1>Dashboard</h1>
-<p class="muted">Tổng quan kho tài liệu.</p>
+<p class="muted">Tình hình kho tài liệu trong thư viện.</p>
 
 <div class="cards">
     <div class="card">
@@ -21,7 +22,5 @@
     </div>
 </div>
 
-<p class="muted">Thống kê mượn/trả và tiền phạt sẽ được bổ sung ở giai đoạn sau (Task 13).</p>
-
-<p><a href="<c:out value='${catalogUrl}'/>">Đi tới tra cứu tài liệu &raquo;</a></p>
+<p><a class="btn btn-secondary" href="<c:out value='${catalogUrl}'/>">Tra cứu tài liệu</a></p>
 <%@ include file="/WEB-INF/views/layout/footer.jsp" %>

@@ -29,6 +29,12 @@ docs/seed-data.sql               dữ liệu mẫu cho demo
 docs/diagrams/                   9 biểu đồ UML (HTML + PNG)
 ```
 
+## Giao diện
+
+Một tệp `src/main/webapp/assets/css/theme.css` cho toàn bộ 28 trang JSP: nền giấy ngà, mahogany + đồng thau, tiêu đề serif Cormorant Garamond, nội dung Crimson Pro. Bảng màu đạt WCAG AA, có `focus-visible`, skip link, `aria-current` cho mục điều hướng đang mở, và ba breakpoint 1440/768/390px (dưới 960px điều hướng thành thanh ngang, bảng cuộn trong vùng nội dung).
+
+Bộ quyết định thiết kế nằm ở `docs/design-system/quan-ly-thu-vien/` (MASTER.md, tokens.css), ảnh chụp thực tế ở `docs/ui/`.
+
 ## Yêu cầu
 
 - JDK 17 trở lên (build với `source/target 17`)

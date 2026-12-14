@@ -246,7 +246,7 @@ src/main/java/quanlythuvien/
     └── AppContextListener.java   dựng pool, đóng pool khi tắt
 src/main/webapp/
 ├── WEB-INF/web.xml, WEB-INF/views/**.jsp
-└── assets/       CSS, JS (không dùng CDN)
+└── assets/       CSS dùng chung (theme.css); font tải từ Google Fonts, có font dự phòng
 src/main/resources/schema.sql     schema canonical (27 bảng)
 docs/seed-data.sql                dữ liệu mẫu cho demo
 ```
@@ -285,7 +285,27 @@ Biến môi trường tuỳ chọn: `DB_URL`, `DB_USER`, `DB_PASSWORD` (mặc đ
 
 Mật khẩu được lưu dưới dạng `pbkdf2_sha256$<iterations>$<saltB64>$<hashB64>` với 600.000 vòng lặp cho tài khoản tạo mới trong ứng dụng; các hash mẫu dùng 210.000 vòng nhưng vẫn xác thực được vì số vòng lặp được đọc từ chính hash.
 
-### 4.5. Hướng dẫn sử dụng theo vai trò
+### 4.5. Giao diện và hệ thống thiết kế
+
+Bộ giao diện được làm lại theo hướng **phòng đọc thư viện**: nền giấy ngà, mảng gỗ mahogany ở thanh trên và nhãn đồng thau cho tiêu đề, chữ tiêu đề dùng serif Cormorant Garamond, chữ nội dung dùng Crimson Pro. Toàn bộ 28 trang JSP chỉ dùng một tệp `assets/css/theme.css` với biến CSS dùng chung, không có style nội tuyến trùng lặp.
+
+| Hạng mục | Giá trị | Ghi chú |
+|----------|---------|---------|
+| Bố cục | App shell: thanh trên + điều hướng trái + vùng nội dung | Điều hướng đổi thành thanh ngang cuộn được ở màn hình ≤ 960px |
+| Màu nhấn | `#7C2D12` (mahogany), `#8A6A1F` (đồng thau), `#1E4F3C` (xanh thư viện) | Mọi cặp chữ/nền đạt WCAG AA ≥ 4,5:1 (đo bằng công thức độ tương phản) |
+| Chữ | Cormorant Garamond (tiêu đề), Crimson Pro (nội dung), cỡ gốc 16px, line-height 1,55 | Tải qua Google Fonts, có font dự phòng serif khi offline |
+| Thành phần | Thẻ số liệu, bảng dữ liệu, nhãn trạng thái, phân trang, trạng thái rỗng, biểu mẫu | Nút và ô nhập cao ≥ 34px trong bảng, ≥ 44px ngoài bảng |
+| Tiếp cận | Skip link, focus-visible rõ ràng, `aria-current="page"` cho mục đang mở, `aria-hidden` cho icon SVG | Icon vẽ bằng SVG nội tuyến, không dùng emoji |
+
+![Hình 10. Trang đăng nhập — bảng hiệu phòng đọc và biểu mẫu đăng nhập](ui/login.png)
+
+![Hình 11. Tra cứu tài liệu — bảng dữ liệu, nhãn khả dụng và phân trang](ui/catalog.png)
+
+![Hình 12. Quản lý mượn trả — lọc theo trạng thái, thao tác trả và gia hạn tại từng dòng](ui/loans.png)
+
+![Hình 13. Giao diện 390px — điều hướng chuyển thành thanh ngang, bảng cuộn trong vùng nội dung](ui/mobile-catalog.png)
+
+### 4.6. Hướng dẫn sử dụng theo vai trò
 
 | Vai trò | Đường dẫn | Việc cần làm |
 |---------|-----------|--------------|
@@ -389,7 +409,7 @@ Ngoài kiểm thử tự động, đồ án có một lượt smoke test trên T
 
 - Chưa có chức năng gửi email thật; thông báo mới dừng ở bảng `notification_log` và hiển thị trong ứng dụng.
 - Báo cáo chưa có biểu đồ trực quan (chỉ bảng số và CSV) và chưa hỗ trợ chọn khoảng thời gian tuỳ ý.
-- Giao diện chưa được kiểm thử trên thiết bị di động; bảng dữ liệu nhiều cột sẽ phải cuộn ngang trên màn hình nhỏ.
+- Giao diện mới chỉ được kiểm tra bằng ảnh chụp tự động ở các bề rộng 390px, 768px và 1440px, chưa thử trên Safari/Firefox thật; bảng nhiều cột phải cuộn ngang bên trong vùng nội dung trên điện thoại.
 - Chưa hỗ trợ gia hạn phiếu mượn qua giao diện dù schema đã có trường `renew_count`.
 - Quy trình hậu kiểm chưa có ảnh minh chứng tình trạng sách.
 

@@ -70,3 +70,6 @@ suppressions.xml
 /.superpowers/
 /.context/
 
+
+# === UI preview (anh chup tam) ===
+/.preview/
