@@ -55,7 +55,7 @@ public final class JdbcLoanDao implements LoanDao {
             "UPDATE loan SET status = 'PENDING_INSPECTION', return_requested_at = ? WHERE id = ?";
 
     private static final String CLOSE_LOAN =
-            "UPDATE loan SET status = 'RETURNED', return_date = ?, inspected_by = ?, "
+            "UPDATE loan SET status = ?, return_date = ?, inspected_by = ?, "
                     + "inspected_at = ? WHERE id = ?";
 
     private static final String SET_COPY_STATUS =
@@ -351,11 +351,14 @@ public final class JdbcLoanDao implements LoanDao {
 
     private static void closeLoan(Connection connection, Inspection inspection)
             throws SQLException {
+        LoanStatus target = inspection.copyStatus() == CopyStatus.LOST
+                ? LoanStatus.LOST : LoanStatus.RETURNED;
         try (PreparedStatement statement = connection.prepareStatement(CLOSE_LOAN)) {
-            statement.setObject(1, inspection.returnDate());
-            statement.setString(2, inspection.inspectorId());
-            statement.setObject(3, inspection.inspectedAt());
-            statement.setString(4, inspection.loanId());
+            statement.setString(1, target.name());
+            statement.setObject(2, inspection.returnDate());
+            statement.setString(3, inspection.inspectorId());
+            statement.setObject(4, inspection.inspectedAt());
+            statement.setString(5, inspection.loanId());
             statement.executeUpdate();
         }
     }

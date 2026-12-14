@@ -9,7 +9,7 @@
 | TV1 — Danh mục và kho | Tài liệu (sách/tạp chí/ebook/báo cáo), tác giả, NXB, khu–kệ–ô, bản sao vật lý |
 | TV2 — Mượn trả | Mượn tại quầy, tự lấy sách bằng QR (TTL 120 s, dùng một lần), trả, hậu kiểm, đặt trước FIFO giữ 72 h |
 | TV3 — Bạn đọc | Đăng nhập PBKDF2, ba vai trò, hồ sơ, đổi mật khẩu, khoá tài khoản |
-| TV4 — Phạt và mua sắm | Phạt trễ/hư hỏng/mất (trần 100 %), thu phạt, miễn phạt có lý do, đơn mua, duyệt, nhận hàng, ngân sách |
+| TV4 — Phạt và mua sắm | Phạt trễ (trần 100 %), hư hỏng 20/50/100 %, mất 110 %; thu phạt, miễn phạt có lý do, đơn mua, duyệt, nhận hàng, ngân sách |
 | TV5 — Báo cáo | Bốn báo cáo tổng hợp, xuất CSV (giới hạn 100 dòng, chống formula injection), nhật ký và thông báo |
 
 ## Kiến trúc
@@ -124,9 +124,9 @@ $env:DB_IT_URL='jdbc:mysql://127.0.0.1:3307/thuvien?useSSL=false&allowPublicKeyR
 
 | Hạng mục | Kết quả hiện tại |
 |----------|------------------|
-| Unit test | 394 test / 48 tệp test — 0 lỗi |
+| Unit test | 396 test / 48 tệp test — 0 lỗi |
 | Integration test | 10 test / 4 lớp (`PurchaseReceiveIT`, `LoanDaoIT`, `FineDaoIT`, `ReservationDaoIT`) |
-| Phủ dòng / nhánh | 56,0 % / 45,9 % (ngưỡng 45 % / 35 %) |
+| Phủ dòng / nhánh | 56,3 % / 46,0 % (ngưỡng 45 % / 35 %) |
 | Checkstyle · SpotBugs · PMD | 0 vi phạm |
 
 IT tự bỏ qua khi thiếu `DB_IT_URL`; mỗi lớp IT tự tạo và xoá dữ liệu tiền tố `IT*`. CI (`.github/workflows/ci.yml`) chạy 5 job, có MariaDB service container và bước kiểm tra IT thật sự chạy (fail nếu báo cáo `tests="0"`).

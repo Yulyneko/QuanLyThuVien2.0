@@ -3,6 +3,7 @@ package quanlythuvien.dao;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import quanlythuvien.model.CopyStatus;
 import quanlythuvien.model.LoanStatus;
 import quanlythuvien.model.Role;
 import quanlythuvien.service.LibraryException;
@@ -27,7 +28,11 @@ class JdbcLoanDaoTest {
 
     private static final String READER_ID = "PSN1";
     private static final String LOAN_ID = "L00000001";
+    private static final String COPY_ID = "CPY1";
+    private static final String LIBRARIAN = "LIB1";
     private static final LocalDateTime REQUESTED_AT = LocalDateTime.of(2026, 12, 6, 12, 0);
+    private static final LocalDate LOCAL_DATE = LocalDate.of(2026, 12, 6);
+    private static final LocalDateTime INSPECTED_AT = LocalDateTime.of(2026, 12, 6, 12, 0);
 
     private FakeJdbc connection;
     private FakeJdbc statement;
@@ -133,6 +138,27 @@ class JdbcLoanDaoTest {
                 "UPDATE loan SET status = 'PENDING_INSPECTION', return_requested_at = ? WHERE id = ?");
         assertThat(statement.calls("setObject").get(0)).containsExactly(1, REQUESTED_AT);
         assertThat(statement.calls("setString").get(0)).containsExactly(2, LOAN_ID);
+    }
+
+    @Test
+    @DisplayName("hoan tat hau kiem: hong hoi phiếu RETURNED, ban sao DAMAGED")
+    void completeInspection_DamagedCopy_ClosesLoanAsReturned() throws Exception {
+        dao.completeInspection(connection.proxy(Connection.class), new LoanDao.Inspection(
+                LOAN_ID, COPY_ID, CopyStatus.DAMAGED, LIBRARIAN, LOCAL_DATE, INSPECTED_AT));
+
+        assertThat(statement.calls("setString").get(0)).containsExactly(1, "RETURNED");
+        assertThat(statement.calls("setString").get(2)).containsExactly(5, LOAN_ID);
+        assertThat(statement.calls("setString").get(3)).containsExactly(1, "DAMAGED");
+    }
+
+    @Test
+    @DisplayName("hoan tat hau kiem: mat sach dong phieu bang LOST")
+    void completeInspection_LostCopy_ClosesLoanAsLost() throws Exception {
+        dao.completeInspection(connection.proxy(Connection.class), new LoanDao.Inspection(
+                LOAN_ID, COPY_ID, CopyStatus.LOST, LIBRARIAN, LOCAL_DATE, INSPECTED_AT));
+
+        assertThat(statement.calls("setString").get(0)).containsExactly(1, "LOST");
+        assertThat(statement.calls("setString").get(3)).containsExactly(1, "LOST");
     }
 
     @Test

@@ -138,7 +138,7 @@ Bản sao đi qua tám trạng thái. Hai điểm cần lưu ý: bản sao `RESE
 
 ![Hình 6. Vòng đời phiếu mượn](diagrams/lifecycle-loan.png)
 
-Phiếu mượn đi từ `BORROWED` sang `OVERDUE` khi quá hạn — trạng thái được làm mới mỗi lần mở danh sách phiếu mượn hoặc báo cáo — rồi `PENDING_INSPECTION`, cuối cùng là `RETURNED`. Bản sao của phiếu đó về `AVAILABLE`, `DAMAGED` hoặc `LOST`; mất sách tạo phạt `LOST` bằng 110% giá trị, còn phạt trễ là 0,5% giá bìa mỗi ngày, trần 100% giá trị tài liệu để tránh khoản phạt vô lý.
+Phiếu mượn đi từ `BORROWED` sang `OVERDUE` khi quá hạn — trạng thái được làm mới mỗi lần mở danh sách phiếu mượn hoặc báo cáo — rồi `PENDING_INSPECTION`, cuối cùng là `RETURNED` — hoặc `LOST` khi mất sách. Bản sao của phiếu đó về `AVAILABLE`, `DAMAGED` hoặc `LOST`; mất sách tạo phạt `LOST` bằng 110% giá trị, còn phạt trễ là 0,5% giá bìa mỗi ngày, trần 100% giá trị tài liệu để tránh khoản phạt vô lý.
 
 ![Hình 7. Vòng đời mã QR tự lấy sách](diagrams/lifecycle-qr-token.png)
 
@@ -336,7 +336,7 @@ Nguyên tắc chung khi dùng: mọi thao tác thay đổi dữ liệu đều l�
 
 | Lớp | Công cụ | Câu hỏi trả lời | Số lượng |
 |-----|---------|-----------------|----------|
-| Unit test | JUnit 5 + Mockito | Luật nghiệp vụ đúng chưa, khi không có CSDL? | 394 test trong 48 tệp test |
+| Unit test | JUnit 5 + Mockito | Luật nghiệp vụ đúng chưa, khi không có CSDL? | 396 test trong 48 tệp test |
 | Integration test | JUnit 5 + MariaDB thật qua `DB_IT_URL` | SQL, trigger, transaction có đúng trên CSDL thật? | 10 test trong 4 lớp |
 | Kiểm thử thủ công | Trình duyệt + Tomcat | Người dùng thật có đi hết được luồng không? | 12 ca + smoke 5 trang |
 
@@ -348,10 +348,10 @@ Mọi IT tự tạo dữ liệu với tiền tố riêng (`ITL*`, `ITF*`, `ITR*`
 
 | Hạng mục | Kết quả |
 |----------|---------|
-| `mvn clean verify` (unit) | 394 test, 0 lỗi, 0 bỏ qua — BUILD SUCCESS |
-| `mvn verify -Pit` (unit + IT) | 394 test + 10 IT, 0 lỗi — BUILD SUCCESS |
-| Phủ dòng (JaCoCo) | 56,0 % (2.522/4.505 dòng) — ngưỡng yêu cầu 45 % |
-| Phủ nhánh | 45,9 % (680/1.482 nhánh) — ngưỡng yêu cầu 35 % |
+| `mvn clean verify` (unit) | 396 test, 0 lỗi, 0 bỏ qua — BUILD SUCCESS |
+| `mvn verify -Pit` (unit + IT) | 396 test + 10 IT, 0 lỗi — BUILD SUCCESS |
+| Phủ dòng (JaCoCo) | 56,3 % (2.540/4.508 dòng) — ngưỡng yêu cầu 45 % |
+| Phủ nhánh | 46,0 % (682/1.484 nhánh) — ngưỡng yêu cầu 35 % |
 | Checkstyle | 0 vi phạm |
 | SpotBugs (effort Max) | 0 cảnh báo |
 | PMD | 0 vi phạm |
@@ -412,7 +412,7 @@ Ngoài kiểm thử tự động, đồ án có một lượt smoke test trên T
 - Hoàn thành **năm module** với luồng chính chạy được từ giao diện tới cơ sở dữ liệu, không có chức năng nào chỉ là giao diện rỗng.
 - Cài đặt đầy đủ **bốn loại biểu đồ phân tích** (use case, lớp, hoạt động, tuần tự), **hai biểu đồ thiết kế** (thành phần, triển khai) và **ba biểu đồ trạng thái**; tất cả đều được kiểm tra tự động về bố cục trước khi đưa vào báo cáo.
 - Kiểm soát được tranh chấp dữ liệu: bài kiểm thử hai luồng mượn đồng thời chứng minh chỉ một yêu cầu thành công.
-- Duy trì được kỷ luật chất lượng: 394 unit test, 10 integration test, độ phủ dòng 56,0 %, không vi phạm Checkstyle/SpotBugs/PMD.
+- Duy trì được kỷ luật chất lượng: 396 unit test, 10 integration test, độ phủ dòng 56,3 %, không vi phạm Checkstyle/SpotBugs/PMD.
 - Các ràng buộc nghiệp vụ quan trọng được bảo vệ hai lớp (service + CSDL), nên dữ liệu vẫn đúng kể cả khi có công cụ khác ghi trực tiếp.
 
 ### 6.2. Hạn chế
