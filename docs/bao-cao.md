@@ -156,7 +156,7 @@ Mã QR chỉ tồn tại 120 giây, dùng một lần, và chỉ lưu **hash SHA
 |------|-----------|-------------|----------------|
 | Trình bày | 27 trang JSP trong `WEB-INF/views` | Hiển thị, định dạng, escape dữ liệu | Không gọi DAO, không chứa nghiệp vụ |
 | Điều khiển | 16 servlet | Đọc và kiểm tra dữ liệu form, gọi service, chọn view, đặt flash message | Không viết SQL, không tự quyết định luật nghiệp vụ |
-| Nghiệp vụ | 19 lớp service | Kiểm tra luật nghiệp vụ, phối hợp nhiều DAO, quyết định commit/rollback | Không biết gì về `HttpServletRequest` |
+| Nghiệp vụ | 19 lớp trong gói `service` | Kiểm tra luật nghiệp vụ, phối hợp nhiều DAO, quyết định commit/rollback | Không biết gì về `HttpServletRequest` |
 | Dữ liệu | 14 lớp `Jdbc*Dao` + interface | SQL, ánh xạ `ResultSet` sang record, quản lý transaction | Không ném ngoại lệ servlet, không định dạng hiển thị |
 
 Chuỗi filter gồm bốn bước cố định: `EncodingFilter` (UTF-8 cho cả request và response) → `AuthFilter` (chặn người chưa đăng nhập) → `RoleFilter` (chặn theo vai trò và tiền tố đường dẫn) → `CsrfFilter` (kiểm tra token trên mọi POST). Nhờ đặt ở filter, ba kiểm tra an toàn này không thể bị một servlet mới quên.
