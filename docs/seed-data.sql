@@ -132,7 +132,7 @@ INSERT INTO document_author (document_id, author_id) VALUES
 ('DOC009', 'AU008'),
 ('DOC010', 'AU005');
 
--- ---------- TV3: Nguoi dung he thong (mat khau: 12345678) ----------
+-- ---------- TV3: Nguoi dung he thong (mat khau: 123456) ----------
 INSERT INTO person (id, person_type, `role`, username, password_hash, full_name, phone, email, address, failed_login_count, locked_until) VALUES
 ('P001', 'READER', 'READER', 'reader1', 'pbkdf2_sha256$210000$YQmMI8PYAfTFuTq/ZoQswg==$cgWnCtEi296eJmejiD79b05hTGxSn8Mi0GFjiJl/gjc=', 'Doc gia 1', NULL, NULL, NULL, 0, NULL),
 ('P002', 'READER', 'READER', 'reader2', 'pbkdf2_sha256$210000$QjATE0jznYuTCIEs+PwgOQ==$vml6zovATTvip+zR7t+jtPHSV8cqNwb5sfhIQ/eK+po=', 'Doc gia 2', NULL, NULL, NULL, 0, NULL),
