@@ -174,6 +174,7 @@
                                             <option value="LIGHT">Hỏng nhẹ (20%)</option>
                                             <option value="HEAVY">Hỏng nặng (50%)</option>
                                             <option value="UNUSABLE">Không dùng được</option>
+                                            <option value="LOST">Mất sách (đền 110%)</option>
                                         </select>
                                         <button type="submit">Kiểm tra</button>
                                     </form>

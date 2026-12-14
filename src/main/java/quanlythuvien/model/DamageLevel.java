@@ -3,16 +3,20 @@ package quanlythuvien.model;
 import java.math.BigDecimal;
 
 /**
- * Damage severity stored in {@code fine_record.damage_level} (BR-28).
+ * Copy condition recorded by an inspection (BR-28).
  * <p>
- * The percentage is the share of the document price charged as a damage fine.
+ * The percentage is the share of the document price charged when the copy comes
+ * back in this condition. {@link #LOST} is an inspection outcome rather than a
+ * damage grade: it charges 110% of the price and is stored as
+ * {@code fine_type = 'LOST'} with an empty {@code damage_level} column.
  * </p>
  */
 public enum DamageLevel {
 
     LIGHT(new BigDecimal("0.20"), "Hỏng nhẹ"),
     HEAVY(new BigDecimal("0.50"), "Hỏng nặng"),
-    UNUSABLE(BigDecimal.ONE, "Không dùng được");
+    UNUSABLE(BigDecimal.ONE, "Không dùng được"),
+    LOST(new BigDecimal("1.10"), "Mất sách");
 
     private final BigDecimal priceShare;
     private final String label;

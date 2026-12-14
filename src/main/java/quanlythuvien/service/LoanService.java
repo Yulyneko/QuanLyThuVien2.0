@@ -170,30 +170,39 @@ public final class LoanService {
     }
 
     /**
-     * Closes a pending inspection with an explicit damage level.
+     * Closes a pending inspection. A damaged copy becomes {@code DAMAGED}, a
+     * lost one {@code LOST}, an intact one {@code AVAILABLE}; the loan becomes
+     * {@code RETURNED} and the overdue, damage or loss fines are assessed in
+     * the same transaction.
      *
      * @param loanId      loan primary key
-     * @param damageLevel damage severity, {@code null} when the copy is intact
+     * @param damageLevel condition found by the inspector, {@code null} when intact
      * @param actorId     librarian performing the inspection
      * @throws LibraryException when the loan is missing or not pending
      */
     public void inspect(String loanId, DamageLevel damageLevel, String actorId) {
         String id = requiredText(loanId, "Mã phiếu mượn không được để trống");
         String inspector = requiredText(actorId, "Mã thủ thư không được để trống");
-        boolean damaged = damageLevel != null;
         run(connection -> {
             LoanDao.LoanSnapshot loan = loanDao.lockLoan(connection, id)
                     .orElseThrow(() -> new LibraryException("Không tìm thấy phiếu mượn"));
             requirePendingInspection(loan.status());
-            CopyStatus target = damaged ? CopyStatus.DAMAGED : CopyStatus.AVAILABLE;
+            CopyStatus target = inspectedCopyStatus(damageLevel);
             requireCopyTransition(target);
             LocalDate returnDate = clock.today();
             loanDao.completeInspection(connection, new LoanDao.Inspection(id, loan.copyId(),
-                    damaged, inspector, returnDate, clock.localDateTime()));
+                    target, inspector, returnDate, clock.localDateTime()));
             fineService.assess(connection, id, returnDate, damageLevel);
             return null;
         });
-        log.info("Loan {} inspected by {} (damage={})", id, inspector, damageLevel);
+        log.info("Loan {} inspected by {} (condition={})", id, inspector, damageLevel);
+    }
+
+    private static CopyStatus inspectedCopyStatus(DamageLevel damageLevel) {
+        if (damageLevel == null) {
+            return CopyStatus.AVAILABLE;
+        }
+        return damageLevel == DamageLevel.LOST ? CopyStatus.LOST : CopyStatus.DAMAGED;
     }
 
     /**

@@ -185,6 +185,16 @@ class JdbcFineDaoTest {
     }
 
     @Test
+    @DisplayName("restoreTriggers dong connection khi khong bat lai duoc trigger")
+    void restoreTriggers_WhenRestoreFails_AbortsConnection() {
+        connection.failWith("prepareStatement", new SQLException("connection is gone"));
+
+        dao.restoreTriggers(connection.proxy(Connection.class));
+
+        assertThat(connection.count("abort")).isEqualTo(1);
+    }
+
+    @Test
     @DisplayName("suppressTriggers tat trigger audit tren connection giao dich")
     void suppressTriggers_SetsSessionFlag() throws Exception {
         dao.suppressTriggers(connection.proxy(Connection.class));

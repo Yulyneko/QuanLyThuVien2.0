@@ -51,7 +51,7 @@ Quyền được kiểm tra ở hai lớp: `RoleFilter` chặn theo tiền tố 
 | Mượn | Lập phiếu mượn theo mã bạn đọc + mã vạch bản sao; kiểm tra hạn mức, nợ phạt, thẻ hết hạn, tài liệu đang bị giữ cho người khác |
 | Tự lấy sách | Sinh mã QR ngắn hạn cho bản sao đang giữ chỗ; bạn đọc quét mã để nhận sách mà không cần thủ thư |
 | Trả | Ghi nhận trả, tính phạt trễ theo số ngày và phần trăm giá bìa, chuyển bản sao sang `PENDING_INSPECTION` |
-| Hậu kiểm | Thủ thư đánh giá tình trạng: tốt (về `AVAILABLE`), hư hỏng nhẹ/nặng (tạo phạt), mất (tạo phạt 100% giá trị) |
+| Hậu kiểm | Thủ thư đánh giá tình trạng: tốt (về `AVAILABLE`), hư hỏng nhẹ/nặng (tạo phạt hỏng), mất sách (bản sao sang `LOST`, tạo phạt 110% giá trị) |
 | Đặt trước | Giữ chỗ cho bạn đọc khi hết bản sao; hàng đợi FIFO; hạn giữ 72 giờ; hết hạn thì nhường cho người kế tiếp |
 | Phạt | Sinh phạt tự động khi trả trễ/hư hỏng/mất; thu phạt một lần; miễn phạt phải có lý do và ghi nhật ký |
 | Mua sắm | Lập đơn nhiều dòng, duyệt đơn, nhận hàng sinh bản sao mới, trừ ngân sách, kiểm tra sức chứa ô kệ |
@@ -138,7 +138,7 @@ Bản sao đi qua tám trạng thái. Hai điểm cần lưu ý: bản sao `RESE
 
 ![Hình 6. Vòng đời phiếu mượn](diagrams/lifecycle-loan.png)
 
-Phiếu mượn đi từ `BORROWED` sang `OVERDUE` khi quá hạn, rồi `PENDING_INSPECTION`, cuối cùng là `RETURNED` hoặc `LOST`. Mức phạt trễ là 0,5% giá bìa mỗi ngày, có trần 100% giá trị tài liệu để tránh khoản phạt vô lý.
+Phiếu mượn đi từ `BORROWED` sang `OVERDUE` khi quá hạn — trạng thái được làm mới mỗi lần mở danh sách phiếu mượn hoặc báo cáo — rồi `PENDING_INSPECTION`, cuối cùng là `RETURNED`. Bản sao của phiếu đó về `AVAILABLE`, `DAMAGED` hoặc `LOST`; mất sách tạo phạt `LOST` bằng 110% giá trị, còn phạt trễ là 0,5% giá bìa mỗi ngày, trần 100% giá trị tài liệu để tránh khoản phạt vô lý.
 
 ![Hình 7. Vòng đời mã QR tự lấy sách](diagrams/lifecycle-qr-token.png)
 
@@ -336,7 +336,7 @@ Nguyên tắc chung khi dùng: mọi thao tác thay đổi dữ liệu đều l�
 
 | Lớp | Công cụ | Câu hỏi trả lời | Số lượng |
 |-----|---------|-----------------|----------|
-| Unit test | JUnit 5 + Mockito | Luật nghiệp vụ đúng chưa, khi không có CSDL? | 390 test trong 48 tệp test |
+| Unit test | JUnit 5 + Mockito | Luật nghiệp vụ đúng chưa, khi không có CSDL? | 394 test trong 48 tệp test |
 | Integration test | JUnit 5 + MariaDB thật qua `DB_IT_URL` | SQL, trigger, transaction có đúng trên CSDL thật? | 10 test trong 4 lớp |
 | Kiểm thử thủ công | Trình duyệt + Tomcat | Người dùng thật có đi hết được luồng không? | 12 ca + smoke 5 trang |
 
@@ -348,10 +348,10 @@ Mọi IT tự tạo dữ liệu với tiền tố riêng (`ITL*`, `ITF*`, `ITR*`
 
 | Hạng mục | Kết quả |
 |----------|---------|
-| `mvn clean verify` (unit) | 390 test, 0 lỗi, 0 bỏ qua — BUILD SUCCESS |
-| `mvn verify -Pit` (unit + IT) | 390 test + 10 IT, 0 lỗi — BUILD SUCCESS |
-| Phủ dòng (JaCoCo) | 55,3 % (2.483/4.488 dòng) — ngưỡng yêu cầu 45 % |
-| Phủ nhánh | 45,4 % (670/1.476 nhánh) — ngưỡng yêu cầu 35 % |
+| `mvn clean verify` (unit) | 394 test, 0 lỗi, 0 bỏ qua — BUILD SUCCESS |
+| `mvn verify -Pit` (unit + IT) | 394 test + 10 IT, 0 lỗi — BUILD SUCCESS |
+| Phủ dòng (JaCoCo) | 56,0 % (2.522/4.505 dòng) — ngưỡng yêu cầu 45 % |
+| Phủ nhánh | 45,9 % (680/1.482 nhánh) — ngưỡng yêu cầu 35 % |
 | Checkstyle | 0 vi phạm |
 | SpotBugs (effort Max) | 0 cảnh báo |
 | PMD | 0 vi phạm |
@@ -412,7 +412,7 @@ Ngoài kiểm thử tự động, đồ án có một lượt smoke test trên T
 - Hoàn thành **năm module** với luồng chính chạy được từ giao diện tới cơ sở dữ liệu, không có chức năng nào chỉ là giao diện rỗng.
 - Cài đặt đầy đủ **bốn loại biểu đồ phân tích** (use case, lớp, hoạt động, tuần tự), **hai biểu đồ thiết kế** (thành phần, triển khai) và **ba biểu đồ trạng thái**; tất cả đều được kiểm tra tự động về bố cục trước khi đưa vào báo cáo.
 - Kiểm soát được tranh chấp dữ liệu: bài kiểm thử hai luồng mượn đồng thời chứng minh chỉ một yêu cầu thành công.
-- Duy trì được kỷ luật chất lượng: 390 unit test, 10 integration test, độ phủ dòng 55,3 %, không vi phạm Checkstyle/SpotBugs/PMD.
+- Duy trì được kỷ luật chất lượng: 394 unit test, 10 integration test, độ phủ dòng 56,0 %, không vi phạm Checkstyle/SpotBugs/PMD.
 - Các ràng buộc nghiệp vụ quan trọng được bảo vệ hai lớp (service + CSDL), nên dữ liệu vẫn đúng kể cả khi có công cụ khác ghi trực tiếp.
 
 ### 6.2. Hạn chế

@@ -193,7 +193,16 @@ public final class JdbcFineDao implements FineDao {
         try (PreparedStatement statement = connection.prepareStatement(RESTORE_TRIGGERS)) {
             statement.executeUpdate();
         } catch (SQLException e) {
-            log.warn("Could not restore the trigger flag on the fine connection", e);
+            log.warn("Could not restore the trigger flag; closing the poisoned connection", e);
+            abortQuietly(connection);
+        }
+    }
+
+    private static void abortQuietly(Connection connection) {
+        try {
+            connection.abort(Runnable::run);
+        } catch (SQLException abortFailure) {
+            log.warn("Could not abort the poisoned connection", abortFailure);
         }
     }
 

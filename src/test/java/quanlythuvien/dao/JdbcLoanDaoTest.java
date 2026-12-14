@@ -3,6 +3,7 @@ package quanlythuvien.dao;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import quanlythuvien.model.LoanStatus;
 import quanlythuvien.model.Role;
 import quanlythuvien.service.LibraryException;
 
@@ -210,6 +211,14 @@ class JdbcLoanDaoTest {
                 .contains(Role.LIBRARIAN);
         assertThat(preparedSql()).containsExactly("SELECT `role` FROM person WHERE id = ?");
         assertThat(statement.calls("setString").get(0)).containsExactly(1, "LIB1");
+    }
+
+    @Test
+    @DisplayName("page danh dau phieu qua han truoc khi doc")
+    void page_RefreshesOverdueBeforeReading() throws Exception {
+        dao.page(LoanStatus.BORROWED, 1, 20);
+
+        assertThat(preparedSql().get(0)).startsWith("UPDATE loan SET status = 'OVERDUE'");
     }
 
     private List<String> preparedSql() {

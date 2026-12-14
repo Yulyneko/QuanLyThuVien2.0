@@ -247,12 +247,12 @@ public interface LoanDao {
      *
      * @param loanId      loan primary key
      * @param copyId      copy primary key
-     * @param damaged     true when the copy is damaged
+     * @param copyStatus  status the copy moves to (available, damaged or lost)
      * @param inspectorId librarian who inspected
      * @param returnDate  return date
      * @param inspectedAt inspection timestamp
      */
-    record Inspection(String loanId, String copyId, boolean damaged, String inspectorId,
+    record Inspection(String loanId, String copyId, CopyStatus copyStatus, String inspectorId,
                       LocalDate returnDate, LocalDateTime inspectedAt) {
     }
 

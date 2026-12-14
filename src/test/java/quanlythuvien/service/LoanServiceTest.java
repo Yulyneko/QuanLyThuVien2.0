@@ -287,7 +287,7 @@ class LoanServiceTest {
         LoanDao.Inspection inspection = captureInspection();
         assertThat(inspection.loanId()).isEqualTo(LOAN_ID);
         assertThat(inspection.copyId()).isEqualTo(COPY_ID);
-        assertThat(inspection.damaged()).isFalse();
+        assertThat(inspection.copyStatus()).isEqualTo(CopyStatus.AVAILABLE);
         assertThat(inspection.inspectorId()).isEqualTo(ACTOR);
         assertThat(inspection.returnDate()).isEqualTo(TODAY);
         assertThat(inspection.inspectedAt()).isEqualTo(CLOCK_NOW);
@@ -303,9 +303,23 @@ class LoanServiceTest {
         service.inspect(LOAN_ID, true, ACTOR);
 
         LoanDao.Inspection inspection = captureInspection();
-        assertThat(inspection.damaged()).isTrue();
+        assertThat(inspection.copyStatus()).isEqualTo(CopyStatus.DAMAGED);
         assertThat(inspection.copyId()).isEqualTo(COPY_ID);
         assertThat(fineService.assessments()).containsExactly(DamageLevel.HEAVY);
+    }
+
+    @Test
+    @DisplayName("inspect with a lost copy moves the copy to LOST")
+    void inspect_LostCopy_MarksCopyLost() throws Exception {
+        when(loanDao.lockLoan(connection, LOAN_ID))
+                .thenReturn(Optional.of(new LoanDao.LoanSnapshot(LOAN_ID, COPY_ID,
+                        LoanStatus.PENDING_INSPECTION)));
+
+        service.inspect(LOAN_ID, DamageLevel.LOST, ACTOR);
+
+        LoanDao.Inspection inspection = captureInspection();
+        assertThat(inspection.copyStatus()).isEqualTo(CopyStatus.LOST);
+        assertThat(fineService.assessments()).containsExactly(DamageLevel.LOST);
     }
 
     @Test

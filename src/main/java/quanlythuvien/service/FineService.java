@@ -141,10 +141,12 @@ public class FineService {
         if (level == null) {
             return;
         }
+        boolean lost = level == DamageLevel.LOST;
         BigDecimal amount = loan.price().multiply(level.priceShare())
                 .setScale(MONEY_SCALE, RoundingMode.HALF_UP);
-        insertOnce(connection, new FineInsert(loan.loanId(), FineType.DAMAGE, level,
-                loan.price(), 0, amount));
+        insertOnce(connection, new FineInsert(loan.loanId(),
+                lost ? FineType.LOST : FineType.DAMAGE,
+                lost ? null : level, loan.price(), 0, amount));
     }
 
     private void insertOnce(Connection connection, FineInsert fine) throws SQLException {

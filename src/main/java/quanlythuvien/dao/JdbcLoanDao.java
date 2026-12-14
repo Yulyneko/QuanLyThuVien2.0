@@ -80,6 +80,9 @@ public final class JdbcLoanDao implements LoanDao {
 
     private static final String ACTOR_ROLE = "SELECT `role` FROM person WHERE id = ?";
 
+    private static final String MARK_OVERDUE =
+            "UPDATE loan SET status = 'OVERDUE' WHERE status = 'BORROWED' AND due_date < CURDATE()";
+
     private final ConnectionProvider connectionProvider;
     private final ReservationDao reservationDao;
 
@@ -224,8 +227,7 @@ public final class JdbcLoanDao implements LoanDao {
     public void completeInspection(Connection connection, Inspection inspection)
             throws SQLException {
         closeLoan(connection, inspection);
-        setCopyStatus(connection, inspection.copyId(),
-                inspection.damaged() ? CopyStatus.DAMAGED : CopyStatus.AVAILABLE);
+        setCopyStatus(connection, inspection.copyId(), inspection.copyStatus());
     }
 
     @Override
@@ -311,6 +313,7 @@ public final class JdbcLoanDao implements LoanDao {
         int pageNumber = Math.max(page, 1);
         int pageSize = Math.max(size, 1);
         try (Connection connection = connectionProvider.getConnection()) {
+            refreshOverdue(connection);
             return LoanQueries.page(connection, status, pageNumber, pageSize);
         } catch (SQLException e) {
             throw new DataAccessException(READ_FAILED, e);
@@ -323,9 +326,16 @@ public final class JdbcLoanDao implements LoanDao {
             return List.of();
         }
         try (Connection connection = connectionProvider.getConnection()) {
+            refreshOverdue(connection);
             return LoanQueries.activeByReader(connection, readerId.trim());
         } catch (SQLException e) {
             throw new DataAccessException(READ_FAILED, e);
+        }
+    }
+
+    private static void refreshOverdue(Connection connection) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(MARK_OVERDUE)) {
+            statement.executeUpdate();
         }
     }
 

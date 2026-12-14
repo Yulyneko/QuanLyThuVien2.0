@@ -55,7 +55,7 @@ Tuỳ chọn: mượn tiếp cho `P001` cho tới khi vượt hạn mức để 
 ## Bước 5 — Trả sách và hậu kiểm: sinh phạt (TV2 + TV4)
 
 1. Mở `/librarian/loans`, chọn một phiếu quá hạn và bấm trả (hoặc dùng form `/librarian/loans/return`).
-2. Mở `/librarian/loans/inspect`, đánh giá bản sao vừa trả là **hư hỏng nhẹ**.
+2. Mở `/librarian/loans/inspect`, đánh giá bản sao vừa trả là **hư hỏng nhẹ** (chọn **Mất sách** ở lượt khác để thấy phạt đền 110%).
 
 **Nói:** "Trả sách chưa đưa bản sao về ngay trạng thái sẵn sàng; nó sang `PENDING_INSPECTION` để thủ thư đánh giá. Phạt trễ tính theo số ngày và phần trăm giá bìa, có trần 100 % giá trị."
 
@@ -84,4 +84,4 @@ Tuỳ chọn: mượn tiếp cho `P001` cho tới khi vượt hạn mức để 
 | Tomcat chưa lên | `C:\xampp\tomcat\bin\startup.bat`, đợi 10–15 giây, kiểm tra `logs\catalina.*.log` |
 | Sai mật khẩu liên tục | Tài khoản bị khoá tạm sau vài lần; dùng tài khoản khác hoặc nạp lại seed |
 | Dữ liệu demo bị lệch do đã thao tác nhiều | Nạp lại `schema.sql` + `seed-data.sql` (mất khoảng 5 giây) |
-| Muốn chứng minh kiểm thử thay vì bấm tay | `.\mvnw.cmd -B clean verify` (390 unit test) rồi `$env:DB_IT_URL=...; .\mvnw.cmd -B verify -Pit` (thêm 10 IT) |
+| Muốn chứng minh kiểm thử thay vì bấm tay | `.\mvnw.cmd -B clean verify` (394 unit test) rồi `$env:DB_IT_URL=...; .\mvnw.cmd -B verify -Pit` (thêm 10 IT) |

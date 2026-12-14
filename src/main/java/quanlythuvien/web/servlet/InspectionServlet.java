@@ -21,8 +21,10 @@ import java.math.BigDecimal;
 import java.util.Locale;
 
 /**
- * Post-return inspection queue. Damaged books close the loan on the schema's
- * damaged path; fine calculation belongs to a later task.
+ * Post-return inspection queue. The inspector records the copy as intact,
+ * damaged or lost; {@link LoanService#inspect} closes the loan and
+ * {@code FineService} writes the overdue, damage or loss fine in the same
+ * transaction.
  */
 public class InspectionServlet extends HttpServlet {
 
@@ -79,9 +81,14 @@ public class InspectionServlet extends HttpServlet {
         BigDecimal total = service.finesForLoan(loanId).stream()
                 .map(FineSummary::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        String head = damageLevel == null
-                ? "Đã hoàn tất kiểm tra phiếu " + loanId
-                : "Đã ghi nhận bản sao hỏng cho phiếu " + loanId;
+        String head;
+        if (damageLevel == null) {
+            head = "Đã hoàn tất kiểm tra phiếu " + loanId;
+        } else if (damageLevel == DamageLevel.LOST) {
+            head = "Đã ghi nhận mất bản sao của phiếu " + loanId;
+        } else {
+            head = "Đã ghi nhận bản sao hỏng cho phiếu " + loanId;
+        }
         return total.signum() > 0
                 ? head + ", phát sinh phạt " + total + " đ"
                 : head + ", không phát sinh phạt";
