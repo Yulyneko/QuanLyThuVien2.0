@@ -21,7 +21,8 @@ public class DatabaseConnection {
 
     private static final DatabaseConnection INSTANCE = new DatabaseConnection();
     private static final String DEFAULT_URL =
-            "jdbc:mysql://localhost:3307/thuvien?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
+            "jdbc:mysql://localhost:3307/thuvien?useSSL=false&allowPublicKeyRetrieval=true"
+                    + "&serverTimezone=Asia/Ho_Chi_Minh";
     private HikariDataSource dataSource;
     private boolean initialized = false;
 
