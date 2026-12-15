@@ -2,7 +2,7 @@
 
 Tài liệu này dành cho một người/n model **chưa biết gì** về dự án và được giao nhiệm vụ đánh giá nó một cách công tâm. Mục tiêu là cung cấp đủ bối cảnh để bạn tự kiểm chứng, **không** phải thuyết phục bạn rằng dự án tốt.
 
-- Ảnh chụp trạng thái: commit `d39e2e7` trên nhánh `main`, 46 commit, ngày 2026-12-15.
+- Ảnh chụp trạng thái: nhánh `main`, ngày 2026-12-15. Lịch sử đầy đủ (mọi commit kèm `--stat`) ở `docs/git-history.txt`.
 - Repo **không có remote**; lịch sử chỉ tồn tại cục bộ. Không có `origin/main` để so sánh.
 - Tài liệu này do agent hỗ trợ viết, nên có thể thiên vị. Mọi con số ở đây đều kèm lệnh để bạn đo lại. **Số bạn đo được là số đúng.**
 
@@ -95,15 +95,22 @@ Tổng số tệp được track: 308. Trong đó `docs/` 76 tệp (57 tệp sơ
 
 ## 3. Trạng thái git
 
+Bản zip gửi kèm **không có thư mục `.git/`** (để vừa giới hạn 30 MB tải lên). Vì vậy:
+
+- Không chạy được `git log`, `git diff`, `git show`. Đừng kết luận "repo không có lịch sử".
+- Lịch sử đầy đủ nằm ở **`docs/git-history.txt`**: mọi commit kèm `--stat`, danh sách tác giả, sinh ngay trước khi đóng gói. Tệp này chỉ có trong bản zip, không có trong git.
+- Mã nguồn trong zip là ảnh chụp tại commit cuối trên `main` (2026-12-15). Nếu cần so sánh phiên bản, dựa vào nội dung `git-history.txt`, không phải git.
+
+Nếu bạn nhận được bản có `.git/` (bản đầy đủ 42 MB), các lệnh sau dùng được:
+
 ```powershell
 git log --oneline -10
-git show --stat d39e2e7
+git show --stat HEAD
 git remote -v          # rỗng: không có remote
 ```
 
-- Nhánh `main`, HEAD `d39e2e7`, 46 commit, commit gần nhất 2026-12-15.
-- Repo không có remote nên **không có bản sao lưu ngoài máy** và không có PR để đối chiếu. Nếu bạn cần so sánh, dùng `git show`/`git diff` giữa các commit cục bộ.
-- `docs/bao-cao.docx` (2 MB, tệp nhị phân) được track trong git. Đây là lựa chọn có chủ ý để nộp bài, nhưng làm diff khó đọc.
+- Repo không có remote nên không có PR, không có `origin/main` để đối chiếu.
+- `docs/bao-cao.docx` (2 MB, tệp nhị phân) được track trong git, làm diff khó đọc.
 
 ---
 
