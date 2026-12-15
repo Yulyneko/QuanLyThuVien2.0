@@ -18,6 +18,7 @@ import quanlythuvien.service.policy.BorrowPolicy;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -187,9 +188,9 @@ public final class LoanService {
             LoanDao.LoanSnapshot loan = loanDao.lockLoan(connection, id)
                     .orElseThrow(() -> new LibraryException("Không tìm thấy phiếu mượn"));
             requirePendingInspection(loan.status());
-            CopyStatus target = inspectedCopyStatus(damageLevel);
+            LocalDate returnDate = returnDateOf(loan);
+            CopyStatus target = inspectedCopyStatus(connection, loan, damageLevel);
             requireCopyTransition(target);
-            LocalDate returnDate = clock.today();
             loanDao.completeInspection(connection, new LoanDao.Inspection(id, loan.copyId(),
                     target, inspector, returnDate, clock.localDateTime()));
             fineService.assess(connection, id, returnDate, damageLevel);
@@ -198,11 +199,42 @@ public final class LoanService {
         log.info("Loan {} inspected by {} (condition={})", id, inspector, damageLevel);
     }
 
-    private static CopyStatus inspectedCopyStatus(DamageLevel damageLevel) {
-        if (damageLevel == null) {
-            return CopyStatus.AVAILABLE;
+    /**
+     * Date the reader handed the copy back. Fines stop at the return request;
+     * using the inspection date would charge days the reader no longer kept
+     * the book.
+     *
+     * @param loan locked loan snapshot
+     * @return requested return date, or today when the return was never
+     *         requested through the reader screens
+     */
+    private LocalDate returnDateOf(LoanDao.LoanSnapshot loan) {
+        LocalDateTime requestedAt = loan.returnRequestedAt();
+        return requestedAt == null ? clock.today() : requestedAt.toLocalDate();
+    }
+
+    /**
+     * Copy status after inspection. An intact copy that a pending reservation
+     * is waiting for becomes {@code RESERVED} so the next reader in the queue
+     * can borrow it, and nobody else can take it from the shelf.
+     *
+     * @param connection    active transaction
+     * @param loan          locked loan snapshot
+     * @param damageLevel   condition found by the inspector, null when intact
+     * @return target copy status
+     * @throws SQLException when the copy lookup fails
+     */
+    private CopyStatus inspectedCopyStatus(Connection connection, LoanDao.LoanSnapshot loan,
+                                           DamageLevel damageLevel) throws SQLException {
+        if (damageLevel != null) {
+            return damageLevel == DamageLevel.LOST ? CopyStatus.LOST : CopyStatus.DAMAGED;
         }
-        return damageLevel == DamageLevel.LOST ? CopyStatus.LOST : CopyStatus.DAMAGED;
+        String documentId = loanDao.documentOfCopy(connection, loan.copyId())
+                .orElseThrow(() -> new LibraryException("Không tìm thấy bản sao"));
+        if (loanDao.countPendingReservations(connection, documentId) > 0L) {
+            return CopyStatus.RESERVED;
+        }
+        return CopyStatus.AVAILABLE;
     }
 
     /**

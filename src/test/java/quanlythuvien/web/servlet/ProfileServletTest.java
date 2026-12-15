@@ -12,7 +12,10 @@ import quanlythuvien.model.ReaderProfile;
 import quanlythuvien.model.ReaderType;
 import quanlythuvien.model.Role;
 import quanlythuvien.model.SessionUser;
+import quanlythuvien.service.AuthService;
 import quanlythuvien.service.ClockProvider;
+import quanlythuvien.service.PasswordService;
+import quanlythuvien.service.QrTokenService;
 import quanlythuvien.service.ReaderService;
 import quanlythuvien.web.SessionKeys;
 
@@ -21,9 +24,12 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -119,17 +125,148 @@ class ProfileServletTest {
         verify(response, never()).sendError(anyInt());
     }
 
+    @Test
+    @DisplayName("POST issueQr gives the signed-in reader a single-use token")
+    void post_IssueQr_SetsTokenAttributes() throws Exception {
+        ReaderProfile reader = new ReaderProfile("PSN1", "sv01", "Nguyễn Văn A",
+                "a@example.com", "0901234567", "Hà Nội", "CARD-001", ReaderType.STUDENT,
+                LocalDate.of(2024, 9, 1), true, null, 3);
+        when(request.getSession(false)).thenReturn(session);
+        when(session.getAttribute(SessionKeys.USER))
+                .thenReturn(new SessionUser("PSN1", "Nguyễn Văn A", Role.READER));
+        when(request.getParameter("action")).thenReturn("issueQr");
+        when(personDao.find("PSN1")).thenReturn(Optional.of(reader));
+
+        FakeQrTokenService tokens = new FakeQrTokenService(
+                new QrTokenService.IssuedToken("ABCD2345", LocalDateTime.of(2026, 12, 6, 12, 2)));
+        new StubProfileServlet(readerService, tokens).doPost(request, response);
+
+        verify(request).setAttribute("qrToken", "ABCD2345");
+        verify(request).setAttribute("qrExpiresAt", "12:02:00");
+        verify(request).setAttribute("showQr", Boolean.TRUE);
+        verify(dispatcher).forward(request, response);
+        verify(response, never()).sendError(anyInt());
+    }
+
+    @Test
+    @DisplayName("POST with an unknown action answers 400 and issues nothing")
+    void post_UnknownAction_SendsBadRequest() throws Exception {
+        when(request.getSession(false)).thenReturn(session);
+        when(session.getAttribute(SessionKeys.USER))
+                .thenReturn(new SessionUser("PSN1", "Nguyễn Văn A", Role.READER));
+        when(request.getParameter("action")).thenReturn("xoaHet");
+
+        new StubProfileServlet(readerService).doPost(request, response);
+
+        verify(response).sendError(HttpServletResponse.SC_BAD_REQUEST);
+        verify(request, never()).setAttribute(eq("qrToken"), anyString());
+    }
+
+    @Test
+    @DisplayName("POST changePassword updates the signed-in account")
+    void post_ChangePassword_UpdatesAccount() throws Exception {
+        when(request.getSession(false)).thenReturn(session);
+        when(session.getAttribute(SessionKeys.USER))
+                .thenReturn(new SessionUser("PSN1", "Nguyễn Văn A", Role.READER));
+        when(request.getParameter("action")).thenReturn("changePassword");
+        when(request.getParameter("currentPassword")).thenReturn("old-secret");
+        when(request.getParameter("newPassword")).thenReturn("new-secret-1");
+        when(request.getParameter("confirmPassword")).thenReturn("new-secret-1");
+        when(personDao.find("PSN1")).thenReturn(Optional.of(new ReaderProfile("PSN1", "sv01",
+                "Nguyễn Văn A", "a@example.com", "0901234567", "Hà Nội", "CARD-001",
+                ReaderType.STUDENT, LocalDate.of(2024, 9, 1), true, null, 3)));
+
+        FakePasswordService passwords = new FakePasswordService();
+        new StubProfileServlet(readerService, new QrTokenService(), passwords)
+                .doPost(request, response);
+
+        assertThat(passwords.calls()).containsExactly("PSN1:old-secret:new-secret-1");
+        verify(request).setAttribute("flashMessage", "Đã đổi mật khẩu");
+        verify(dispatcher).forward(request, response);
+    }
+
+    @Test
+    @DisplayName("POST changePassword with a mismatched confirmation never reaches the service")
+    void post_ChangePasswordMismatch_ShowsError() throws Exception {
+        when(request.getSession(false)).thenReturn(session);
+        when(session.getAttribute(SessionKeys.USER))
+                .thenReturn(new SessionUser("PSN1", "Nguyễn Văn A", Role.READER));
+        when(request.getParameter("action")).thenReturn("changePassword");
+        when(request.getParameter("newPassword")).thenReturn("new-secret-1");
+        when(request.getParameter("confirmPassword")).thenReturn("new-secret-2");
+
+        FakePasswordService passwords = new FakePasswordService();
+        new StubProfileServlet(readerService, new QrTokenService(), passwords)
+                .doPost(request, response);
+
+        assertThat(passwords.calls()).isEmpty();
+        verify(request).setAttribute("passwordError", "Mật khẩu xác nhận không khớp");
+    }
+
     private static final class StubProfileServlet extends ProfileServlet {
         private static final long serialVersionUID = 1L;
         private final transient ReaderService service;
+        private final transient QrTokenService tokens;
+        private final transient PasswordService passwords;
 
         StubProfileServlet(ReaderService service) {
+            this(service, new QrTokenService(), new FakePasswordService());
+        }
+
+        StubProfileServlet(ReaderService service, QrTokenService tokens) {
+            this(service, tokens, new FakePasswordService());
+        }
+
+        StubProfileServlet(ReaderService service, QrTokenService tokens, PasswordService passwords) {
             this.service = service;
+            this.tokens = tokens;
+            this.passwords = passwords;
         }
 
         @Override
         protected ReaderService readerService() {
             return service;
+        }
+
+        @Override
+        protected QrTokenService qrTokenService() {
+            return tokens;
+        }
+
+        @Override
+        protected PasswordService passwordService() {
+            return passwords;
+        }
+    }
+
+    private static final class FakePasswordService extends PasswordService {
+
+        private final List<String> calls = new ArrayList<>();
+
+        FakePasswordService() {
+            super(() -> null, new AuthService());
+        }
+
+        @Override
+        public void change(String personId, String currentPassword, String newPassword) {
+            calls.add(personId + ":" + currentPassword + ":" + newPassword);
+        }
+
+        List<String> calls() {
+            return calls;
+        }
+    }
+
+    private static final class FakeQrTokenService extends QrTokenService {
+        private final IssuedToken issued;
+
+        FakeQrTokenService(IssuedToken issued) {
+            this.issued = issued;
+        }
+
+        @Override
+        public IssuedToken issue(String personId, String purpose, String copyId) {
+            return issued;
         }
     }
 }

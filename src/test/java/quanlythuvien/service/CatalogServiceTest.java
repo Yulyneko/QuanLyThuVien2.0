@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import quanlythuvien.dao.DocumentDao;
+import quanlythuvien.model.CopyLocation;
 import quanlythuvien.model.Document;
 import quanlythuvien.model.Page;
 
@@ -62,6 +63,15 @@ class CatalogServiceTest {
 
         assertThat(available).isEqualTo(3);
         verify(documentDao).availableCopies("DOC-001");
+    }
+
+    @Test
+    @DisplayName("locations delegates with the trimmed document id")
+    void locations_DelegatesWithDocumentId() {
+        CopyLocation row = new CopyLocation("CP001", "AVAILABLE", "Z1 > Kệ A > R1 > 01");
+        when(documentDao.locations("DOC-001")).thenReturn(List.of(row));
+
+        assertThat(catalogService.locations(" DOC-001 ")).containsExactly(row);
     }
 
     @Test

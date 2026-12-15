@@ -64,6 +64,44 @@
             </dl>
         </div>
 
+        <h2>Đổi mật khẩu</h2>
+        <c:if test="${not empty passwordError}">
+            <p class="badge out"><c:out value="${passwordError}"/></p>
+        </c:if>
+        <c:url var="passwordAction" value="/reader/profile"/>
+        <form method="post" action="<c:out value='${passwordAction}'/>" class="filters">
+            <input type="hidden" name="csrfToken"
+                   value="<c:out value='${sessionScope.csrfToken}'/>">
+            <input type="hidden" name="action" value="changePassword">
+            <label for="currentPassword">Mật khẩu hiện tại</label>
+            <input id="currentPassword" type="password" name="currentPassword" required>
+            <label for="newPassword">Mật khẩu mới (ít nhất 8 ký tự)</label>
+            <input id="newPassword" type="password" name="newPassword" required minlength="8">
+            <label for="confirmPassword">Nhập lại mật khẩu mới</label>
+            <input id="confirmPassword" type="password" name="confirmPassword" required minlength="8">
+            <button type="submit">Đổi mật khẩu</button>
+        </form>
+
+        <c:if test="${showQr}">
+            <h2>Mã mượn sách</h2>
+            <p class="muted">Mã dùng một lần, hết hạn sau 120 giây. Đọc mã này cho thủ thư ở quầy
+                để tạo phiếu mượn.</p>
+            <c:if test="${not empty qrToken}">
+                <p class="qr-token"><strong><c:out value="${qrToken}"/></strong>
+                    <span class="muted">hết hạn lúc <c:out value="${qrExpiresAt}"/></span></p>
+            </c:if>
+            <c:if test="${not empty qrError}">
+                <p class="badge out"><c:out value="${qrError}"/></p>
+            </c:if>
+            <c:url var="qrAction" value="/reader/profile"/>
+            <form method="post" action="<c:out value='${qrAction}'/>" class="inline-form">
+                <input type="hidden" name="csrfToken"
+                       value="<c:out value='${sessionScope.csrfToken}'/>">
+                <input type="hidden" name="action" value="issueQr">
+                <button type="submit">Tạo mã mượn</button>
+            </form>
+        </c:if>
+
         <c:if test="${showLock}">
             <c:url var="lockAction" value="/librarian/readers/lock"/>
             <form method="post" action="<c:out value='${lockAction}'/>" class="inline-form">

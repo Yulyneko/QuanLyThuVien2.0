@@ -17,13 +17,13 @@ import java.util.function.Function;
  * helper instead of mocking {@code Connection}/{@code PreparedStatement}.
  * </p>
  */
-final class FakeJdbc implements InvocationHandler {
+public final class FakeJdbc implements InvocationHandler {
 
     private final Map<String, List<Object[]>> calls = new HashMap<>();
     private final Map<String, Function<Object[], Object>> handlers = new HashMap<>();
     private final Map<String, Throwable> failures = new HashMap<>();
 
-    static FakeJdbc create() {
+    public static FakeJdbc create() {
         return new FakeJdbc();
     }
 
@@ -34,7 +34,7 @@ final class FakeJdbc implements InvocationHandler {
      * @param <T>  interface type
      * @return proxy instance
      */
-    <T> T proxy(Class<T> type) {
+    public <T> T proxy(Class<T> type) {
         return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type}, this));
     }
 
@@ -45,7 +45,7 @@ final class FakeJdbc implements InvocationHandler {
      * @param handler maps arguments to the return value
      * @return this recorder
      */
-    FakeJdbc on(String method, Function<Object[], Object> handler) {
+    public FakeJdbc on(String method, Function<Object[], Object> handler) {
         handlers.put(method, handler);
         return this;
     }
@@ -57,7 +57,7 @@ final class FakeJdbc implements InvocationHandler {
      * @param value  return value
      * @return this recorder
      */
-    FakeJdbc result(String method, Object value) {
+    public FakeJdbc result(String method, Object value) {
         return on(method, args -> value);
     }
 
@@ -68,7 +68,7 @@ final class FakeJdbc implements InvocationHandler {
      * @param values return values
      * @return this recorder
      */
-    FakeJdbc sequence(String method, Object... values) {
+    public FakeJdbc sequence(String method, Object... values) {
         int[] index = {0};
         return on(method, args -> values[Math.min(index[0]++, values.length - 1)]);
     }
@@ -80,7 +80,7 @@ final class FakeJdbc implements InvocationHandler {
      * @param failure throwable to raise
      * @return this recorder
      */
-    FakeJdbc failWith(String method, Throwable failure) {
+    public FakeJdbc failWith(String method, Throwable failure) {
         failures.put(method, failure);
         return this;
     }
@@ -89,7 +89,7 @@ final class FakeJdbc implements InvocationHandler {
      * @param method method name
      * @return recorded argument arrays, empty when the method was not called
      */
-    List<Object[]> calls(String method) {
+    public List<Object[]> calls(String method) {
         return calls.getOrDefault(method, List.of());
     }
 
@@ -97,7 +97,7 @@ final class FakeJdbc implements InvocationHandler {
      * @param method method name
      * @return number of calls
      */
-    int count(String method) {
+    public int count(String method) {
         return calls(method).size();
     }
 
@@ -105,7 +105,7 @@ final class FakeJdbc implements InvocationHandler {
      * @param method method name
      * @return first argument of the first call, or {@code null}
      */
-    Object firstArgument(String method) {
+    public Object firstArgument(String method) {
         List<Object[]> recorded = calls(method);
         if (recorded.isEmpty() || recorded.get(0).length == 0) {
             return null;

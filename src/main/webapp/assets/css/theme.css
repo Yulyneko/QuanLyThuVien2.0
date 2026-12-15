@@ -499,6 +499,7 @@ td form {
 }
 .row-actions form { margin: 0; }
 form.inline-form { display: inline; margin: 0; }
+p.qr-token strong { font-family: Consolas, "Courier New", monospace; font-size: 1.6em; letter-spacing: 0.2em; }
 .row-actions input[type="text"] { width: 116px; }
 tbody td input[type="text"] { width: 140px; }
 tbody td input[type="number"] { width: 84px; }

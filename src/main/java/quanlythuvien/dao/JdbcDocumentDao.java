@@ -1,6 +1,7 @@
 package quanlythuvien.dao;
 
 import quanlythuvien.model.CategoryRef;
+import quanlythuvien.model.CopyLocation;
 import quanlythuvien.model.CopyStatus;
 import quanlythuvien.model.Document;
 
@@ -60,6 +61,10 @@ public final class JdbcDocumentDao implements DocumentDao {
 
     private static final String AVAILABLE_COPIES_SQL =
             "SELECT COUNT(*) FROM document_copy WHERE document_id = ? AND status = ?";
+
+    private static final String LOCATIONS_SQL =
+            "SELECT barcode, status, location_label FROM v_copy_location "
+                    + "WHERE document_id = ? ORDER BY barcode";
 
     private static final String CATEGORIES_SQL =
             "SELECT id, name FROM category ORDER BY name";
@@ -136,6 +141,28 @@ public final class JdbcDocumentDao implements DocumentDao {
         } catch (SQLException e) {
             throw new DataAccessException("Không đọc được tài liệu " + documentId, e);
         }
+    }
+
+    @Override
+    public List<CopyLocation> locations(String documentId) {
+        if (documentId == null || documentId.isBlank()) {
+            return List.of();
+        }
+        List<CopyLocation> rows = new ArrayList<>();
+        try (Connection connection = connectionProvider.getConnection();
+             PreparedStatement statement = connection.prepareStatement(LOCATIONS_SQL)) {
+            statement.setString(1, documentId);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    rows.add(new CopyLocation(resultSet.getString("barcode"),
+                            resultSet.getString("status"),
+                            resultSet.getString("location_label")));
+                }
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Không đọc được vị trí bản sao của " + documentId, e);
+        }
+        return rows;
     }
 
     @Override

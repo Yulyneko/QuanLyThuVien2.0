@@ -24,7 +24,7 @@ public enum CopyStatus {
     private static final Set<CopyStatus> FROM_ON_LOAN =
             EnumSet.of(PENDING_INSPECTION, LOST, DAMAGED);
     private static final Set<CopyStatus> FROM_PENDING_INSPECTION =
-            EnumSet.of(AVAILABLE, DAMAGED, LOST, MAINTENANCE);
+            EnumSet.of(AVAILABLE, RESERVED, DAMAGED, LOST, MAINTENANCE);
     private static final Set<CopyStatus> FROM_DAMAGED =
             EnumSet.of(AVAILABLE, MAINTENANCE, DISCARDED);
     private static final Set<CopyStatus> FROM_MAINTENANCE =

@@ -524,7 +524,7 @@ BEGIN
 
         SELECT COUNT(*) INTO v_held
           FROM loan l WHERE l.reader_id = NEW.reader_id
-          AND l.status IN ('BORROWED','OVERDUE','PENDING_INSPECTION','LOST');
+          AND l.status IN ('BORROWED','OVERDUE','PENDING_INSPECTION');
         IF v_held >= v_quota THEN
             SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Vuot han muc muon cua loai doc gia';
         END IF;
@@ -532,14 +532,15 @@ BEGIN
         SELECT COUNT(*) INTO v_dup
           FROM loan l JOIN document_copy c ON c.id = l.copy_id
          WHERE l.reader_id = NEW.reader_id AND c.document_id = v_document
-           AND l.status IN ('BORROWED','OVERDUE','PENDING_INSPECTION','LOST');
+           AND l.status IN ('BORROWED','OVERDUE','PENDING_INSPECTION');
         IF v_dup > 0 THEN
             SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Doc gia dang muon tai lieu nay';
         END IF;
 
         SELECT COUNT(*) INTO v_debt
           FROM fine_record f JOIN loan l ON l.id = f.loan_id
-         WHERE l.reader_id = NEW.reader_id AND f.paid = FALSE;
+         WHERE l.reader_id = NEW.reader_id AND f.paid = FALSE
+           AND f.waived_by IS NULL;
         IF v_debt > 0 THEN
             SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Con phat chua tra, khong duoc muon';
         END IF;
@@ -744,7 +745,8 @@ BEGIN
         IF CONCAT(OLD.status, '->', NEW.status) NOT IN (
             'AVAILABLE->ON_LOAN', 'AVAILABLE->RESERVED',
             'ON_LOAN->PENDING_INSPECTION', 'ON_LOAN->LOST', 'ON_LOAN->DAMAGED',
-            'PENDING_INSPECTION->AVAILABLE', 'PENDING_INSPECTION->DAMAGED',
+            'PENDING_INSPECTION->AVAILABLE', 'PENDING_INSPECTION->RESERVED',
+            'PENDING_INSPECTION->DAMAGED',
             'PENDING_INSPECTION->LOST', 'PENDING_INSPECTION->MAINTENANCE',
             'RESERVED->AVAILABLE', 'RESERVED->ON_LOAN',
             'DAMAGED->AVAILABLE', 'DAMAGED->MAINTENANCE', 'DAMAGED->DISCARDED',

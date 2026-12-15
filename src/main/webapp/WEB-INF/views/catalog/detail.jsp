@@ -36,6 +36,24 @@
             </c:choose>
         </dd>
 
+        <dt>Vị trí kệ</dt>
+        <dd>
+            <c:choose>
+                <c:when test="${empty locations}">
+                    <span class="muted">Chưa xếp kệ.</span>
+                </c:when>
+                <c:otherwise>
+                    <ul class="plain">
+                        <c:forEach var="copy" items="${locations}">
+                            <li><c:out value="${copy.barcode}"/> —
+                                <c:out value="${copy.locationLabel}"/>
+                                (<c:out value="${copy.status}"/>)</li>
+                        </c:forEach>
+                    </ul>
+                </c:otherwise>
+            </c:choose>
+        </dd>
+
         <dt>Ebook</dt>
         <dd>
             <c:choose>

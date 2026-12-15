@@ -1,6 +1,7 @@
 package quanlythuvien.dao;
 
 import quanlythuvien.model.CategoryRef;
+import quanlythuvien.model.CopyLocation;
 import quanlythuvien.model.Document;
 
 import java.util.List;
@@ -42,6 +43,14 @@ public interface DocumentDao {
      * @return the document, or empty when it does not exist
      */
     Optional<Document> find(String documentId);
+
+    /**
+     * Copies of a document with their shelf address, ordered by barcode.
+     *
+     * @param documentId document primary key
+     * @return copy locations, empty when the id is blank or unknown
+     */
+    List<CopyLocation> locations(String documentId);
 
     /**
      * Counts physical copies in status {@code AVAILABLE}.

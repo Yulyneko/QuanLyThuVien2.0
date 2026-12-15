@@ -5,6 +5,8 @@ import org.slf4j.LoggerFactory;
 import quanlythuvien.dao.ConnectionProvider;
 import quanlythuvien.dao.JdbcReservationDao;
 import quanlythuvien.service.ClockProvider;
+import quanlythuvien.service.NotificationCenter;
+import quanlythuvien.service.NotificationLogObserver;
 import quanlythuvien.service.ReservationService;
 import quanlythuvien.util.DatabaseConnection;
 
@@ -42,6 +44,8 @@ public class AppContextListener implements ServletContextListener {
 
     @Override
     public void contextInitialized(ServletContextEvent event) {
+        NotificationCenter.shared().subscribe(new NotificationLogObserver(
+                () -> DatabaseConnection.getInstance().getConnection()));
         scheduler = Executors.newSingleThreadScheduledExecutor(this::newDaemonThread);
         scheduler.scheduleAtFixedRate(this::sweep, INITIAL_DELAY_SECONDS, PERIOD_SECONDS,
                 TimeUnit.SECONDS);

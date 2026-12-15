@@ -239,7 +239,19 @@ public interface LoanDao {
      * @param copyId copy primary key
      * @param status current status
      */
-    record LoanSnapshot(String loanId, String copyId, LoanStatus status) {
+    record LoanSnapshot(String loanId, String copyId, LoanStatus status,
+                        LocalDateTime returnRequestedAt) {
+
+        /**
+         * Snapshot without the return request timestamp.
+         *
+         * @param loanId loan primary key
+         * @param copyId copy primary key
+         * @param status current loan status
+         */
+        public LoanSnapshot(String loanId, String copyId, LoanStatus status) {
+            this(loanId, copyId, status, null);
+        }
     }
 
     /**

@@ -45,6 +45,13 @@ class StatusTransitionTest {
     }
 
     @Test
+    @DisplayName("inspected copy becomes RESERVED when a hold is waiting")
+    void pendingInspectionCopyCanBecomeReserved() {
+        assertThat(CopyStatus.PENDING_INSPECTION.canTransitionTo(CopyStatus.RESERVED)).isTrue();
+        CopyStatus.PENDING_INSPECTION.requireTransitionTo(CopyStatus.RESERVED);
+    }
+
+    @Test
     @DisplayName("borrowed copy cannot become AVAILABLE before inspection")
     void onLoanCopyCannotBecomeAvailableDirectly() {
         // BORROWED is a loan state; its copy analogue is ON_LOAN.

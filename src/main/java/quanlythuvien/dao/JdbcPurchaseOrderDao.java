@@ -85,7 +85,11 @@ public final class JdbcPurchaseOrderDao implements PurchaseOrderDao {
             "UPDATE budget SET spent_amount = spent_amount + ? WHERE id = ?";
 
     private static final String FREE_SLOT =
-            "SELECT s.id FROM slot s WHERE (SELECT COUNT(*) FROM document_copy c "
+            "SELECT s.id FROM slot s "
+                    + "JOIN shelf sh ON sh.id = s.shelf_id "
+                    + "JOIN zone z ON z.id = sh.zone_id "
+                    + "WHERE z.is_hold_area = FALSE "
+                    + "AND (SELECT COUNT(*) FROM document_copy c "
                     + "WHERE c.slot_id = s.id AND c.status <> 'DISCARDED') < s.capacity "
                     + "ORDER BY s.id LIMIT 1 FOR UPDATE";
 

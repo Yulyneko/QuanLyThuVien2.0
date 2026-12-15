@@ -92,6 +92,8 @@ class LoanServiceTest {
                 .thenReturn(Optional.of(new LoanDao.CopySnapshot(COPY_ID, DOCUMENT_ID,
                         CopyStatus.AVAILABLE)));
         when(loanDao.lockReader(connection, READER_ID)).thenReturn(Optional.of(READER_ID));
+        when(loanDao.documentOfCopy(connection, COPY_ID)).thenReturn(Optional.of(DOCUMENT_ID));
+        when(loanDao.countPendingReservations(connection, DOCUMENT_ID)).thenReturn(0L);
         when(loanDao.findPendingReservation(connection, DOCUMENT_ID, READER_ID, CLOCK_NOW))
                 .thenReturn(Optional.empty());
         when(loanDao.insert(connection, READER_ID, COPY_ID, TODAY,
@@ -323,6 +325,33 @@ class LoanServiceTest {
     }
 
     @Test
+    @DisplayName("inspect keeps the requested return date when the inspection is late")
+    void inspect_LateInspection_KeepsRequestedReturnDate() throws Exception {
+        LocalDateTime requestedAt = LocalDateTime.of(2026, 12, 4, 18, 0);
+        when(loanDao.lockLoan(connection, LOAN_ID))
+                .thenReturn(Optional.of(new LoanDao.LoanSnapshot(LOAN_ID, COPY_ID,
+                        LoanStatus.PENDING_INSPECTION, requestedAt)));
+
+        service.inspect(LOAN_ID, false, ACTOR);
+
+        assertThat(captureInspection().returnDate()).isEqualTo(LocalDate.of(2026, 12, 4));
+        assertThat(fineService.returnDates()).containsExactly(LocalDate.of(2026, 12, 4));
+    }
+
+    @Test
+    @DisplayName("inspect keeps an intact copy on hold when a reservation is waiting")
+    void inspect_IntactCopyWithPendingHold_BecomesReserved() throws Exception {
+        when(loanDao.lockLoan(connection, LOAN_ID))
+                .thenReturn(Optional.of(new LoanDao.LoanSnapshot(LOAN_ID, COPY_ID,
+                        LoanStatus.PENDING_INSPECTION)));
+        when(loanDao.countPendingReservations(connection, DOCUMENT_ID)).thenReturn(1L);
+
+        service.inspect(LOAN_ID, false, ACTOR);
+
+        assertThat(captureInspection().copyStatus()).isEqualTo(CopyStatus.RESERVED);
+    }
+
+    @Test
     @DisplayName("inspect rejects a loan that is not pending inspection")
     void inspect_WhenNotPending_Throws() throws Exception {
         when(loanDao.lockLoan(connection, LOAN_ID))
@@ -408,6 +437,7 @@ class LoanServiceTest {
     private static final class FakeFineService extends FineService {
 
         private final List<DamageLevel> assessments = new ArrayList<>();
+        private final List<LocalDate> returnDates = new ArrayList<>();
 
         FakeFineService() {
             super(mock(FineDao.class), new PerDayFineStrategy(),
@@ -418,10 +448,15 @@ class LoanServiceTest {
         public void assess(Connection connection, String loanId, LocalDate returnedOn,
                            DamageLevel damageLevel) {
             assessments.add(damageLevel);
+            returnDates.add(returnedOn);
         }
 
         List<DamageLevel> assessments() {
             return assessments;
+        }
+
+        List<LocalDate> returnDates() {
+            return returnDates;
         }
     }
 

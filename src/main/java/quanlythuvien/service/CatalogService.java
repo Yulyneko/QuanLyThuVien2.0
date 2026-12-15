@@ -3,6 +3,7 @@ package quanlythuvien.service;
 import quanlythuvien.dao.DocumentDao;
 import quanlythuvien.model.CatalogStats;
 import quanlythuvien.model.CategoryRef;
+import quanlythuvien.model.CopyLocation;
 import quanlythuvien.model.Document;
 import quanlythuvien.model.Page;
 
@@ -96,6 +97,19 @@ public final class CatalogService {
             return 0;
         }
         return documentDao.availableCopies(documentId.trim());
+    }
+
+    /**
+     * Copies of one document with their shelf address.
+     *
+     * @param documentId document primary key
+     * @return copy locations, empty for a blank id
+     */
+    public List<CopyLocation> locations(String documentId) {
+        if (documentId == null || documentId.isBlank()) {
+            return List.of();
+        }
+        return documentDao.locations(documentId.trim());
     }
 
     /**

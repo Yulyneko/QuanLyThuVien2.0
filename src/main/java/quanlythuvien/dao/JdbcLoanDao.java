@@ -49,7 +49,7 @@ public final class JdbcLoanDao implements LoanDao {
                     + "VALUES (?, ?, ?, ?, ?, 'BORROWED')";
 
     private static final String LOCK_LOAN =
-            "SELECT id, copy_id, status FROM loan WHERE id = ? FOR UPDATE";
+            "SELECT id, copy_id, status, return_requested_at FROM loan WHERE id = ? FOR UPDATE";
 
     private static final String MARK_PENDING =
             "UPDATE loan SET status = 'PENDING_INSPECTION', return_requested_at = ? WHERE id = ?";
@@ -208,7 +208,8 @@ public final class JdbcLoanDao implements LoanDao {
                 return Optional.of(new LoanSnapshot(
                         resultSet.getString("id"),
                         resultSet.getString("copy_id"),
-                        LoanStatus.valueOf(resultSet.getString("status"))));
+                        LoanStatus.valueOf(resultSet.getString("status")),
+                        resultSet.getObject("return_requested_at", LocalDateTime.class)));
             }
         }
     }

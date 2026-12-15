@@ -31,6 +31,7 @@ public class DocumentDetailServlet extends HttpServlet {
 
     private static final String ATTR_DOCUMENT = "document";
     private static final String ATTR_EBOOK_LINK = "ebookLink";
+    private static final String ATTR_LOCATIONS = "locations";
 
     private static final String HTTP_SCHEME = "http://";
     private static final String HTTPS_SCHEME = "https://";
@@ -62,6 +63,7 @@ public class DocumentDetailServlet extends HttpServlet {
             }
             request.setAttribute(ATTR_DOCUMENT, document.get());
             request.setAttribute(ATTR_EBOOK_LINK, safeEbookLink(document.get().ebookLink()));
+            request.setAttribute(ATTR_LOCATIONS, catalogService().locations(documentId));
             request.getRequestDispatcher(VIEW).forward(request, response);
         } catch (DataAccessException e) {
             log.error("Document detail failed for id {}", documentId, e);
