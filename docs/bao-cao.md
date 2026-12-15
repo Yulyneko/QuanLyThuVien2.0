@@ -534,7 +534,7 @@ Ba quyết định ở mức CSDL:
 
 1. **Ràng buộc `CHECK` được kiểm tra thật**: số lượng đơn mua dương, `days_late >= 0`, `amount >= 0`, `budget.spent_amount <= total_amount`, `hold_expires_at > reservation_date`.
 2. **Trigger là lớp bảo vệ cuối**: 12 trigger kiểm tra sức chứa ô kệ, chặn mượn bản sao không sẵn sàng, chặn dùng lại QR token, tính phạt trễ, và ghi `audit_log` cho thao tác nhạy cảm.
-3. **View cho truy vấn đọc**: `v_document_availability` tổng hợp số bản sao sẵn sàng theo tài liệu; `v_copy_location` ghép bản sao với ô kệ để hiển thị vị trí mà không lặp join ở tầng Java.
+3. **View cho truy vấn đọc**: `v_document_availability` tổng hợp số bản sao sẵn sàng theo tài liệu; `v_copy_location` ghép bản sao với ô kệ để tra vị trí. Hai view này phục vụ truy vấn ad-hoc và báo cáo; các câu SQL trong mã nguồn vẫn đếm trực tiếp trên `document_copy` (xem `JdbcDocumentDao:32`) để kiểm soát đúng câu lệnh và dùng chung mệnh đề lọc.
 
 ## 4.7. Mẫu thiết kế áp dụng
 
@@ -678,7 +678,7 @@ Bảng điều khiển gom bốn chỉ số đầu việc trong ngày: phiếu �
 
 ![Hình 5.3. Tra cứu tài liệu](ui/catalog.jpg)
 
-Trang tra cứu cho phép tìm theo từ khoá và lọc theo loại tài liệu; cột khả dụng lấy từ view `v_document_availability` nên không cần đếm lại ở tầng Java.
+Trang tra cứu cho phép tìm theo từ khoá và lọc theo loại tài liệu; cột khả dụng đếm bằng `COUNT(CASE WHEN cp.status = 'AVAILABLE' …)` trong cùng câu truy vấn phân trang, nên danh sách và số lượng luôn khớp nhau.
 
 ![Hình 5.4. Quản lý mượn trả](ui/loans.jpg)
 
@@ -770,7 +770,7 @@ Mọi IT tự tạo dữ liệu với tiền tố riêng (`ITL*`, `ITF*`, `ITR*`
 | Checkstyle | 0 vi phạm |
 | SpotBugs (effort Max) | 0 cảnh báo |
 | PMD | 0 vi phạm |
-| CI | 5 job: validate, static-analysis, test (kèm MariaDB service), build, gate |
+| CI | 6 job: validate, static-analysis, test (kèm MariaDB service), build, dependency-check, pr-gate |
 
 **Bảng 6.3. Bốn lớp integration test**
 
@@ -826,7 +826,7 @@ Ngoài kiểm thử tự động, đồ án có một lượt smoke test trên T
 |---|---|---|
 | M1. Ứng dụng chạy được, bao phủ một vòng nghiệp vụ | 5 module, 16 servlet, 27 trang JSP, smoke test 7 bước trên Tomcat | Đạt |
 | M2. Nhất quán khi thao tác đồng thời | `TC-IT-03` hai luồng mượn chỉ một thành công; khoá bi quan trong `JdbcLoanDao` | Đạt |
-| M3. Ràng buộc hai lớp | 12 trigger, 2 view, ràng buộc `CHECK`; `TC-IT-02` rollback khi ô kệ đầy | Đạt |
+| M3. Ràng buộc hai lớp | 12 trigger, 22 ràng buộc `CHECK`, 35 khoá ngoại; `TC-IT-02` rollback khi ô kệ đầy | Đạt |
 | M4. Chất lượng mã có kiểm chứng | 396 unit test, 10 IT, phủ 56,3 % dòng, 0 vi phạm Checkstyle/SpotBugs/PMD | Đạt |
 
 ## 6.6. Hạn chế của phần kiểm thử
@@ -851,8 +851,8 @@ Ngoài kiểm thử tự động, đồ án có một lượt smoke test trên T
 - Chưa gửi email thật; thông báo mới dừng ở bảng `notification_log` và hiển thị trong ứng dụng.
 - Báo cáo chưa có biểu đồ trực quan (chỉ bảng số và CSV) và chưa hỗ trợ chọn khoảng thời gian tuỳ ý.
 - Giao diện mới được kiểm tra bằng ảnh chụp ở 390 px, 768 px và 1440 px, chưa thử trên Safari/Firefox thật; bảng nhiều cột phải cuộn ngang trong vùng nội dung trên điện thoại.
-- Chưa có giao diện gia hạn mượn dù service `LoanService.renew` và cột `renew_count` đã có.
-- Quy trình hậu kiểm chưa lưu ảnh minh chứng tình trạng sách.
+- Luật gia hạn đọc hạn mức từ bảng `loan_policy`, nhưng chưa có màn hình cấu hình chính sách; muốn đổi hạn mức phải sửa dữ liệu trực tiếp.
+- Quy trình hậu kiểm chưa lưu ảnh minh chứng tình trạng sách; chỉ có mức hư hỏng do thủ thư chọn.
 
 ## 7.3. Hướng phát triển
 
@@ -860,7 +860,7 @@ Ngoài kiểm thử tự động, đồ án có một lượt smoke test trên T
 2. Thêm biểu đồ thống kê trên trang báo cáo và bộ lọc theo khoảng ngày.
 3. Bổ sung kiểm thử giao diện bằng Playwright và kiểm thử hiệu năng bằng một công cụ đo tải.
 4. Đóng gói Docker Compose (Tomcat + MariaDB) để triển khai bằng một lệnh.
-5. Hoàn thiện giao diện gia hạn và đặt trước theo lịch (đặt trước bản sao sẽ về trong tương lai).
+5. Thêm màn hình cấu hình `loan_policy` (số ngày mượn, số lần gia hạn) để thay đổi chính sách không cần sửa CSDL trực tiếp, và bổ sung đặt trước theo lịch (đặt trước bản sao sẽ về trong tương lai).
 
 # Tài liệu tham khảo
 

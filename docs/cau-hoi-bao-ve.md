@@ -110,10 +110,10 @@ Tài liệu dự phòng cho buổi bảo vệ. Mỗi câu gồm câu trả lời
 
 ## Câu 13. Hệ thống còn thiếu gì?
 
-**Trả lời.** Bốn điểm, đã ghi ở mục 7.2 của báo cáo: chưa gửi email thật (chỉ ghi `notification_log`), báo cáo chưa có biểu đồ và chưa lọc theo khoảng ngày tuỳ ý, chưa có kiểm thử giao diện và kiểm thử hiệu năng, và service `LoanService.renew` đã có nhưng chưa nối vào giao diện. Nêu rõ phần thiếu là để thấy giới hạn của kết quả, không phải để giảm nhẹ.
+**Trả lời.** Năm điểm, đã ghi ở mục 7.2 của báo cáo: chưa gửi email thật (chỉ ghi `notification_log`), báo cáo chưa có biểu đồ và chưa lọc theo khoảng ngày tuỳ ý, chưa có kiểm thử giao diện và kiểm thử hiệu năng, chưa có màn hình cấu hình `loan_policy` (đổi hạn mức phải sửa CSDL trực tiếp), và hậu kiểm chưa lưu ảnh minh chứng tình trạng sách. Nêu rõ phần thiếu là để thấy giới hạn của kết quả, không phải để giảm nhẹ.
 
 ---
 
 ## Câu 14. Nếu có thêm hai tuần thì làm gì trước?
 
-**Trả lời.** Nối giao diện gia hạn (service đã xong, chỉ thiếu form và một mục menu), rồi thêm Playwright cho ba luồng chính vì đó là lỗ hổng lớn nhất về độ tin cậy, sau đó mới tới biểu đồ thống kê. Lý do chọn thứ tự này: hai việc đầu tăng độ tin cậy của thứ đã có, việc thứ ba chỉ tăng tiện ích.
+**Trả lời.** Thêm Playwright cho ba luồng chính trước, vì đó là lỗ hổng lớn nhất về độ tin cậy — hiện một thay đổi JSP có thể làm hỏng giao diện mà toàn bộ test vẫn xanh. Sau đó tới màn hình cấu hình `loan_policy`, rồi mới tới biểu đồ thống kê. Lý do chọn thứ tự này: hai việc đầu tăng độ tin cậy và khả năng vận hành của thứ đã có, việc thứ ba chỉ tăng tiện ích.

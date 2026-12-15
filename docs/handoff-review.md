@@ -1,0 +1,364 @@
+# Bàn giao để đánh giá độc lập
+
+Tài liệu này dành cho một người/n model **chưa biết gì** về dự án và được giao nhiệm vụ đánh giá nó một cách công tâm. Mục tiêu là cung cấp đủ bối cảnh để bạn tự kiểm chứng, **không** phải thuyết phục bạn rằng dự án tốt.
+
+- Ảnh chụp trạng thái: commit `d39e2e7` trên nhánh `main`, 46 commit, ngày 2026-12-15.
+- Repo **không có remote**; lịch sử chỉ tồn tại cục bộ. Không có `origin/main` để so sánh.
+- Tài liệu này do agent hỗ trợ viết, nên có thể thiên vị. Mọi con số ở đây đều kèm lệnh để bạn đo lại. **Số bạn đo được là số đúng.**
+
+---
+
+## 0. Cách dùng tài liệu này
+
+1. Đọc mục 1–5 để hiểu dự án và cách chạy (khoảng 15 phút).
+2. Chạy mục 5 trên máy bạn. Nếu một lệnh không chạy được, ghi nhận là phát hiện, đừng bỏ qua.
+3. Đọc mục 7 (điểm yếu đã biết) — mục này cố tình khai báo trước để bạn không mất thời gian phát hiện lại. **Không** có nghĩa là danh sách đầy đủ.
+4. Soi mục 8 và 9. Đây là nơi tôi cho là rủi ro nhất, nhưng bạn nên kiểm tra cả những chỗ tôi không nhắc.
+5. Trả lời theo định dạng ở mục 12.
+
+Nguyên tắc: **không chấm điểm dựa trên báo cáo của chủ dự án.** Nếu báo cáo nói "X" mà mã nguồn nói "không X", đó là phát hiện có giá trị nhất.
+
+---
+
+## 1. Dự án là gì
+
+### 1.1. Đề bài gốc
+
+Đồ án môn Lập trình hướng đối tượng (Java), đề tài **Quản lý thư viện**. Nguồn: `File hướng dẫn/Do-an-LTHDT2026.md`, mục 11 và mục II–III. Yêu cầu nguyên văn (rút gọn, giữ ý):
+
+- Quản lý đầu sách: sách, tạp chí, báo cáo nghiên cứu, ebook và tài liệu điện tử.
+- Quản lý mượn/trả, **kiểm soát hạn trả và quản lý gia hạn mượn**.
+- Quản lý độc giả: thông tin liên lạc, lịch sử mượn, quyền hạn mượn.
+- Tìm kiếm và phân loại theo hệ thống phân loại (Dewey, Library of Congress…).
+- Thống kê và báo cáo phục vụ quyết định mua sách.
+- Quản lý mua sắm: đơn đặt hàng, ngân sách.
+- Dịch vụ trực tuyến: tìm kiếm, đặt sách, gia hạn, truy cập tài liệu điện tử.
+- Bài toán phải **phân tích và thiết kế hướng đối tượng**; **cộng điểm nếu dùng mẫu thiết kế** (MVC, N-Tier, Factory, Singleton, Bridge, Adapter…).
+- Viết bằng **Java, trên NetBeans**; kiểm tra hợp lệ dữ liệu đầu vào + xử lý ngoại lệ; tuân theo chỉ dẫn phong cách lập trình.
+- Nộp: source code, **bộ dữ liệu kiểm thử**, báo cáo.
+- Báo cáo gồm: phát biểu bài toán; phân tích (UML: use case, class, activity, sequence); thiết kế (component, deployment); mô tả cài đặt + hướng dẫn sử dụng; mô tả kiểm thử với bộ dữ liệu; kết luận; tài liệu tham khảo.
+
+Bạn nên tự đọc mục 11 và mục II–III trong tệp đó (khoảng 40 dòng) thay vì tin bản rút gọn này.
+
+### 1.2. Ràng buộc do chủ dự án tự đặt thêm
+
+`AGENTS.md` ở gốc repo quy định: Java 17, Maven là nguồn sự thật duy nhất; cấm `System.out/err`, `printStackTrace()`, `catch` rỗng, `import *`; SQL phải tham số hoá; không hạ ngưỡng Checkstyle/SpotBugs/PMD/JaCoCo để cho build xanh; cấu hình phải qua biến môi trường, không hard-code credential. Đây là **chuẩn tự nguyện**, không phải yêu cầu của môn học — nhưng nếu chủ dự án đã tuyên bố thì bạn có quyền chấm theo.
+
+### 1.3. Quy mô
+
+| Hạng mục | Số lượng | Đo bằng |
+|---|---|---|
+| Tệp Java trong `src/main/java` | 122 | `Get-ChildItem src\main\java -Recurse -Filter *.java` |
+| Tệp nguồn test | 48 | `src\test\java` |
+| Trang JSP | 28 | 27 trong `WEB-INF/views` + `index.jsp` |
+| Servlet khai báo | 16 | `<servlet-class>` trong `web.xml` |
+| Ánh xạ servlet | 30 | `<servlet-mapping>` |
+| Filter | 4 | `web/filter` (Encoding → Auth → Role → Csrf) |
+| Lớp `Jdbc*Dao` | 14 | `dao/` |
+| Lớp service | 25 | 19 trong `service/` + 4 `service/policy` + 2 `service/fine` |
+| Bảng / view / procedure / trigger | 27 / 2 / 3 / 12 | `schema.sql` (843 dòng) |
+| Ràng buộc `CHECK` / khoá ngoại | 22 / 35 | `schema.sql` |
+
+---
+
+## 2. Bản đồ kho mã
+
+```
+src/main/java/quanlythuvien/
+  model/      28 tệp: record bất biến, enum trạng thái, form input
+  dao/        14 lớp Jdbc*Dao + interface + TransactionSupport
+  service/    nghiệp vụ; policy/ (luật mượn), fine/ (chiến lược tính phạt)
+  util/       DatabaseConnection (HikariCP), Barcodes, Money, PasswordHasher…
+  web/
+    filter/   Encoding, Auth, Role, Csrf
+    servlet/  16 servlet
+    AppContextListener.java
+src/main/webapp/
+  WEB-INF/web.xml           khai báo 16 servlet, 30 mapping, 4 filter mapping
+  WEB-INF/views/**.jsp      27 trang
+  assets/css/theme.css      toàn bộ giao diện (không style nội tuyến)
+src/main/resources/schema.sql   schema canonical
+src/main/resources/logback.xml
+src/test/java/quanlythuvien/    48 lớp test; 4 lớp *IT
+docs/                            báo cáo, sơ đồ, ảnh UI, dữ liệu mẫu, câu hỏi bảo vệ
+File hướng dẫn/                 đề bài và các bản phân tích nghiệp vụ
+```
+
+**Cảnh báo về hai thư mục dễ gây nhầm:**
+
+- `QuanLyThuVien/` là cây NetBeans cũ, **không được track trong git, không được build**. Đừng đánh giá nó như mã nguồn chính.
+- `target/`, `logs/`, `.preview/`, `.context/`, `.superpowers/`, `.archify/`, `dependency-reduced-pom.xml` đều bị gitignore và không có trong bản clone sạch.
+
+Tổng số tệp được track: 308. Trong đó `docs/` 76 tệp (57 tệp sơ đồ, 8 ảnh UI), `src/main/webapp/assets` 5 tệp.
+
+---
+
+## 3. Trạng thái git
+
+```powershell
+git log --oneline -10
+git show --stat d39e2e7
+git remote -v          # rỗng: không có remote
+```
+
+- Nhánh `main`, HEAD `d39e2e7`, 46 commit, commit gần nhất 2026-12-15.
+- Repo không có remote nên **không có bản sao lưu ngoài máy** và không có PR để đối chiếu. Nếu bạn cần so sánh, dùng `git show`/`git diff` giữa các commit cục bộ.
+- `docs/bao-cao.docx` (2 MB, tệp nhị phân) được track trong git. Đây là lựa chọn có chủ ý để nộp bài, nhưng làm diff khó đọc.
+
+---
+
+## 4. Kiến trúc và luồng chính
+
+Kiến trúc N-Tier bốn tầng, không dùng Spring, không dùng ORM:
+
+```
+Trình duyệt
+  → EncodingFilter → AuthFilter → RoleFilter → CsrfFilter
+  → Servlet (đọc form, gọi service, chọn view)
+  → Service (luật nghiệp vụ, quyết định commit/rollback)
+  → DAO (SQL, ánh xạ ResultSet, mở transaction)
+  → MariaDB (27 bảng, trigger, CHECK, view)
+```
+
+Ba luồng đáng soi nhất:
+
+1. **Mượn tại quầy** — `LoanService.checkout` (`LoanService.java:96`): mở transaction, `SELECT ... FOR UPDATE` bản sao rồi tới bạn đọc, kiểm tra thẻ/hạn mức/nợ phạt/đặt trước, ghi phiếu, đổi trạng thái bản sao.
+2. **Hậu kiểm khi trả** — `LoanService.inspect` (`:183`): chọn trạng thái đích theo mức hư hỏng, đóng phiếu, sinh phạt — tất cả trong một transaction.
+3. **Nhận hàng mua sắm** — `ProcurementService`: khoá ngân sách, sinh bản sao theo số lượng, trừ ngân sách, đổi trạng thái đơn.
+
+Quy ước xuyên suốt: thứ tự khoá **bản sao → bạn đọc** ở mọi luồng; thông báo chỉ phát sau commit; mọi thay đổi trạng thái đi qua POST có CSRF token.
+
+---
+
+## 5. Cách chạy và cách đo (bắt buộc tự chạy)
+
+### 5.1. Build và kiểm thử đơn vị
+
+```powershell
+.\mvnw.cmd -B clean verify
+```
+
+Kỳ vọng theo lời khai: 396 test, 0 lỗi, BUILD SUCCESS, Checkstyle/SpotBugs/PMD sạch, JaCoCo đạt ngưỡng. `mvn` không có trên PATH — phải dùng wrapper.
+
+### 5.2. Đo lại độ phủ
+
+```powershell
+$rows = Import-Csv target\site\jacoco\jacoco.csv
+$lc = ($rows | Measure-Object LINE_COVERED   -Sum).Sum
+$lm = ($rows | Measure-Object LINE_MISSED    -Sum).Sum
+$bc = ($rows | Measure-Object BRANCH_COVERED -Sum).Sum
+$bm = ($rows | Measure-Object BRANCH_MISSED  -Sum).Sum
+"line {0:N1}%  branch {1:N1}%" -f (100*$lc/($lc+$lm)), (100*$bc/($bc+$bm))
+```
+
+Hoặc mở `target/site/jacoco/index.html`. Đếm test:
+
+```powershell
+$t = 0
+Get-ChildItem target\surefire-reports -Filter TEST-*.xml | ForEach-Object {
+  $t += [int]([xml](Get-Content $_.FullName)).testsuite.tests
+}
+$t
+```
+
+### 5.3. Integration test (cần MariaDB thật)
+
+Máy này không có Docker, nên IT chạy trên MariaDB cục bộ cổng 3307:
+
+```powershell
+$env:DB_IT_URL      = "jdbc:mysql://127.0.0.1:3307/thuvien?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh"
+$env:DB_IT_USER     = "root"
+$env:DB_IT_PASSWORD = ""
+.\mvnw.cmd -B verify -Pit
+```
+
+Nếu không đặt `DB_IT_URL`, bốn lớp IT **tự bỏ qua** và build vẫn xanh. Đây là điểm bạn phải kiểm tra: một build xanh không chứng minh IT đã chạy. Hãy đếm số test trong `target/failsafe-reports`.
+
+### 5.4. Nạp lại CSDL
+
+```powershell
+mysql -h 127.0.0.1 -P 3307 -u root -e "DROP DATABASE IF EXISTS thuvien; CREATE DATABASE thuvien CHARACTER SET utf8mb4"
+mysql -h 127.0.0.1 -P 3307 -u root thuvien < src\main\resources\schema.sql
+mysql -h 127.0.0.1 -P 3307 -u root thuvien < docs\seed-data.sql
+```
+
+### 5.5. Chạy ứng dụng
+
+```powershell
+.\mvnw.cmd -B -DskipTests package
+Copy-Item target\quanlythuvien.war C:\xampp\tomcat\webapps\quanlythuvien.war
+C:\xampp\tomcat\bin\startup.bat
+# http://localhost:8080/quanlythuvien/
+```
+
+Tài khoản dùng thử và mật khẩu: `docs/test-data.md`. Kịch bản demo 7 bước: `docs/demo-script.md`.
+
+### 5.6. Kiểm tra riêng từng cổng chất lượng
+
+```powershell
+.\mvnw.cmd -B validate          # Checkstyle
+.\mvnw.cmd -B spotbugs:check    # SpotBugs, effort Max
+.\mvnw.cmd -B pmd:check         # PMD
+```
+
+Ngưỡng phủ nằm trong `pom.xml`: dòng ≥ 0,45, nhánh ≥ 0,35 (plugin `jacoco-maven-plugin`, execution `check`).
+
+---
+
+## 6. Số liệu tự khai và cách kiểm lại
+
+| Tuyên bố | Giá trị | Cách kiểm | Ghi chú |
+|---|---|---|---|
+| Unit test | 396, 0 lỗi, 0 bỏ qua | `target/surefire-reports` | 49 tệp báo cáo cho 48 lớp nguồn |
+| Integration test | 10 trong 4 lớp | `verify -Pit` + `DB_IT_URL` | Bị bỏ qua im lặng nếu thiếu biến |
+| Phủ dòng | 2.540/4.508 = 56,3 % | `jacoco.csv` | Ngưỡng 45 % |
+| Phủ nhánh | 682/1.484 = 46,0 % | `jacoco.csv` | Ngưỡng 35 % |
+| Servlet | 16 | `web.xml` | 30 mapping |
+| Trang JSP | 28 | `WEB-INF/views` + `index.jsp` | |
+| Bảng CSDL | 27 | `schema.sql` | 2 view, 3 procedure, 12 trigger |
+| Use case | 28 | `docs/bao-cao.md` Bảng 3.4 | Đếm thủ công, không có công cụ |
+| Kiểu lớp trong biểu đồ lớp | 42 | `docs/diagrams/class-diagram.png` | Không đối chiếu tự động với mã |
+| CI | 6 job | `.github/workflows/ci.yml` | **Chưa từng chạy trên GitHub thật** |
+
+---
+
+## 7. Điểm yếu đã biết (khai báo trước)
+
+Danh sách này do chủ dự án tự khai, ghi trong báo cáo mục 6.6 và 7.2. Bạn nên xác nhận từng mục và tìm thêm.
+
+1. **Không có kiểm thử giao diện tự động.** JSP không được test; một thay đổi hiển thị có thể hỏng mà toàn bộ test vẫn xanh.
+2. **Không có kiểm thử hiệu năng.** Yêu cầu "trang danh sách dưới 2 giây" chỉ được quan sát bằng mắt trên dữ liệu mẫu.
+3. **CI chưa chạy thật.** Workflow viết xong nhưng repo không có remote; chưa có lần chạy nào trên GitHub Actions.
+4. **Thông báo không rời khỏi ứng dụng.** Chỉ ghi bảng `notification_log`; không gửi email/SMS.
+5. **Báo cáo không có biểu đồ, không lọc theo khoảng ngày.** Chỉ bảng số và xuất CSV.
+6. **Không có màn hình cấu hình `loan_policy`.** Đổi số ngày mượn hoặc số lần gia hạn phải sửa CSDL trực tiếp.
+7. **Hậu kiểm không lưu ảnh minh chứng** tình trạng sách; chỉ có mức hư hỏng do thủ thư chọn.
+8. **Độ phủ 56,3 % là mức khởi đầu.** Phần chưa phủ chủ yếu là servlet và nhánh lỗi hiếm.
+
+---
+
+## 8. Vùng rủi ro cao nên soi
+
+Đây là những chỗ tôi biết là chưa chắc chắn. Mỗi dòng kèm vị trí để bạn kiểm tra nhanh. Nếu bạn chỉ có thời gian cho 5 việc, hãy chọn từ danh sách này — nhưng đừng giới hạn ở đây.
+
+1. **Hai nguồn sự thật cho công thức phạt trễ.** Java: `service/fine/PerDayFineStrategy.java:12` (0,005/ngày, trần = giá bìa). SQL: `schema.sql:605` `trg_overdue_fine_amount` lặp lại đúng công thức đó. Nếu một bên đổi, bên kia lệch mà không có test nào phát hiện.
+2. **Procedure trùng lặp và không dùng.** `sp_inspect_return` (`schema.sql:633`) cài lại toàn bộ luồng hậu kiểm bằng SQL nhưng **không được gọi từ Java**. Rủi ro: drift, và người đọc tưởng nó đang chạy.
+3. **View không dùng.** `v_document_availability` và `v_copy_location` (`schema.sql:449`, `:459`) không xuất hiện trong câu SQL nào của DAO; `JdbcDocumentDao` tự đếm bằng `COUNT(CASE WHEN …)` (`JdbcDocumentDao.java:32`). Xác nhận và cân nhắc xem đây là nợ kỹ thuật hay chấp nhận được.
+4. **Ghi trên đường đọc.** `MARK_OVERDUE` (`JdbcLoanDao.java:83`, gọi ở `:337`) chạy `UPDATE loan SET status='OVERDUE'` trước mỗi lần mở danh sách hoặc báo cáo. Hệ quả: GET không idempotent, có thể tranh khoá khi nhiều người mở cùng lúc, và logic thời gian bị trộn vào tầng đọc.
+5. **Thứ tự khoá chỉ là quy ước.** "Bản sao trước, bạn đọc sau" được ghi trong Javadoc, không được kiểm bằng kiểu dữ liệu hay test. Một luồng mới có thể vi phạm mà build vẫn xanh.
+6. **Bắt ngoại lệ quá rộng.** `catch (Exception e)` ở `AuthService.java:213`, `:245`, `QrTokenService.java:208`, `QuanLyThuVien.java:66`. Kiểm xem có nuốt lỗi thật không (ví dụ `NoSuchAlgorithmException` bị biến thành "sai mật khẩu").
+7. **Scriptlet trong JSP.** `index.jsp:2` dùng `<% response.sendRedirect(...) %>` trong khi báo cáo tuyên bố "không dùng scriptlet". Mức độ nhỏ, nhưng là mâu thuẫn giữa lời khai và mã.
+8. **Độ dư của ngưỡng phủ.** Thực tế 56,3 % so với ngưỡng 45 %: có 11 điểm dư, nghĩa là thêm một module mới gần như không thể làm build đỏ vì độ phủ. Cân nhắc ngưỡng có còn tác dụng chặn không.
+9. **IT bỏ qua im lặng.** Bốn lớp IT dùng điều kiện bỏ qua khi thiếu biến môi trường. CI có bước đếm để chống, nhưng trên máy cá nhân thì build xanh không có nghĩa là IT đã chạy.
+10. **Không tái lập được quy trình sinh `.docx`.** Script chuyển Markdown → Word chạy bằng Word COM và nằm ngoài repo (`%TEMP%`). Người nhận bản clone không thể sinh lại đúng tệp. Nếu bạn coi "tái lập được" là tiêu chí, đây là điểm trừ.
+11. **Tệp nhị phân trong git.** `docs/bao-cao.docx` 2 MB, mỗi lần sinh lại tạo một diff nhị phân mới.
+12. **Hash mật khẩu mẫu yếu hơn.** `docs/seed-data.sql` dùng 210.000 vòng PBKDF2; tài khoản tạo mới dùng 600.000 (`AuthService.java:34`). Chấp nhận được cho dữ liệu demo, nhưng nên biết.
+
+---
+
+## 9. Những tuyên bố trong báo cáo cần kiểm chứng
+
+Báo cáo (`docs/bao-cao.md`) là tài liệu tự thuật. Các tuyên bố dưới đây nên được đối chiếu độc lập vì chúng dễ sai và sai thì ảnh hưởng lớn tới điểm:
+
+| Tuyên bố | Đối chiếu ở đâu |
+|---|---|
+| "Không dùng `System.out/err`, không `printStackTrace`, không `catch` rỗng" | grep trên `src/main` — hiện có 0, 0, và 4 `catch (Exception)` |
+| "Mọi truy vấn dùng `PreparedStatement`" | đọc 14 lớp `Jdbc*Dao`; tìm nối chuỗi SQL |
+| "Cột khả dụng lấy từ view" | **đã sửa**: hiện báo cáo nói DAO đếm trực tiếp. Xác nhận lại |
+| "12 trigger kiểm tra …" | `schema.sql`; kiểm xem trigger nào thực sự có thể kích hoạt từ ứng dụng |
+| "Thứ tự khoá cố định ở cả ba luồng" | `LoanService`, `QrTokenService`, `ReturnServlet`; đọc thứ tự gọi thật |
+| "Hai luồng mượn chỉ một thành công" | `LoanDaoIT.concurrentCheckout_OneWinsAndOneIsRejected` (`:147`) — chạy lại, và đọc xem test có thực sự song song hay chỉ tuần tự |
+| "Chỉ một dòng phạt dù tính hai lần" | `FineDaoIT`; kiểm tra ràng buộc UNIQUE/`insertOnce` tương ứng |
+| Số liệu 396/10/56,3 %/46,0 % | mục 5 và 6 ở trên |
+| "28 use case" | đếm trong Bảng 3.4; không có công cụ kiểm |
+| "42 kiểu lớp" | đối chiếu `class-diagram.png` với mã; không đối chiếu tự động |
+
+---
+
+## 10. Câu hỏi dành cho người đánh giá
+
+Bạn không cần trả lời hết; đây là khung để đánh giá có cấu trúc.
+
+**Về yêu cầu (quan trọng nhất):**
+1. Bảy nhóm chức năng trong đề bài (đầu sách, mượn/trả **kể cả gia hạn**, độc giả, tìm kiếm + phân loại Dewey/LoC, thống kê, mua sắm, dịch vụ trực tuyến) — nhóm nào thiếu hoặc chỉ có một nửa?
+2. Yêu cầu "phân tích và thiết kế hướng đối tượng" và "cộng điểm nếu dùng mẫu thiết kế" — mã nguồn có thực sự hướng đối tượng, hay chỉ là thủ tục chia tầng? Mẫu thiết kế nào có thật trong mã, mẫu nào chỉ được kể trong báo cáo?
+3. Bộ dữ liệu kiểm thử có đủ để chứng minh các luồng chính không, hay chỉ là vài ca may mắn?
+
+**Về kỹ thuật:**
+4. Nếu hai thủ thư thao tác đồng thời, hệ thống có thực sự an toàn? Chỉ ra một kịch bản cụ thể có thể sai.
+5. Ràng buộc nghiệp vụ nằm ở đâu, và có chỗ nào chỉ nằm ở một tầng (nên có hai)?
+6. Có lỗ hổng bảo mật nào thực tế khai thác được không (SQLi, XSS, CSRF, phân quyền, lộ thông tin qua thông báo lỗi)?
+7. Chất lượng test: test có kiểm hành vi thật hay chỉ kiểm mock? Có test nào luôn xanh dù mã sai?
+
+**Về báo cáo:**
+8. Báo cáo có mô tả đúng mã nguồn không? Chỉ ra chỗ lệch.
+9. Biểu đồ UML có khớp với mã (tên lớp, quan hệ, trạng thái) hay chỉ là hình minh hoạ?
+10. Phần kiểm thử có trình bày đúng kết quả thật, hay chỉ liệt kê kỳ vọng?
+
+**Về quy trình:**
+11. Với một đồ án môn học, mức độ kỹ nghệ ở đây là vượt, đúng, hay thừa so với yêu cầu?
+12. Nếu phải chấm điểm 10, bạn cho bao nhiêu và vì sao?
+
+---
+
+## 11. Giới hạn môi trường (đừng trừ điểm vì những điều này)
+
+- **Windows + PowerShell 5.1.** Một số script phụ dùng Word COM và `System.Drawing`; không chạy trên Linux/macOS. Mã Java thì độc lập nền tảng.
+- **Không có Docker trên máy phát triển**, nên IT dùng MariaDB cục bộ cổng 3307 thay vì Testcontainers. CI thì dùng service container `mariadb:10.11`.
+- **`mvn` không có trên PATH**; dùng `.\mvnw.cmd`.
+- **Không có `dot`/`graphviz`/`mmdc`**; sơ đồ PlantUML được render bằng jar tải riêng với `!pragma layout smetana`.
+- **JDK trên máy là 25**, project biên dịch với `--release 17`; không phải lỗi.
+- **Bản clone sạch không có** `target/`, `logs/`, `QuanLyThuVien/` (cây cũ), `.context/`, `.superpowers/`.
+- Đề bài yêu cầu NetBeans. Project là Maven và mở được trong NetBeans, nhưng bằng chứng "chạy trong NetBeans" không có trong repo — nếu bạn coi đây là yêu cầu cứng thì ghi nhận là chưa chứng minh được.
+
+---
+
+## 12. Định dạng báo cáo đánh giá mong muốn
+
+Trả về theo cấu trúc sau, bằng tiếng Việt, ngắn nhưng cụ thể:
+
+```
+### Tóm tắt
+[3–5 câu: dự án làm được gì, mức độ hoàn thành so với đề bài, kết luận tổng]
+
+### Điểm mạnh
+[Liệt kê, mỗi mục kèm file:line hoặc lệnh đã chạy để chứng minh]
+
+### Vấn đề
+
+#### Nghiêm trọng (phải sửa)
+[Bug, lỗ hổng, sai nghiệp vụ, dữ liệu có thể sai. Kèm file:line, vì sao quan trọng, cách sửa]
+
+#### Quan trọng (nên sửa)
+[Thiếu chức năng so với đề bài, kiến trúc, xử lý lỗi, lỗ hổng test]
+
+#### Nhỏ (tuỳ chọn)
+[Phong cách, tối ưu, tài liệu]
+
+### Đối chiếu với đề bài
+[Bảng: nhóm yêu cầu | có/thiếu/một nửa | bằng chứng]
+
+### Những gì tôi đã cân nhắc nhưng không chấm
+[Liệt kê từng mục và lý do loại ra. Danh sách rỗng nghĩa là bạn không loại gì.]
+
+### Kết luận
+Đạt mức: [Yếu / Trung bình / Khá / Tốt / Xuất sắc] — kèm 1–2 câu lý do.
+Điểm đề xuất (thang 10): [x/10]
+```
+
+Yêu cầu thêm:
+
+- **Chỉ kết luận sau khi đã chạy ít nhất** `.\mvnw.cmd -B clean verify`. Nếu không chạy được, nói rõ là bạn chưa chạy.
+- **Không khen chung chung.** Mỗi nhận xét phải chỉ được vào một dòng mã, một bảng trong báo cáo, hoặc một con số bạn tự đo.
+- **Không chấm theo số dòng code.** Nhiều mã không phải là tốt.
+- **Nêu rõ chỗ bạn không chắc.** "Tôi đoán" là câu trả lời hợp lệ; "chắc chắn" khi chưa đọc là không.
+
+---
+
+## 13. Ngoài phạm vi (đừng trừ điểm)
+
+- Giao diện thẩm mỹ. Đây là đồ án môn học, không phải sản phẩm thương mại. Có ảnh chụp thật và ghi nguồn ảnh (`docs/ui/CREDITS.md`) là đủ.
+- Số lượng tính năng vượt yêu cầu. Không cần đòi thêm module.
+- Tên biến tiếng Anh, chú thích tiếng Anh trong mã. Đây là lựa chọn nhất quán toàn repo, không phải lỗi.
+- Hiệu năng ở quy mô triệu bản ghi. Dữ liệu mẫu là vài chục dòng.
+- Việc dùng JDBC thuần thay vì ORM. Đây là quyết định có chủ ý, có lý do ghi trong báo cáo mục 2.5; chỉ trừ điểm nếu bạn thấy lý do đó không đứng vững.
