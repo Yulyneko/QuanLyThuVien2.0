@@ -1,0 +1,261 @@
+@startuml erd
+!pragma layout smetana
+' ERD he thong quan ly thu vien - sinh tu src/main/resources/schema.sql
+' Render: java -jar plantuml.jar docs/diagrams/erd.puml
+skinparam linetype ortho
+skinparam defaultFontName "Arial"
+skinparam defaultFontSize 11
+skinparam entity {
+  BackgroundColor #FDF6E3
+  BorderColor #7C2D12
+}
+hide circle
+hide methods
+
+package "TV1 - Danh muc va kho" {
+  entity "category" as category {
+    * id : VARCHAR(20) <<PK>>
+    --
+    name : VARCHAR(120)
+    parent_id : VARCHAR(20) <<FK>>
+  }
+  entity "author" as author {
+    * id : VARCHAR(20) <<PK>>
+    --
+    full_name : VARCHAR(120)
+  }
+  entity "publisher" as publisher {
+    * id : VARCHAR(20) <<PK>>
+    --
+    name : VARCHAR(150)
+  }
+  entity "document_item" as document_item {
+    * id : VARCHAR(20) <<PK>>
+    --
+    doc_type : ENUM
+    title : VARCHAR(255)
+    category_id : VARCHAR(20) <<FK>>
+    publisher_id : VARCHAR(20) <<FK>>
+    price : DECIMAL(12,2)
+    loan_policy_id : VARCHAR(20) <<FK>>
+    status : ENUM
+  }
+  entity "document_author" as document_author {
+    * document_id : VARCHAR(20) <<PK,FK>>
+    * author_id : VARCHAR(20) <<PK,FK>>
+  }
+  entity "book_detail" as book_detail {
+    * document_id : VARCHAR(20) <<PK,FK>>
+    --
+    isbn : VARCHAR(20)
+    page_count : INT
+  }
+  entity "magazine_detail" as magazine_detail {
+    * document_id : VARCHAR(20) <<PK,FK>>
+    --
+    issue_number : INT
+    frequency : VARCHAR(40)
+  }
+  entity "ebook_detail" as ebook_detail {
+    * document_id : VARCHAR(20) <<PK,FK>>
+    --
+    file_format : VARCHAR(20)
+  }
+  entity "research_report_detail" as research_report_detail {
+    * document_id : VARCHAR(20) <<PK,FK>>
+    --
+    institution : VARCHAR(150)
+  }
+  entity "loan_policy" as loan_policy {
+    * id : VARCHAR(20) <<PK>>
+    --
+    loan_days : INT
+    max_renewals : INT
+  }
+  entity "zone" as zone {
+    * id : VARCHAR(20) <<PK>>
+    --
+    name : VARCHAR(80)
+    loan_policy_id : VARCHAR(20) <<FK>>
+  }
+  entity "shelf" as shelf {
+    * id : VARCHAR(20) <<PK>>
+    --
+    zone_id : VARCHAR(20) <<FK>>
+    category_id : VARCHAR(20) <<FK>>
+  }
+  entity "slot" as slot {
+    * id : VARCHAR(20) <<PK>>
+    --
+    shelf_id : VARCHAR(20) <<FK>>
+    capacity : INT
+  }
+  entity "document_copy" as document_copy {
+    * id : VARCHAR(20) <<PK>>
+    --
+    barcode : VARCHAR(40)
+    document_id : VARCHAR(20) <<FK>>
+    slot_id : VARCHAR(20) <<FK>>
+    status : ENUM
+    acquired_date : DATE
+  }
+}
+
+package "TV2 - Muon tra va dat truoc" {
+  entity "loan" as loan {
+    * id : VARCHAR(20) <<PK>>
+    --
+    copy_id : VARCHAR(20) <<FK>>
+    reader_id : VARCHAR(20) <<FK>>
+    borrow_date : DATE
+    due_date : DATE
+    return_date : DATE
+    renew_count : INT
+    status : ENUM
+    inspected_by : VARCHAR(20) <<FK>>
+  }
+  entity "reservation" as reservation {
+    * id : VARCHAR(20) <<PK>>
+    --
+    reader_id : VARCHAR(20) <<FK>>
+    document_id : VARCHAR(20) <<FK>>
+    reservation_date : DATETIME
+    hold_expires_at : DATETIME
+    status : ENUM
+  }
+  entity "qr_token" as qr_token {
+    * id : VARCHAR(20) <<PK>>
+    --
+    token_hash : CHAR(64)
+    person_id : VARCHAR(20) <<FK>>
+    copy_id : VARCHAR(20) <<FK>>
+    purpose : ENUM
+    expires_at : DATETIME
+    used_at : DATETIME
+  }
+}
+
+package "TV3 - Ban doc va tai khoan" {
+  entity "person" as person {
+    * id : VARCHAR(20) <<PK>>
+    --
+    person_type : ENUM
+    role : ENUM
+    username : VARCHAR(50)
+    password_hash : VARCHAR(255)
+    full_name : VARCHAR(120)
+    failed_login_count : INT
+    locked_until : DATETIME
+  }
+  entity "reader_detail" as reader_detail {
+    * person_id : VARCHAR(20) <<PK,FK>>
+    --
+    card_number : VARCHAR(20)
+    reader_type : ENUM
+    active : BOOLEAN
+    max_books_allowed : INT
+  }
+  entity "librarian_detail" as librarian_detail {
+    * person_id : VARCHAR(20) <<PK,FK>>
+    --
+    staff_id : VARCHAR(20)
+    is_admin : BOOLEAN
+  }
+}
+
+package "TV4 - Phat va mua sam" {
+  entity "fine_record" as fine_record {
+    * id : VARCHAR(20) <<PK>>
+    --
+    loan_id : VARCHAR(20) <<FK>>
+    fine_type : ENUM
+    damage_level : ENUM
+    base_price : DECIMAL(12,2)
+    days_late : INT
+    amount : DECIMAL(12,2)
+    paid : BOOLEAN
+    collected_by : VARCHAR(20) <<FK>>
+    waived_by : VARCHAR(20) <<FK>>
+  }
+  entity "supplier" as supplier {
+    * id : VARCHAR(20) <<PK>>
+    --
+    name : VARCHAR(150)
+  }
+  entity "purchase_order" as purchase_order {
+    * id : VARCHAR(20) <<PK>>
+    --
+    supplier_id : VARCHAR(20) <<FK>>
+    order_date : DATE
+    status : ENUM
+    total_cost : DECIMAL(14,2)
+    created_by : VARCHAR(20) <<FK>>
+    approved_by : VARCHAR(20) <<FK>>
+  }
+  entity "purchase_order_item" as purchase_order_item {
+    * id : VARCHAR(20) <<PK>>
+    --
+    purchase_order_id : VARCHAR(20) <<FK>>
+    document_id : VARCHAR(20) <<FK>>
+    quantity : INT
+    unit_price : DECIMAL(12,2)
+  }
+  entity "budget" as budget {
+    * id : VARCHAR(20) <<PK>>
+    --
+    fiscal_year : INT
+    total_amount : DECIMAL(14,2)
+    spent_amount : DECIMAL(14,2)
+  }
+}
+
+package "TV5 - Nhat ky va thong bao" {
+  entity "notification_log" as notification_log {
+    * id : VARCHAR(20) <<PK>>
+    --
+    event_type : VARCHAR(40)
+    target_person_id : VARCHAR(20) <<FK>>
+    is_read : BOOLEAN
+  }
+  entity "audit_log" as audit_log {
+    * id : VARCHAR(20) <<PK>>
+    --
+    actor_id : VARCHAR(20) <<FK>>
+    action : VARCHAR(40)
+    entity_type : VARCHAR(40)
+    entity_id : VARCHAR(20)
+  }
+}
+
+category ||--o{ category
+category ||--o{ document_item
+category ||--o{ shelf
+publisher ||--o{ document_item
+loan_policy ||--o{ zone
+loan_policy ||--o{ document_item
+zone ||--o{ shelf
+shelf ||--o{ slot
+slot ||--o{ document_copy
+document_item ||--o{ document_copy
+document_item ||--o{ document_author
+author ||--o{ document_author
+document_item ||--|| book_detail
+document_item ||--o| magazine_detail
+document_item ||--o| ebook_detail
+document_item ||--o| research_report_detail
+person ||--o| reader_detail
+person ||--o| librarian_detail
+person ||--o{ loan
+document_copy ||--o{ loan
+person ||--o{ reservation
+document_item ||--o{ reservation
+person ||--o{ qr_token
+document_copy ||--o{ qr_token
+loan ||--o{ fine_record
+supplier ||--o{ purchase_order
+person ||--o{ purchase_order
+purchase_order ||--o{ purchase_order_item
+document_item ||--o{ purchase_order_item
+person ||--o{ notification_log
+person ||--o{ audit_log
+@enduml

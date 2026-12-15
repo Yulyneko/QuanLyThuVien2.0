@@ -26,7 +26,7 @@ src/main/java/quanlythuvien/
 src/main/webapp/WEB-INF/views/   27 trang JSP, không truy cập trực tiếp được
 src/main/resources/schema.sql    27 bảng, 2 view, 3 procedure, 12 trigger
 docs/seed-data.sql               dữ liệu mẫu cho demo
-docs/diagrams/                   9 biểu đồ UML (HTML + PNG)
+docs/diagrams/                   10 sơ đồ UML/ERD (HTML + PNG)
 ```
 
 ## Giao diện
@@ -138,6 +138,7 @@ IT tự bỏ qua khi thiếu `DB_IT_URL`; mỗi lớp IT tự tạo và xoá d�
 | `docs/bao-cao.docx` / `.md` | Báo cáo đồ án đủ 7 mục theo yêu cầu |
 | `docs/test-data.md` | 12 ca kiểm thử và cách chạy |
 | `docs/demo-script.md` | Kịch bản demo 7 bước |
+| `docs/cau-hoi-bao-ve.md` | 14 câu hỏi bảo vệ kèm câu trả lời và dẫn chứng `file:line` |
 | `docs/diagrams/` | 9 biểu đồ UML (use case, lớp, hoạt động, tuần tự, trạng thái, thành phần, triển khai) |
 | `docs/seed-data.sql` | Dữ liệu mẫu 7 tài khoản, 27 bản sao, 10 phiếu mượn |
 
