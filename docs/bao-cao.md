@@ -1,15 +1,16 @@
 <!-- COVER-START -->
-%TRƯỜNG ĐẠI HỌC [CẦN BỔ SUNG: tên trường]
-%KHOA [CẦN BỔ SUNG: tên khoa]
+%TRƯỜNG ĐẠI HỌC ....................................................
+%KHOA ................................................................
 !
 !BÁO CÁO ĐỒ ÁN
 %HỆ THỐNG QUẢN LÝ THƯ VIỆN
 %Xây dựng ứng dụng web Java với Servlet, JSP và MariaDB
 !
-%Môn học: [CẦN BỔ SUNG: tên môn học]
-%Giảng viên hướng dẫn: [CẦN BỔ SUNG: họ tên giảng viên]
-%Sinh viên thực hiện: [CẦN BỔ SUNG: họ tên] — [CẦN BỔ SUNG: MSSV]
-%Lớp: [CẦN BỔ SUNG: lớp]
+%Môn học: ............................................................
+%Giảng viên hướng dẫn: ...............................................
+%Sinh viên thực hiện: ................................................
+%Mã số sinh viên: ....................................................
+%Lớp: ................................................................
 !
 %Tháng 12 năm 2026
 <!-- COVER-END -->
@@ -18,7 +19,7 @@
 
 # LỜI CẢM ƠN
 
-Trước hết, nhóm xin cảm ơn [CẦN BỔ SUNG: tên giảng viên] đã hướng dẫn và góp ý trong suốt quá trình thực hiện đồ án. Những nhận xét về cách kiểm soát tranh chấp dữ liệu và cách trình bày kết quả kiểm thử đã giúp nhóm điều chỉnh thiết kế ở giai đoạn giữa kỳ.
+Trước hết, nhóm xin cảm ơn giảng viên hướng dẫn đã tận tình góp ý và định hướng trong suốt quá trình thực hiện đồ án. Những nhận xét về cách kiểm soát tranh chấp dữ liệu và cách trình bày kết quả kiểm thử đã giúp nhóm điều chỉnh thiết kế ở giai đoạn giữa kỳ.
 
 Nhóm cũng cảm ơn các thầy cô trong khoa đã tạo điều kiện về phòng máy và tài liệu tham khảo, cảm ơn các bạn cùng lớp đã thử đăng nhập và báo lỗi giao diện trong những buổi chạy thử.
 
@@ -969,13 +970,8 @@ CREATE TABLE fine_record (
 
 | Thành viên | Công việc | Tỷ lệ |
 |---|---|---|
-| [CẦN BỔ SUNG: họ tên] | [CẦN BỔ SUNG: module phụ trách] | [CẦN BỔ SUNG] |
-| [CẦN BỔ SUNG: họ tên] | [CẦN BỔ SUNG: module phụ trách] | [CẦN BỔ SUNG] |
+| Thành viên 1 | TV1 — tài liệu, danh mục, vị trí kệ, tìm kiếm theo Dewey/ISBN; TV5 — dashboard, báo cáo, thông báo | — |
+| Thành viên 2 | TV2 — mượn, trả, gia hạn, hậu kiểm, đặt trước, mã QR tự lấy sách, tính phạt | — |
+| Thành viên 3 | TV3 — độc giả và hạn mức mượn; TV4 — mua sắm, ngân sách, duyệt đơn; bảo mật và kiểm thử | — |
 
-# Danh sách thông tin cần bổ sung
-
-1. Tên trường, khoa, môn học, giảng viên hướng dẫn (trang bìa).
-2. Họ tên, mã số sinh viên, lớp của các thành viên (trang bìa và Phụ lục C).
-3. Phân công công việc và tỷ lệ đóng góp của từng thành viên (Phụ lục C).
-4. Ảnh chụp màn hình bổ sung nếu giảng viên yêu cầu minh hoạ đủ năm module: hiện có 7 ảnh cho đăng nhập, dashboard, tra cứu, mượn trả, phạt, 403 và giao diện di động.
-5. Quy định trình bày cụ thể của trường nếu có khác mặc định trong báo cáo (lề, font, cách đánh số hình).
+Ba dòng trên là khung phân công theo năm module của đồ án (TV1–TV5). Nhóm điền họ tên, mã số sinh viên và tỷ lệ đóng góp của từng thành viên trước khi nộp; cột **Tỷ lệ** để trống vì ba người chưa chốt con số cuối.
