@@ -73,3 +73,5 @@ suppressions.xml
 
 # === UI preview (anh chup tam) ===
 /.preview/
+# Lịch sử git sinh lúc đóng gói (chỉ có trong bản zip)
+docs/git-history.txt
