@@ -146,6 +146,8 @@ Quy ước xuyên suốt: thứ tự khoá **bản sao → bạn đọc** ở m�
 
 Kỳ vọng theo lời khai: 418 test, 0 lỗi, BUILD SUCCESS, Checkstyle/SpotBugs/PMD sạch, JaCoCo đạt ngưỡng. `mvn` không có trên PATH — phải dùng wrapper.
 
+Lần chạy gần nhất ghi trong báo cáo là 2026-12-16: `.\mvnw.cmd -B verify -Pit` cho 418 unit test + 10 IT, BUILD SUCCESS, phủ 58,5 % dòng và 47,3 % nhánh. Nếu bạn chạy lại mà con số lệch, con số của bạn mới là đúng — báo cáo chỉ ghi lại một lần chạy.
+
 ### 5.2. Đo lại độ phủ
 
 ```powershell
@@ -172,11 +174,13 @@ $t
 Máy này không có Docker, nên IT chạy trên MariaDB cục bộ cổng 3307:
 
 ```powershell
-$env:DB_IT_URL      = "jdbc:mysql://127.0.0.1:3307/thuvien?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh"
+$env:DB_IT_URL      = "jdbc:mysql://127.0.0.1:3307/thuvien_it?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh"
 $env:DB_IT_USER     = "root"
 $env:DB_IT_PASSWORD = ""
 .\mvnw.cmd -B verify -Pit
 ```
+
+Dùng một CSDL riêng (`thuvien_it`) để không lẫn dữ liệu demo; mỗi lớp IT tự tạo và xoá dữ liệu tiền tố `IT*`, nên chạy lại nhiều lần vẫn được. Nếu trỏ vào `thuvien` thì IT vẫn chạy nhưng dữ liệu demo bị thêm bớt trong lúc test.
 
 Nếu không đặt `DB_IT_URL`, bốn lớp IT **tự bỏ qua** và build vẫn xanh. Đây là điểm bạn phải kiểm tra: một build xanh không chứng minh IT đã chạy. Hãy đếm số test trong `target/failsafe-reports`.
 
