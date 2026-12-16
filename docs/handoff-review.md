@@ -88,7 +88,7 @@ docs/                            báo cáo, sơ đồ, ảnh UI, dữ liệu m�
 - `QuanLyThuVien/` là cây NetBeans cũ, **không được track trong git, không được build**. Đừng đánh giá nó như mã nguồn chính.
 - `target/`, `logs/`, `.preview/`, `.context/`, `.superpowers/`, `.archify/`, `dependency-reduced-pom.xml` đều bị gitignore và không có trong bản clone sạch.
 
-Tổng số tệp được track: 280. Trong đó `docs/` 43 tệp (23 tệp sơ đồ: 11 PNG + 11 nguồn `.puml` + README; 8 ảnh UI; 3 tệp design-system; 7 tệp gốc), `src/main/webapp/assets` 5 tệp.
+Tổng số tệp được track: 279. Trong đó `docs/` 43 tệp (23 tệp sơ đồ: 11 PNG + 11 nguồn `.puml` + README; 8 ảnh UI; 3 tệp design-system; 7 tệp gốc), `src/main/webapp/assets` 5 tệp. Bản zip có 280 tệp vì thêm `docs/git-history.txt` sinh lúc đóng gói (không track trong git).
 
 ---
 
