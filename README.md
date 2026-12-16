@@ -137,9 +137,9 @@ $env:DB_IT_URL='jdbc:mysql://127.0.0.1:3307/thuvien?useSSL=false&allowPublicKeyR
 
 | Hạng mục | Kết quả hiện tại |
 |----------|------------------|
-| Unit test | 418 test / 50 tệp test — 0 lỗi |
+| Unit test | 419 test / 49 tệp test — 0 lỗi |
 | Integration test | 10 test / 4 lớp (`PurchaseReceiveIT`, `LoanDaoIT`, `FineDaoIT`, `ReservationDaoIT`) |
-| Phủ dòng / nhánh | 57,3 % / 46,7 % (ngưỡng 45 % / 35 %) |
+| Phủ dòng / nhánh | 56,8 % / 46,5 % (ngưỡng 45 % / 35 %) |
 | Checkstyle · SpotBugs · PMD | 0 vi phạm |
 
 IT tự bỏ qua khi thiếu `DB_IT_URL`; mỗi lớp IT tự tạo và xoá dữ liệu tiền tố `IT*`. CI (`.github/workflows/ci.yml`) chạy 6 job, có MariaDB service container và bước kiểm tra IT thật sự chạy (fail nếu báo cáo `tests="0"`).

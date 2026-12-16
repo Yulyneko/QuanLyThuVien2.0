@@ -3,10 +3,13 @@ package quanlythuvien.web.servlet;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import quanlythuvien.dao.DashboardDao;
+import quanlythuvien.dao.DataAccessException;
 import quanlythuvien.dao.DocumentDao;
 import quanlythuvien.model.CatalogStats;
 import quanlythuvien.model.Document;
 import quanlythuvien.service.CatalogService;
+import quanlythuvien.service.DashboardService;
 
 import javax.servlet.RequestDispatcher;
 import javax.servlet.http.HttpServletRequest;
@@ -131,18 +134,36 @@ class CatalogServletTest {
     }
 
     @Test
-    @DisplayName("dashboard exposes catalog stats only (R2)")
+    @DisplayName("dashboard exposes catalog stats and work-queue counters")
     void dashboard_SetsStats() throws Exception {
         when(request.getRequestDispatcher("/WEB-INF/views/dashboard.jsp")).thenReturn(dispatcher);
         when(documentDao.countDocuments()).thenReturn(12L);
         when(documentDao.countCopies()).thenReturn(30L);
         when(documentDao.countCategories()).thenReturn(4L);
-        StubDashboardServlet servlet = new StubDashboardServlet(catalogService);
+        DashboardDao dashboardDao = mock(DashboardDao.class);
+        when(dashboardDao.workQueue()).thenReturn(new DashboardDao.WorkQueue(6L, 1L, 2L, 1L));
+        StubDashboardServlet servlet = new StubDashboardServlet(catalogService,
+                new DashboardService(dashboardDao));
 
         servlet.doGet(request, response);
 
         verify(request).setAttribute("stats", new CatalogStats(12L, 30L, 4L));
+        verify(request).setAttribute("workQueue", new DashboardDao.WorkQueue(6L, 1L, 2L, 1L));
         verify(dispatcher).forward(request, response);
+    }
+
+    @Test
+    @DisplayName("dashboard returns 500 when the work queue cannot be read")
+    void dashboard_WhenWorkQueueFails_SendsError() throws Exception {
+        DashboardDao dashboardDao = mock(DashboardDao.class);
+        when(dashboardDao.workQueue()).thenThrow(new DataAccessException("no database", null));
+        StubDashboardServlet servlet = new StubDashboardServlet(catalogService,
+                new DashboardService(dashboardDao));
+
+        servlet.doGet(request, response);
+
+        verify(response).sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+        verify(request, never()).getRequestDispatcher("/WEB-INF/views/dashboard.jsp");
     }
 
     private static final class StubCatalogServlet extends CatalogServlet {
@@ -175,15 +196,22 @@ class CatalogServletTest {
 
     private static final class StubDashboardServlet extends DashboardServlet {
         private static final long serialVersionUID = 1L;
-        private final transient CatalogService service;
+        private final transient CatalogService catalog;
+        private final transient DashboardService workQueue;
 
-        StubDashboardServlet(CatalogService service) {
-            this.service = service;
+        StubDashboardServlet(CatalogService catalog, DashboardService workQueue) {
+            this.catalog = catalog;
+            this.workQueue = workQueue;
         }
 
         @Override
         protected CatalogService catalogService() {
-            return service;
+            return catalog;
+        }
+
+        @Override
+        protected DashboardService dashboardService() {
+            return workQueue;
         }
     }
 }
