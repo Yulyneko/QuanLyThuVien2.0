@@ -54,6 +54,11 @@ Thư viện của một trường đại học hiện quản lý sổ mượn gi
 - Hình 5.5. Quản lý phạt
 - Hình 5.6. Trang từ chối truy cập
 - Hình 5.7. Giao diện tra cứu ở bề rộng 390 px
+- Hình 5.8. Quản lý tài liệu
+- Hình 5.9. Quản lý độc giả
+- Hình 5.10. Đơn mua và duyệt
+- Hình 5.11. Báo cáo thống kê
+- Hình 5.12. Chi tiết tài liệu
 
 # DANH MỤC BẢNG
 
@@ -172,7 +177,7 @@ Hệ thống phục vụ bốn nhóm người dùng (Bảng 1.2). Quyền đư�
 
 ## 1.6. Bố cục báo cáo
 
-Báo cáo gồm bảy chương. Chương 1 nêu bối cảnh, khoảng trống, mục tiêu và phạm vi. Chương 2 trình bày cơ sở lý thuyết và lý do chọn từng công nghệ. Chương 3 phân tích yêu cầu, tác nhân và đặc tả các ca sử dụng chính. Chương 4 trình bày thiết kế kiến trúc, thiết kế lớp, thiết kế CSDL và giao diện. Chương 5 mô tả cài đặt, các đoạn mã tiêu biểu và kết quả giao diện. Chương 6 trình bày kế hoạch kiểm thử, kết quả và đánh giá đối chiếu với mục tiêu. Chương 7 kết luận và nêu hướng phát triển.
+Báo cáo gồm bảy chương. Chương 1 nêu bối cảnh, khoảng trống, mục tiêu và phạm vi. Chương 2 trình bày cơ sở lý thuyết và lý do chọn từng công nghệ. Chương 3 phân tích yêu cầu, tác nhân và đặc tả các ca sử dụng chính. Chương 4 trình bày phần phân tích (biểu đồ lớp, hoạt động, tuần tự, trạng thái) rồi phần thiết kế (kiến trúc thành phần, triển khai, CSDL, giao diện). Chương 5 mô tả cài đặt, các đoạn mã tiêu biểu và kết quả giao diện. Chương 6 trình bày kế hoạch kiểm thử, kết quả và đánh giá đối chiếu với mục tiêu. Chương 7 kết luận và nêu hướng phát triển.
 
 # Chương 2. Cơ sở lý thuyết và công nghệ
 
@@ -393,11 +398,11 @@ Bảy ca dưới đây được chọn vì chúng chứa quyết định nghiệ
 | Ngoại lệ | Ô kệ đầy hoặc không còn ô kệ đúng khu chính sách; đơn sai trạng thái (duyệt `DRAFT`, nhận đơn chưa duyệt); đơn đã nhận trước đó; tài liệu là `EBOOK` nên không có bản sao vật lý. |
 | Điều kiện sau | Bản sao mới ở trạng thái `AVAILABLE`; ngân sách tăng đúng số tiền; không có bản ghi dở dang nếu một bước thất bại. |
 
-Các đặc tả trên cho thấy phần lớn độ phức tạp nằm ở điều kiện trước và ngoại lệ, không ở giao diện. Chương 4 trình bày cách thiết kế đáp ứng những điều kiện đó.
+Các đặc tả trên cho thấy phần lớn độ phức tạp nằm ở điều kiện trước và ngoại lệ, không ở giao diện. Chương này gồm hai nửa: **phân tích** (use case, biểu đồ lớp, biểu đồ hoạt động và tuần tự, biểu đồ trạng thái) rồi **thiết kế** (kiến trúc thành phần, triển khai, CSDL, mẫu thiết kế, giao diện), và với mỗi quyết định đều nêu lý do.
 
-# Chương 4. Thiết kế
+# Chương 4. Phân tích và thiết kế
 
-Chương này mô tả kiến trúc bốn tầng, thiết kế lớp, thiết kế động của luồng mượn, thiết kế CSDL và quy ước giao diện. Với mỗi quyết định, báo cáo nêu lý do thay vì chỉ liệt kê thành phần.
+Chương này gồm hai nửa, đặt tên theo đúng yêu cầu của đề. **Phân tích** gồm biểu đồ use case (mục 3.4), biểu đồ lớp (4.2), biểu đồ hoạt động và biểu đồ tuần tự của luồng mượn (4.3), biểu đồ trạng thái (4.4). **Thiết kế** gồm kiến trúc thành phần (4.1), biểu đồ triển khai (4.5), thiết kế CSDL (4.6), mẫu thiết kế (4.7), transaction và khoá (4.8) và quy ước giao diện (4.9). Với mỗi quyết định, báo cáo nêu lý do thay vì chỉ liệt kê thành phần.
 
 ## 4.1. Kiến trúc tổng thể
 
@@ -416,9 +421,9 @@ Chương này mô tả kiến trúc bốn tầng, thiết kế lớp, thiết k�
 
 Chuỗi filter gồm `EncodingFilter` (UTF-8 cho request và response), `AuthFilter` (chặn người chưa đăng nhập), `RoleFilter` (chặn theo vai trò và tiền tố đường dẫn) và `CsrfFilter` (kiểm tra token trên mọi POST). Đặt ở filter giúp ba kiểm tra an toàn không thể bị một servlet mới quên.
 
-Lý do chọn kiến trúc này: đồ án có năm module nhưng chỉ một số ít luồng cần transaction phức tạp. Tách tầng cho phép viết kiểm thử đơn vị cho nghiệp vụ mà không cần Tomcat, đồng thời giữ SQL tập trung ở 14 lớp DAO để dễ soát.
+Lý do chọn kiến trúc này: đồ án có năm module nhưng chỉ một số ít luồng cần transaction phức tạp. Tách tầng cho phép viết kiểm thử đơn vị cho nghiệp vụ mà không cần Tomcat, đồng thời giữ SQL tập trung ở 15 lớp DAO để dễ soát.
 
-## 4.2. Thiết kế lớp
+## 4.2. Phân tích lớp (class diagram)
 
 Gói `quanlythuvien.model` có 29 kiểu: 18 record bất biến, 9 enum và 2 lớp biểu mẫu cho form JSP; không có lớp trừu tượng hay interface nào trong gói này (Hình 4.2). Interface của tầng DAO và service nằm ngoài biểu đồ miền.
 
@@ -448,7 +453,7 @@ Mỗi lớp service nhận **interface DAO** qua constructor (`LoanDao`, `FineDa
 
 **Điểm chưa hoàn chỉnh, khai báo rõ:** bảng `document_author` đã có trong schema và dữ liệu mẫu nhưng **chưa có form nhập tác giả** — giao diện quản lý tài liệu mới ghi `document_item` và `book_detail`. Bảng được giữ lại cho phần mở rộng, không phải tính năng đã chạy.
 
-## 4.3. Thiết kế động của luồng mượn
+## 4.3. Phân tích động: biểu đồ tuần tự và biểu đồ hoạt động của luồng mượn
 
 Luồng mượn là luồng duy nhất cần transaction ghi trên ba bảng, nên được mô tả bằng cả biểu đồ tuần tự và biểu đồ hoạt động.
 
@@ -473,7 +478,7 @@ Hoạt động gồm tám bước. Nhánh từ chối nằm ở bước kiểm t
 
 Thứ tự khoá **bản sao trước, bạn đọc sau** được giữ nhất quán ở cả ba luồng mượn, trả và tự lấy QR. Đây là quyết định phòng deadlock, đánh đổi bằng việc mọi luồng mới phải tuân theo cùng thứ tự.
 
-## 4.4. Thiết kế trạng thái
+## 4.4. Phân tích trạng thái (state diagram)
 
 Ba thực thể có vòng đời phức tạp được mô tả bằng biểu đồ trạng thái.
 
@@ -489,7 +494,7 @@ Phiếu mượn đi từ `BORROWED` sang `OVERDUE` khi quá hạn — trạng th
 
 Mã QR chỉ tồn tại 120 giây, dùng một lần, và chỉ lưu hash SHA-256 trong CSDL. Trạng thái `REVOKED` dự phòng cho trường hợp thủ thư huỷ yêu cầu giữ chỗ trước khi mã được dùng.
 
-## 4.5. Triển khai
+## 4.5. Thiết kế triển khai (biểu đồ thành phần và triển khai)
 
 ![Hình 4.8. Biểu đồ triển khai](diagrams/deployment.png)
 
@@ -684,7 +689,7 @@ fineService.assess(connection, id, returnDate, damageLevel);
 
 ## 5.4. Kết quả giao diện
 
-Bảy ảnh dưới đây chụp ứng dụng đang chạy trên Tomcat với dữ liệu mẫu.
+Mười hai ảnh dưới đây chụp ứng dụng đang chạy trên Tomcat với dữ liệu mẫu.
 
 ![Hình 5.1. Trang đăng nhập — ảnh phòng đọc chính của Thư viện Quốc hội Hoa Kỳ làm nền, panen Strahov bên trái](ui/login.jpg)
 
@@ -713,6 +718,26 @@ Trang 403 dùng chung cho mọi trường hợp thiếu quyền, có liên kết
 ![Hình 5.7. Giao diện tra cứu ở bề rộng 390 px](ui/mobile-catalog.jpg)
 
 Ở bề rộng 390 px, điều hướng chuyển thành thanh ngang cuộn được và bảng dữ liệu cuộn trong vùng nội dung thay vì đẩy cả trang rộng ra.
+
+![Hình 5.8. Quản lý tài liệu — form thêm tài liệu, form thêm bản sao vào ô kệ và danh sách tài liệu](ui/documents.jpg)
+
+Ô chọn **Loại tài liệu** sinh từ `DocumentTypes.all()`, nên nhãn hiển thị luôn khớp với cây `DocumentType` thay vì một danh sách viết tay trong JSP: thêm một lớp con là form có thêm lựa chọn. Danh sách dưới cùng đếm bản sao khả dụng trên tổng số bản, cùng nguồn dữ liệu với trang tra cứu.
+
+![Hình 5.9. Quản lý độc giả](ui/readers.jpg)
+
+Mỗi dòng có loại bạn đọc (sinh viên, giảng viên, cán bộ); loại này quyết định hạn mức mượn qua `BorrowPolicy`, còn thời hạn mượn lấy theo chính sách gắn với tài liệu.
+
+![Hình 5.10. Đơn mua và duyệt](ui/purchases.jpg)
+
+Cột cam kết chi tính tổng `total_cost` của các đơn đã duyệt nhưng chưa nhận trong năm, trừ chính đơn đang xét — nhờ vậy duyệt một đơn không thể vượt ngân sách dù hai thủ thư duyệt gần như cùng lúc.
+
+![Hình 5.11. Báo cáo thống kê](ui/reports.jpg)
+
+Bốn báo cáo (sách mượn nhiều, bạn đọc tích cực, quá hạn, kiểm kê kho) dùng chung một khung lọc; mỗi báo cáo xuất được CSV với cùng cột đang thấy trên màn hình.
+
+![Hình 5.12. Chi tiết tài liệu — loại tài liệu, đặc điểm loại, mã Dewey và ISBN](ui/detail.jpg)
+
+Trang chi tiết in cả ba lớp thông tin phân loại: loại tài liệu (`Sách in`), câu mô tả do `DocumentType.describe()` sinh, mã Dewey của thể loại và ISBN đọc từ `book_detail`. Với tài liệu điện tử, cùng trang hiện `Tài liệu điện tử` và không có nút đặt trước vì `isReservable()` trả `false`.
 
 ## 5.5. Cài đặt và chạy
 

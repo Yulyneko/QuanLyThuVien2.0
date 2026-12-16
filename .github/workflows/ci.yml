@@ -252,7 +252,7 @@ jobs:
           echo "| SpotBugs (Max effort) | ✅ Passed |" >> $GITHUB_STEP_SUMMARY
           echo "| PMD (Anti-slop rules) | ✅ Passed |" >> $GITHUB_STEP_SUMMARY
           echo "| Tests + Coverage (Line ≥45%, Branch ≥35%) | ✅ Passed |" >> $GITHUB_STEP_SUMMARY
-          echo "| Build (Fat JAR) | ✅ Passed |" >> $GITHUB_STEP_SUMMARY
+          echo "| Build (WAR) | ✅ Passed |" >> $GITHUB_STEP_SUMMARY
           echo "| Dependency Security (CVSS ≥7 blocked) | ✅ Passed |" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "**Rule #1**: Forward pressure (build) + Back pressure (lint/test/security)" >> $GITHUB_STEP_SUMMARY

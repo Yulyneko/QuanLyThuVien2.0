@@ -135,3 +135,23 @@ Tài liệu dự phòng cho buổi bảo vệ. Mỗi câu gồm câu trả lời
 **Trả lời.** Vì tiền chỉ bị trừ ở bước nhận hàng, nên nếu chỉ kiểm tra lúc nhận thì nhiều đơn có thể được duyệt cùng lúc và ngân sách vượt trần ngay khi nhận đơn đầu tiên. Bước duyệt vì vậy tính **cam kết chi**: `spent_amount` cộng tổng `total_cost` của mọi đơn `APPROVED` chưa nhận trong cùng năm (trừ chính đơn đang duyệt). Nhận hàng vẫn kiểm tra lại số dư thật trước khi ghi `spent_amount`. Hai lần kiểm tra, hai mục đích: lần đầu chặn từ sớm, lần sau bảo vệ con số cuối cùng.
 
 **Dẫn chứng.** `ProcurementService` (bước duyệt và bước nhận), `JdbcPurchaseOrderDao` với truy vấn `COMMITTED_COST`; `ProcurementServiceTest`; `PurchaseReceiveIT` chứng minh rollback khi ngân sách hoặc ô kệ không đủ.
+
+---
+
+## Câu 17. Sao phải có cây lớp `DocumentType` khi CSDL đã có cột `doc_type` và bốn bảng chi tiết?
+
+**Trả lời.** Hai câu hỏi khác nhau. Cột `doc_type` và bốn bảng `book_detail`/`magazine_detail`/`ebook_detail`/`research_report_detail` trả lời **lưu cái gì**: thuộc tính nào thuộc loại nào, không để cột rỗng ở bảng chính. Cây `DocumentType` trả lời **được làm gì**: ebook không có bản sao vật lý nên không mượn tại quầy, không đặt trước; chỉ sách in mới lưu ISBN và số trang. Trước khi tách lớp, ba câu trả lời đó nằm rải rác dưới dạng so sánh chuỗi `"EBOOK"` trong `CatalogAdminService`, `ReservationService` và JSP, nên thêm một loại tài liệu phải sửa từng chỗ và dễ sót. Nay mỗi câu hỏi là một phương thức của `DocumentType`, còn `DocumentTypes.of(code)` là nơi duy nhất đổi chuỗi thành đối tượng.
+
+**Dẫn chứng.** `service/doctype/DocumentType.java` (ba phương thức trừu tượng), bốn lớp con, `DocumentTypes.of` ném `LibraryException` với mã lạ; `DocumentTypesTest` (7 test) phủ ánh xạ mã, quyền tạo bản sao và câu mô tả; `DocumentDetailServlet` đặt `documentType`/`typeDescription` cho JSP.
+
+**Hỏi sâu.** "Thêm loại 'luận văn' thì sửa bao nhiêu chỗ?" — Một lớp con mới, một nhánh `case` trong `DocumentTypes`, và (nếu cần cột riêng) một bảng chi tiết; form JSP tự có thêm lựa chọn vì đọc từ `DocumentTypes.all()`. Ngược lại, mã lạ trong CSDL không làm ứng dụng trả trang trắng: `of()` ném lỗi có thông báo hiển thị được.
+
+---
+
+## Câu 18. Ô tìm kiếm tra cứu theo gì, và làm sao chống SQL injection?
+
+**Trả lời.** Từ khoá khớp **một trong ba** trường: tên tài liệu, mã phân loại Dewey/LoC của thể loại, hoặc ISBN của sách — nhờ vậy tra cứu được theo cách thư viện thật dùng (nhập "005.133" ra các sách cùng chủ đề). Cả ba so sánh dùng `LIKE ? ESCAPE '\'` với tham số, không nối chuỗi; ký tự `%`, `_` và `\` trong từ khoá người dùng được escape trước khi đưa vào tham số, nên nhập `%` không thành ký tự đại diện. `COUNT(*)` dùng đúng mệnh đề lọc đó nên số trang và danh sách không lệch nhau.
+
+**Dẫn chứng.** `JdbcDocumentDao` (`SEARCH_FILTER`, `COUNT_SQL`, `bindSearchFilters` — 6 tham số theo đúng thứ tự); `DocumentSearchIT` (4 test trên MariaDB thật: theo Dewey, theo ISBN, theo tiêu đề, chỉ lọc thể loại); trang chi tiết in ISBN và mã Dewey để người đọc đối chiếu.
+
+**Hỏi sâu.** "`LIKE '%kw%'` có dùng được index không?" — Không, và đây là đánh đổi có ý thức: dữ liệu mẫu nhỏ, tìm chuỗi con là yêu cầu thật của người dùng. Nếu kho lớn, hướng đúng là full-text index của MariaDB hoặc cột `title_normalized` có index, không phải bỏ `LIKE`.
