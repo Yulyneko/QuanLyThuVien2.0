@@ -184,17 +184,17 @@ jobs:
           java-version: 17
           cache: maven
 
-      - name: Package (shade jar)
+      - name: Package (war)
         run: mvn package -DskipTests -B --no-transfer-progress
 
-      - name: Verify JAR exists
-        run: test -f target/quanlythuvien-1.0.0-SNAPSHOT.jar
+      - name: Verify WAR exists
+        run: test -f target/quanlythuvien.war
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: quanlythuvien-jar
-          path: target/quanlythuvien-*.jar
+          name: quanlythuvien-war
+          path: target/quanlythuvien.war
           retention-days: 30
 
   # === STAGE 5: Dependency Security (Supply Chain) ===

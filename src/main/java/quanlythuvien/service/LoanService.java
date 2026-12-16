@@ -123,7 +123,7 @@ public final class LoanService {
                 loanDao.fulfillReservation(connection, hold.get());
             }
             LocalDate today = clock.today();
-            LocalDate dueDate = today.plusDays(loanDays(profile));
+            LocalDate dueDate = today.plusDays(loanTerm(snapshot));
             return loanDao.insert(connection, reader, copy, today, dueDate);
         });
         log.info("Loan {} checked out for reader {} by {}", loanId, reader, actorId);
@@ -256,9 +256,10 @@ public final class LoanService {
             LoanRules.requireNotOverdue(clock.today(), loan.dueDate());
             requireNoUnpaidFine(connection, loan.readerId());
             requireNoPendingHold(connection, loan.copyId());
-            BorrowPolicy policy = policyFor(loan.readerId());
-            LoanRules.requireRenewalsLeft(loan.renewCount(), policy);
-            LocalDate extended = loan.dueDate().plusDays(policy.loanDays());
+            BorrowPolicy readerPolicy = policyFor(loan.readerId());
+            int renewalLimit = Math.min(readerPolicy.maxRenewals(), loan.maxRenewals());
+            LoanRules.requireRenewalsLeft(loan.renewCount(), renewalLimit);
+            LocalDate extended = loan.dueDate().plusDays(loan.loanDays());
             loanDao.extend(connection, id, extended);
             return extended;
         });
@@ -333,12 +334,23 @@ public final class LoanService {
         throw new LibraryException("Bản sao không sẵn sàng để mượn");
     }
 
-    private static int loanDays(ReaderProfile profile) {
-        ReaderType type = profile.getReaderType();
-        if (type == null) {
-            throw new LibraryException("Loại độc giả không hợp lệ");
+    /**
+     * Loan length promised by the document policy.
+     * <p>
+     * {@code loan_policy.loan_days} is the term of the shelf zone the title
+     * lives in: a semester textbook may stay out for a whole term while a
+     * research title is lent for a few days. The reader policy still caps how
+     * many books may be out and how often a loan may be renewed.
+     * </p>
+     *
+     * @param snapshot locked copy with its document policy
+     * @return loan term in days
+     */
+    private static int loanTerm(LoanDao.CopySnapshot snapshot) {
+        if (snapshot.loanDays() <= 0) {
+            throw new LibraryException("Chính sách mượn của tài liệu không hợp lệ");
         }
-        return type.policy().loanDays();
+        return snapshot.loanDays();
     }
 
     private BorrowPolicy policyFor(String readerId) {

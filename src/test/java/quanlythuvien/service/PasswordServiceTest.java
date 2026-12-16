@@ -76,15 +76,21 @@ class PasswordServiceTest {
     void change_CorrectCurrent_StoresNewHash() {
         FakeJdbc select = FakeJdbc.create();
         FakeJdbc update = FakeJdbc.create();
+        FakeJdbc audit = FakeJdbc.create();
         FakeJdbc resultSet = FakeJdbc.create();
         resultSet.result("next", Boolean.TRUE);
         resultSet.result("getString", STORED);
         select.result("executeQuery", resultSet.proxy(ResultSet.class));
         update.result("executeUpdate", 1);
         FakeJdbc connection = FakeJdbc.create();
-        connection.on("prepareStatement", args -> SELECT_HASH.equals(args[0])
-                ? select.proxy(PreparedStatement.class)
-                : update.proxy(PreparedStatement.class));
+        connection.on("prepareStatement", args -> {
+            if (SELECT_HASH.equals(args[0])) {
+                return select.proxy(PreparedStatement.class);
+            }
+            return UPDATE_HASH.equals(args[0])
+                    ? update.proxy(PreparedStatement.class)
+                    : audit.proxy(PreparedStatement.class);
+        });
 
         new PasswordService(() -> connection.proxy(Connection.class), new StubAuth("old-secret"))
                 .change(PERSON_ID, "old-secret", "new-secret-1");

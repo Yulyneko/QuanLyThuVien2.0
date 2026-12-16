@@ -82,21 +82,21 @@ Tài liệu dự phòng cho buổi bảo vệ. Mỗi câu gồm câu trả lời
 
 ---
 
-## Câu 10. Độ phủ chỉ 57,8 %, sao coi là đạt chất lượng?
+## Câu 10. Độ phủ chỉ 57,3 %, sao coi là đạt chất lượng?
 
 **Trả lời.** Ngưỡng trong build là 45 % dòng và 35 % nhánh, đặt ở mức khởi đầu có thể tăng dần; phần không được tính là JSP, mà JSP chiếm phần lớn mã giao diện. Điều quan trọng hơn con số là cách chặn hạ gate: ngưỡng nằm trong `pom.xml` và CI chạy cùng lệnh `verify`, nên muốn hạ phải sửa cấu hình và việc đó hiện trong diff. Phần chưa phủ chủ yếu là servlet và nhánh lỗi hiếm.
 
-**Dẫn chứng.** `pom.xml` (cấu hình JaCoCo `check`); `.github/workflows/ci.yml`; kết quả `mvn verify`: 411 test, phủ 2.683/4.638 dòng (57,8 %), 719/1.526 nhánh (47,1 %).
+**Dẫn chứng.** `pom.xml` (cấu hình JaCoCo `check`); `.github/workflows/ci.yml`; kết quả `mvn verify`: 418 test, phủ 2.718/4.743 dòng (57,3 %), 725/1.553 nhánh (46,7 %); chạy kèm IT (`verify -Pit`): 58,5 % dòng, 47,3 % nhánh.
 
-**Hỏi sâu.** "Vậy làm sao biết servlet chạy đúng?" — Bằng 7 bước smoke test thủ công trên Tomcat (Bảng 6.5 trong báo cáo) và 10 integration test trên CSDL thật; phần giao diện tự động là việc còn thiếu, đã ghi ở mục 6.6.
+**Hỏi sâu.** "Vậy làm sao biết servlet chạy đúng?" — Bằng 11 bước smoke test thủ công trên Tomcat (Bảng 6.5 trong báo cáo) và 10 integration test trên CSDL thật; phần giao diện tự động là việc còn thiếu, đã ghi ở mục 6.6.
 
 ---
 
 ## Câu 11. Vì sao không dùng Spring hay ORM?
 
-**Trả lời.** Quy mô đồ án là 27 bảng và các truy vấn cần khoá bi quan và thứ tự khoá tường minh. Viết JDBC thuần giúp thấy đúng câu SQL, đúng thời điểm commit, và giải thích được từng bước khi bảo vệ. Đánh đổi là phải tự viết ánh xạ `ResultSet`, và phần đó được cô lập trong 14 lớp `Jdbc*Dao`.
+**Trả lời.** Quy mô đồ án là 27 bảng và các truy vấn cần khoá bi quan và thứ tự khoá tường minh. Viết JDBC thuần giúp thấy đúng câu SQL, đúng thời điểm commit, và giải thích được từng bước khi bảo vệ. Đánh đổi là phải tự viết ánh xạ `ResultSet`, và phần đó được cô lập trong 15 lớp `Jdbc*Dao`.
 
-**Dẫn chứng.** `src/main/java/quanlythuvien/dao/` (14 lớp `Jdbc*Dao` + interface); `pom.xml` chỉ có Servlet API, JSTL, HikariCP, SLF4J.
+**Dẫn chứng.** `src/main/java/quanlythuvien/dao/` (15 lớp `Jdbc*Dao` trên 16 interface); `pom.xml` chỉ có Servlet API, JSTL, HikariCP, SLF4J.
 
 ---
 
@@ -110,10 +110,28 @@ Tài liệu dự phòng cho buổi bảo vệ. Mỗi câu gồm câu trả lời
 
 ## Câu 13. Hệ thống còn thiếu gì?
 
-**Trả lời.** Năm điểm, đã ghi ở mục 7.2 của báo cáo: chưa gửi email thật (chỉ ghi `notification_log`), báo cáo chưa có biểu đồ và chưa lọc theo khoảng ngày tuỳ ý, chưa có kiểm thử giao diện và kiểm thử hiệu năng, chưa có màn hình cấu hình `loan_policy` (đổi hạn mức phải sửa CSDL trực tiếp), và hậu kiểm chưa lưu ảnh minh chứng tình trạng sách. Nêu rõ phần thiếu là để thấy giới hạn của kết quả, không phải để giảm nhẹ.
+**Trả lời.** Sáu điểm, đã ghi ở mục 7.2 của báo cáo: chưa gửi email thật (chỉ ghi `notification_log`), báo cáo chưa có biểu đồ và chưa lọc theo khoảng ngày tuỳ ý, chưa có kiểm thử giao diện và kiểm thử hiệu năng, chưa có màn hình cấu hình `loan_policy` (đổi hạn mức phải sửa CSDL trực tiếp), hậu kiểm chưa lưu ảnh minh chứng tình trạng sách, và bảng `document_author` có dữ liệu mẫu nhưng chưa có form nhập tác giả. Nêu rõ phần thiếu là để thấy giới hạn của kết quả, không phải để giảm nhẹ.
 
 ---
 
 ## Câu 14. Nếu có thêm hai tuần thì làm gì trước?
 
 **Trả lời.** Thêm Playwright cho ba luồng chính trước, vì đó là lỗ hổng lớn nhất về độ tin cậy — hiện một thay đổi JSP có thể làm hỏng giao diện mà toàn bộ test vẫn xanh. Sau đó tới màn hình cấu hình `loan_policy`, rồi mới tới biểu đồ thống kê. Lý do chọn thứ tự này: hai việc đầu tăng độ tin cậy và khả năng vận hành của thứ đã có, việc thứ ba chỉ tăng tiện ích.
+
+---
+
+## Câu 15. Hạn trả tính theo loại thẻ hay theo tài liệu?
+
+**Trả lời.** Theo **tài liệu**. Mỗi nhan đề trỏ tới một `loan_policy` qua `document_item.loan_policy_id`, và `loan_days` của chính sách đó quyết định hạn trả. Loại thẻ chỉ quyết định **hạn mức số cuốn** (`BorrowPolicy.maxBooks()`) và **trần gia hạn** (`maxRenewals()`). Lý do: cùng một bạn đọc có thể mượn giáo trình 14 ngày và sách tham khảo 30 ngày; gắn thời hạn vào loại thẻ sẽ buộc mọi tài liệu có cùng thời hạn. Gia hạn lấy `min(trần của thẻ, trần của tài liệu)` để không có trường hợp nào vượt quá giới hạn chặt hơn.
+
+**Dẫn chứng.** `LoanService.loanTerm()`, `LoanRules.requireRenewalsLeft(int, int)`; bảng `loan_policy`, `document_item` trong `schema.sql`; `LoanServiceTest` và `RenewTest`.
+
+**Hỏi sâu.** "Nếu tài liệu chưa gán chính sách thì sao?" — Không đoán: khi `loan_days` không dương, `loanTerm()` ném `LibraryException` với thông báo "Chính sách mượn của tài liệu không hợp lệ", và giao dịch không ghi gì.
+
+---
+
+## Câu 16. Vì sao duyệt đơn mua cũng kiểm tra ngân sách, khi nhận hàng đã kiểm tra?
+
+**Trả lời.** Vì tiền chỉ bị trừ ở bước nhận hàng, nên nếu chỉ kiểm tra lúc nhận thì nhiều đơn có thể được duyệt cùng lúc và ngân sách vượt trần ngay khi nhận đơn đầu tiên. Bước duyệt vì vậy tính **cam kết chi**: `spent_amount` cộng tổng `total_cost` của mọi đơn `APPROVED` chưa nhận trong cùng năm (trừ chính đơn đang duyệt). Nhận hàng vẫn kiểm tra lại số dư thật trước khi ghi `spent_amount`. Hai lần kiểm tra, hai mục đích: lần đầu chặn từ sớm, lần sau bảo vệ con số cuối cùng.
+
+**Dẫn chứng.** `ProcurementService` (bước duyệt và bước nhận), `JdbcPurchaseOrderDao` với truy vấn `COMMITTED_COST`; `ProcurementServiceTest`; `PurchaseReceiveIT` chứng minh rollback khi ngân sách hoặc ô kệ không đủ.

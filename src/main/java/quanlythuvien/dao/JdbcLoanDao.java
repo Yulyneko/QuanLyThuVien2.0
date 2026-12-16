@@ -34,9 +34,14 @@ public final class JdbcLoanDao implements LoanDao {
     private static final String TRANSACTION_FAILED = "Không hoàn tất được giao dịch mượn trả";
     private static final String READ_FAILED = "Không đọc được danh sách phiếu mượn";
     private static final String LOOKUP_FAILED = "Không đọc được phiếu mượn";
+    private static final String OVERDUE_FAILED = "Không cập nhật được phiếu quá hạn";
 
     private static final String LOCK_COPY =
-            "SELECT id, document_id, status FROM document_copy WHERE id = ? FOR UPDATE";
+            "SELECT c.id, c.document_id, c.status, lp.loan_days, lp.max_renewals "
+                    + "FROM document_copy c "
+                    + "JOIN document_item d ON d.id = c.document_id "
+                    + "JOIN loan_policy lp ON lp.id = d.loan_policy_id "
+                    + "WHERE c.id = ? FOR UPDATE";
 
     private static final String LOCK_READER =
             "SELECT person_id FROM reader_detail WHERE person_id = ? FOR UPDATE";
@@ -62,8 +67,13 @@ public final class JdbcLoanDao implements LoanDao {
             "UPDATE document_copy SET status = ? WHERE id = ?";
 
     private static final String LOCK_RENEWAL =
-            "SELECT id, reader_id, copy_id, due_date, status, renew_count "
-                    + "FROM loan WHERE id = ? FOR UPDATE";
+            "SELECT l.id, l.reader_id, l.copy_id, l.due_date, l.status, l.renew_count, "
+                    + "lp.loan_days, lp.max_renewals "
+                    + "FROM loan l "
+                    + "JOIN document_copy c ON c.id = l.copy_id "
+                    + "JOIN document_item d ON d.id = c.document_id "
+                    + "JOIN loan_policy lp ON lp.id = d.loan_policy_id "
+                    + "WHERE l.id = ? FOR UPDATE";
 
     private static final String COPY_DOCUMENT =
             "SELECT document_id FROM document_copy WHERE id = ?";
@@ -142,7 +152,9 @@ public final class JdbcLoanDao implements LoanDao {
                 return Optional.of(new CopySnapshot(
                         resultSet.getString("id"),
                         resultSet.getString("document_id"),
-                        CopyStatus.valueOf(resultSet.getString("status"))));
+                        CopyStatus.valueOf(resultSet.getString("status")),
+                        resultSet.getInt("loan_days"),
+                        resultSet.getInt("max_renewals")));
             }
         }
     }
@@ -246,7 +258,9 @@ public final class JdbcLoanDao implements LoanDao {
                         resultSet.getString("copy_id"),
                         resultSet.getObject("due_date", LocalDate.class),
                         LoanStatus.valueOf(resultSet.getString("status")),
-                        resultSet.getInt("renew_count")));
+                        resultSet.getInt("renew_count"),
+                        resultSet.getInt("loan_days"),
+                        resultSet.getInt("max_renewals")));
             }
         }
     }
@@ -314,7 +328,6 @@ public final class JdbcLoanDao implements LoanDao {
         int pageNumber = Math.max(page, 1);
         int pageSize = Math.max(size, 1);
         try (Connection connection = connectionProvider.getConnection()) {
-            refreshOverdue(connection);
             return LoanQueries.page(connection, status, pageNumber, pageSize);
         } catch (SQLException e) {
             throw new DataAccessException(READ_FAILED, e);
@@ -327,16 +340,19 @@ public final class JdbcLoanDao implements LoanDao {
             return List.of();
         }
         try (Connection connection = connectionProvider.getConnection()) {
-            refreshOverdue(connection);
             return LoanQueries.activeByReader(connection, readerId.trim());
         } catch (SQLException e) {
             throw new DataAccessException(READ_FAILED, e);
         }
     }
 
-    private static void refreshOverdue(Connection connection) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(MARK_OVERDUE)) {
-            statement.executeUpdate();
+    @Override
+    public int markOverdue() {
+        try (Connection connection = connectionProvider.getConnection();
+             PreparedStatement statement = connection.prepareStatement(MARK_OVERDUE)) {
+            return statement.executeUpdate();
+        } catch (SQLException e) {
+            throw new DataAccessException(OVERDUE_FAILED, e);
         }
     }
 

@@ -24,7 +24,7 @@ Nguyên tắc: **không chấm điểm dựa trên báo cáo của chủ dự á
 
 ### 1.1. Đề bài gốc
 
-Đồ án môn Lập trình hướng đối tượng (Java), đề tài **Quản lý thư viện**. Nguồn: `File hướng dẫn/Do-an-LTHDT2026.md`, mục 11 và mục II–III. Yêu cầu nguyên văn (rút gọn, giữ ý):
+Đồ án môn Lập trình hướng đối tượng (Java), đề tài **Quản lý thư viện**. Nguồn: đề bài `Do-an-LTHDT2026.md` do giảng viên phát (nhóm đã xoá thư mục `File hướng dẫn/` khỏi repo ngày 16/12/2026 vì chứa thông tin nội bộ và một tệp token cũ), mục 11 và mục II–III. Yêu cầu nguyên văn (rút gọn, giữ ý):
 
 - Quản lý đầu sách: sách, tạp chí, báo cáo nghiên cứu, ebook và tài liệu điện tử.
 - Quản lý mượn/trả, **kiểm soát hạn trả và quản lý gia hạn mượn**.
@@ -65,8 +65,8 @@ Bạn nên tự đọc mục 11 và mục II–III trong tệp đó (khoảng 40
 
 ```
 src/main/java/quanlythuvien/
-  model/      28 tệp: record bất biến, enum trạng thái, form input
-  dao/        14 lớp Jdbc*Dao + interface + TransactionSupport
+  model/      29 tệp: record bất biến, enum trạng thái, form input
+  dao/        15 lớp Jdbc*Dao trên 16 interface + TransactionSupport
   service/    nghiệp vụ; policy/ (luật mượn), fine/ (chiến lược tính phạt)
   util/       DatabaseConnection (HikariCP), Barcodes, Money, PasswordHasher…
   web/
@@ -79,9 +79,8 @@ src/main/webapp/
   assets/css/theme.css      toàn bộ giao diện (không style nội tuyến)
 src/main/resources/schema.sql   schema canonical
 src/main/resources/logback.xml
-src/test/java/quanlythuvien/    48 lớp test; 4 lớp *IT
+src/test/java/quanlythuvien/    50 tệp test; 4 lớp *IT
 docs/                            báo cáo, sơ đồ, ảnh UI, dữ liệu mẫu, câu hỏi bảo vệ
-File hướng dẫn/                 đề bài và các bản phân tích nghiệp vụ
 ```
 
 **Cảnh báo về hai thư mục dễ gây nhầm:**
@@ -89,7 +88,7 @@ File hướng dẫn/                 đề bài và các bản phân tích nghi�
 - `QuanLyThuVien/` là cây NetBeans cũ, **không được track trong git, không được build**. Đừng đánh giá nó như mã nguồn chính.
 - `target/`, `logs/`, `.preview/`, `.context/`, `.superpowers/`, `.archify/`, `dependency-reduced-pom.xml` đều bị gitignore và không có trong bản clone sạch.
 
-Tổng số tệp được track: 308. Trong đó `docs/` 76 tệp (57 tệp sơ đồ, 8 ảnh UI), `src/main/webapp/assets` 5 tệp.
+Tổng số tệp được track: 280. Trong đó `docs/` 43 tệp (23 tệp sơ đồ: 11 PNG + 11 nguồn `.puml` + README; 8 ảnh UI; 3 tệp design-system; 7 tệp gốc), `src/main/webapp/assets` 5 tệp.
 
 ---
 
@@ -99,7 +98,7 @@ Bản zip gửi kèm **không có thư mục `.git/`** (để vừa giới hạn
 
 - Không chạy được `git log`, `git diff`, `git show`. Đừng kết luận "repo không có lịch sử".
 - Lịch sử đầy đủ nằm ở **`docs/git-history.txt`**: mọi commit kèm `--stat`, danh sách tác giả, sinh ngay trước khi đóng gói. Tệp này chỉ có trong bản zip, không có trong git.
-- Mã nguồn trong zip là ảnh chụp tại commit cuối trên `main` (2026-12-15). Nếu cần so sánh phiên bản, dựa vào nội dung `git-history.txt`, không phải git.
+- Mã nguồn trong zip là ảnh chụp tại commit cuối trên `main` (2026-12-16). Nếu cần so sánh phiên bản, dựa vào nội dung `git-history.txt`, không phải git.
 
 Nếu bạn nhận được bản có `.git/` (bản đầy đủ 42 MB), các lệnh sau dùng được:
 
@@ -145,7 +144,7 @@ Quy ước xuyên suốt: thứ tự khoá **bản sao → bạn đọc** ở m�
 .\mvnw.cmd -B clean verify
 ```
 
-Kỳ vọng theo lời khai: 411 test, 0 lỗi, BUILD SUCCESS, Checkstyle/SpotBugs/PMD sạch, JaCoCo đạt ngưỡng. `mvn` không có trên PATH — phải dùng wrapper.
+Kỳ vọng theo lời khai: 418 test, 0 lỗi, BUILD SUCCESS, Checkstyle/SpotBugs/PMD sạch, JaCoCo đạt ngưỡng. `mvn` không có trên PATH — phải dùng wrapper.
 
 ### 5.2. Đo lại độ phủ
 
@@ -216,15 +215,16 @@ Ngưỡng phủ nằm trong `pom.xml`: dòng ≥ 0,45, nhánh ≥ 0,35 (plugin `
 
 | Tuyên bố | Giá trị | Cách kiểm | Ghi chú |
 |---|---|---|---|
-| Unit test | 411, 0 lỗi, 0 bỏ qua | `target/surefire-reports` | 51 tệp báo cáo cho 50 tệp test |
+| Unit test | 418, 0 lỗi, 0 bỏ qua | `target/surefire-reports` | 51 tệp báo cáo cho 50 tệp test |
 | Integration test | 10 trong 4 lớp | `verify -Pit` + `DB_IT_URL` | Bị bỏ qua im lặng nếu thiếu biến |
-| Phủ dòng | 2.683/4.638 = 57,8 % | `jacoco.csv` | Ngưỡng 45 % |
-| Phủ nhánh | 719/1.526 = 47,1 % | `jacoco.csv` | Ngưỡng 35 % |
+| Phủ dòng | 2.718/4.743 = 57,3 % | `jacoco.csv` | Ngưỡng 45 % |
+| Phủ nhánh | 725/1.553 = 46,7 % | `jacoco.csv` | Ngưỡng 35 % |
+| Phủ khi có IT | 2.780/4.750 = 58,5 % dòng, 735/1.553 = 47,3 % nhánh | `jacoco.csv` sau `verify -Pit` | IT chạm thêm nhánh lỗi CSDL |
 | Servlet | 16 | `web.xml` | 30 mapping |
-| Trang JSP | 28 | `WEB-INF/views` + `index.jsp` | |
+| Trang JSP | 27 | `WEB-INF/views` (26 trang) + `index.jsp` | 3 mảnh layout dùng chung không tính |
 | Bảng CSDL | 27 | `schema.sql` | 2 view, 3 procedure, 12 trigger |
 | Use case | 28 | `docs/bao-cao.md` Bảng 3.4 | Đếm thủ công, không có công cụ |
-| Kiểu lớp trong biểu đồ lớp | 42 | `docs/diagrams/class-diagram.png` | Không đối chiếu tự động với mã |
+| Kiểu trong biểu đồ | 29 (miền) + 22 (tầng service) | `class-diagram.png`, `class-diagram-service.png` | Không đối chiếu tự động với mã |
 | CI | 6 job | `.github/workflows/ci.yml` | **Chưa từng chạy trên GitHub thật** |
 
 ---
@@ -240,7 +240,9 @@ Danh sách này do chủ dự án tự khai, ghi trong báo cáo mục 6.6 và 7
 5. **Báo cáo không có biểu đồ, không lọc theo khoảng ngày.** Chỉ bảng số và xuất CSV.
 6. **Không có màn hình cấu hình `loan_policy`.** Đổi số ngày mượn hoặc số lần gia hạn phải sửa CSDL trực tiếp.
 7. **Hậu kiểm không lưu ảnh minh chứng** tình trạng sách; chỉ có mức hư hỏng do thủ thư chọn.
-8. **Độ phủ 57,8 % là mức khởi đầu.** Phần chưa phủ chủ yếu là servlet và nhánh lỗi hiếm.
+8. **Độ phủ 57,3 % là mức khởi đầu.** Phần chưa phủ chủ yếu là servlet và nhánh lỗi hiếm.
+9. **Bảng `document_author` chưa có chức năng nhập.** Schema và dữ liệu mẫu có bảng này, nhưng form quản lý tài liệu chỉ ghi `document_item` và `book_detail`; không màn hình nào thêm hay sửa tác giả. Bảng được giữ cho phần mở rộng, không phải tính năng đã chạy.
+10. **JSP vẫn chỉ được kiểm bằng tay.** Lượt rà soát cuối phát hiện hai record thiếu getter (`DashboardDao.WorkQueue`, `model.CopyLocation`) khiến EL ném `PropertyNotFoundException`: dashboard và trang chi tiết tài liệu trả 500 dù 418 unit test vẫn xanh. Đã sửa và kiểm lại bằng trình duyệt, nhưng lỗi cùng loại vẫn có thể lọt.
 
 ---
 
@@ -251,11 +253,11 @@ Danh sách này do chủ dự án tự khai, ghi trong báo cáo mục 6.6 và 7
 1. **Hai nguồn sự thật cho công thức phạt trễ.** Java: `service/fine/PerDayFineStrategy.java:12` (0,005/ngày, trần = giá bìa). SQL: `schema.sql:605` `trg_overdue_fine_amount` lặp lại đúng công thức đó. Nếu một bên đổi, bên kia lệch mà không có test nào phát hiện.
 2. **Procedure trùng lặp và không dùng.** `sp_inspect_return` (`schema.sql:633`) cài lại toàn bộ luồng hậu kiểm bằng SQL nhưng **không được gọi từ Java**. Rủi ro: drift, và người đọc tưởng nó đang chạy.
 3. **View không dùng.** `v_document_availability` và `v_copy_location` (`schema.sql:449`, `:459`) không xuất hiện trong câu SQL nào của DAO; `JdbcDocumentDao` tự đếm bằng `COUNT(CASE WHEN …)` (`JdbcDocumentDao.java:32`). Xác nhận và cân nhắc xem đây là nợ kỹ thuật hay chấp nhận được.
-4. **Ghi trên đường đọc.** `MARK_OVERDUE` (`JdbcLoanDao.java:83`, gọi ở `:337`) chạy `UPDATE loan SET status='OVERDUE'` trước mỗi lần mở danh sách hoặc báo cáo. Hệ quả: GET không idempotent, có thể tranh khoá khi nhiều người mở cùng lúc, và logic thời gian bị trộn vào tầng đọc.
+4. **Ghi trên đường đọc — đã sửa, cần kiểm lại.** Trước đây `MARK_OVERDUE` chạy trước mỗi lần mở danh sách. Nay `LoanDao.markOverdue()` chỉ được gọi từ nhịp quét của `AppContextListener.java:102`; `page()` và `activeByReader()` chỉ đọc. Hãy xác nhận không còn `UPDATE` nào trong đường GET (`JdbcLoanDao.java:350`).
 5. **Thứ tự khoá chỉ là quy ước.** "Bản sao trước, bạn đọc sau" được ghi trong Javadoc, không được kiểm bằng kiểu dữ liệu hay test. Một luồng mới có thể vi phạm mà build vẫn xanh.
-6. **Bắt ngoại lệ quá rộng.** `catch (Exception e)` ở `AuthService.java:213`, `:245`, `QrTokenService.java:208`, `QuanLyThuVien.java:66`. Kiểm xem có nuốt lỗi thật không (ví dụ `NoSuchAlgorithmException` bị biến thành "sai mật khẩu").
+6. **Bắt ngoại lệ quá rộng.** `catch (Exception e)` ở `AuthService.java:213`, `:245`, `QrTokenService.java:208`. Kiểm xem có nuốt lỗi thật không (ví dụ `NoSuchAlgorithmException` bị biến thành "sai mật khẩu").
 7. **Scriptlet trong JSP.** `index.jsp:2` dùng `<% response.sendRedirect(...) %>` trong khi báo cáo tuyên bố "không dùng scriptlet". Mức độ nhỏ, nhưng là mâu thuẫn giữa lời khai và mã.
-8. **Độ dư của ngưỡng phủ.** Thực tế 57,8 % so với ngưỡng 45 %: có 12,8 điểm dư, nghĩa là thêm một module mới gần như không thể làm build đỏ vì độ phủ. Cân nhắc ngưỡng có còn tác dụng chặn không.
+8. **Độ dư của ngưỡng phủ.** Thực tế 57,3 % so với ngưỡng 45 %: có 12,8 điểm dư, nghĩa là thêm một module mới gần như không thể làm build đỏ vì độ phủ. Cân nhắc ngưỡng có còn tác dụng chặn không.
 9. **IT bỏ qua im lặng.** Bốn lớp IT dùng điều kiện bỏ qua khi thiếu biến môi trường. CI có bước đếm để chống, nhưng trên máy cá nhân thì build xanh không có nghĩa là IT đã chạy.
 10. **Không tái lập được quy trình sinh `.docx`.** Script chuyển Markdown → Word chạy bằng Word COM và nằm ngoài repo (`%TEMP%`). Người nhận bản clone không thể sinh lại đúng tệp. Nếu bạn coi "tái lập được" là tiêu chí, đây là điểm trừ.
 11. **Tệp nhị phân trong git.** `docs/bao-cao.docx` 2 MB, mỗi lần sinh lại tạo một diff nhị phân mới.
@@ -270,13 +272,13 @@ Báo cáo (`docs/bao-cao.md`) là tài liệu tự thuật. Các tuyên bố dư
 | Tuyên bố | Đối chiếu ở đâu |
 |---|---|
 | "Không dùng `System.out/err`, không `printStackTrace`, không `catch` rỗng" | grep trên `src/main` — hiện có 0, 0, và 4 `catch (Exception)` |
-| "Mọi truy vấn dùng `PreparedStatement`" | đọc 14 lớp `Jdbc*Dao`; tìm nối chuỗi SQL |
+| "Mọi truy vấn dùng `PreparedStatement`" | đọc 15 lớp `Jdbc*Dao`; tìm nối chuỗi SQL |
 | "Cột khả dụng lấy từ view" | **đã sửa**: hiện báo cáo nói DAO đếm trực tiếp. Xác nhận lại |
 | "12 trigger kiểm tra …" | `schema.sql`; kiểm xem trigger nào thực sự có thể kích hoạt từ ứng dụng |
 | "Thứ tự khoá cố định ở cả ba luồng" | `LoanService`, `QrTokenService`, `ReturnServlet`; đọc thứ tự gọi thật |
 | "Hai luồng mượn chỉ một thành công" | `LoanDaoIT.concurrentCheckout_OneWinsAndOneIsRejected` (`:147`) — chạy lại, và đọc xem test có thực sự song song hay chỉ tuần tự |
 | "Chỉ một dòng phạt dù tính hai lần" | `FineDaoIT`; kiểm tra ràng buộc UNIQUE/`insertOnce` tương ứng |
-| Số liệu 411/10/57,8 %/47,1 % | mục 5 và 6 ở trên |
+| Số liệu 418/10/57,3 %/46,7 % | mục 5 và 6 ở trên |
 | "28 use case" | đếm trong Bảng 3.4; không có công cụ kiểm |
 | "29 kiểu lớp (18 record, 9 enum, 2 lớp biểu mẫu)" | đối chiếu `class-diagram.png` với mã; không đối chiếu tự động |
 

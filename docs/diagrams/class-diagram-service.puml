@@ -1,0 +1,63 @@
+@startuml class-diagram-service
+!pragma layout smetana
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 11
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam nodesep 14
+skinparam ranksep 24
+hide empty members
+hide circle
+
+title Sơ đồ lớp tầng nghiệp vụ (gói `quanlythuvien.service`)
+
+package "service" #EAF2FB {
+  class LoanService
+  class FineService
+  class ProcurementService
+  class CatalogService
+  class CatalogAdminService
+  class ReaderService
+  class ReservationService
+  class QrTokenService
+  class AuditService
+  class ReportService
+  class DashboardService
+  class PasswordService
+  class NotificationCenter
+  class ClockProvider
+}
+
+package "service.policy" #EAF7EE {
+  interface BorrowPolicy <<interface>>
+  class StudentPolicy
+  class LecturerPolicy
+  class StaffPolicy
+}
+
+package "service.fine" #FDF3E7 {
+  interface FineStrategy <<interface>>
+  class PerDayFineStrategy
+}
+
+package "service.observer" #F6F1FA {
+  interface LibraryObserver <<interface>>
+  class NotificationLogObserver
+}
+
+LoanService --> ReaderService : quota
+LoanService --> QrTokenService : QR
+LoanService --> FineService : phạt
+LoanService ..> BorrowPolicy : trần gia hạn
+FineService --> AuditService : audit
+FineService --> FineStrategy : cách tính
+ReaderService ..> BorrowPolicy : hạn mức
+StudentPolicy ..|> BorrowPolicy
+LecturerPolicy ..|> BorrowPolicy
+StaffPolicy ..|> BorrowPolicy
+PerDayFineStrategy ..|> FineStrategy
+NotificationLogObserver ..|> LibraryObserver
+NotificationCenter o--> LibraryObserver : observer
+
+@enduml

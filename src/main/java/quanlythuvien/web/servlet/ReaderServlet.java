@@ -9,6 +9,7 @@ import quanlythuvien.dao.JdbcReaderDao;
 import quanlythuvien.model.Page;
 import quanlythuvien.model.ReaderForm;
 import quanlythuvien.model.ReaderProfile;
+import quanlythuvien.model.SessionUser;
 import quanlythuvien.service.ClockProvider;
 import quanlythuvien.service.LibraryException;
 import quanlythuvien.service.ReaderService;
@@ -191,7 +192,7 @@ public class ReaderServlet extends HttpServlet {
                 String personId = service.create(form);
                 message = "Đã thêm độc giả " + personId;
             } else {
-                service.update(form.getPersonId(), form);
+                service.update(form.getPersonId(), form, actorId(request));
                 message = "Đã cập nhật độc giả " + form.getPersonId();
             }
             request.getSession(true).setAttribute(SESSION_FLASH, message);
@@ -217,7 +218,7 @@ public class ReaderServlet extends HttpServlet {
         }
         boolean locked = LOCKED_TRUE.equals(lockedParam);
         try {
-            readerService().lock(personId, locked);
+            readerService().lock(personId, locked, actorId(request));
             String message = locked ? "Đã khoá thẻ độc giả " + personId
                     : "Đã mở khoá thẻ độc giả " + personId;
             request.getSession(true).setAttribute(SESSION_FLASH, message);
@@ -308,5 +309,16 @@ public class ReaderServlet extends HttpServlet {
         }
         String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    /**
+     * Session person id used as the audit actor.
+     *
+     * @param request current request
+     * @return signed-in person id, or {@code null} outside a session
+     */
+    private static String actorId(HttpServletRequest request) {
+        SessionUser user = LoanWeb.currentUser(request);
+        return user == null ? null : user.getPersonId();
     }
 }

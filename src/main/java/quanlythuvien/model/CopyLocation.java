@@ -10,4 +10,31 @@ package quanlythuvien.model;
  *                      {@code null} when the copy has no slot yet
  */
 public record CopyLocation(String barcode, String status, String locationLabel) {
+
+    /**
+     * Bean-style accessor so JSP EL can read the barcode.
+     *
+     * @return copy barcode
+     */
+    public String getBarcode() {
+        return barcode;
+    }
+
+    /**
+     * Bean-style accessor so JSP EL can read the status.
+     *
+     * @return copy status name
+     */
+    public String getStatus() {
+        return status;
+    }
+
+    /**
+     * Bean-style accessor so JSP EL can read the shelf address.
+     *
+     * @return zone, shelf, row and slot joined for display, may be {@code null}
+     */
+    public String getLocationLabel() {
+        return locationLabel;
+    }
 }

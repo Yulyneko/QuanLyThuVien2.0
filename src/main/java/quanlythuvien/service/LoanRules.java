@@ -2,7 +2,6 @@ package quanlythuvien.service;
 
 import quanlythuvien.model.LoanStatus;
 import quanlythuvien.model.Role;
-import quanlythuvien.service.policy.BorrowPolicy;
 
 import java.time.LocalDate;
 import java.util.Optional;
@@ -58,13 +57,18 @@ final class LoanRules {
     }
 
     /**
-     * Rejects a renewal once the policy limit is used up.
+     * Rejects a renewal once the combined limit is used up.
+     * <p>
+     * The effective limit is the stricter of the reader allowance and the
+     * document policy, so a title lent for a few days cannot be kept alive by
+     * a reader profile that allows many renewals.
+     * </p>
      *
-     * @param renewCount renewals already used
-     * @param policy     reader policy
+     * @param renewCount   renewals already used
+     * @param renewalLimit effective limit, already combined by the caller
      */
-    static void requireRenewalsLeft(int renewCount, BorrowPolicy policy) {
-        if (renewCount >= policy.maxRenewals()) {
+    static void requireRenewalsLeft(int renewCount, int renewalLimit) {
+        if (renewCount >= renewalLimit) {
             throw new LibraryException("Phiếu mượn đã hết lượt gia hạn");
         }
     }

@@ -223,13 +223,31 @@ public interface LoanDao {
     List<LoanSummary> activeByReader(String readerId);
 
     /**
+     * Moves every loan past its due date from {@code BORROWED} to
+     * {@code OVERDUE}.
+     * <p>
+     * The background sweep calls this on a timer. It is deliberately not part
+     * of the read methods: an HTTP GET must not write rows, and a reader page
+     * that changed loan state would also break the "GET is safe" guarantee the
+     * CSRF filter relies on.
+     * </p>
+     *
+     * @return number of loans moved
+     * @throws DataAccessException when the update fails
+     */
+    int markOverdue();
+
+    /**
      * Copy row locked by checkout.
      *
-     * @param copyId     copy primary key
-     * @param documentId owning document
-     * @param status     current copy status
+     * @param copyId      copy primary key
+     * @param documentId  owning document
+     * @param status      current copy status
+     * @param loanDays    loan term of the document policy, in days
+     * @param maxRenewals renewal limit of the document policy
      */
-    record CopySnapshot(String copyId, String documentId, CopyStatus status) {
+    record CopySnapshot(String copyId, String documentId, CopyStatus status,
+                        int loanDays, int maxRenewals) {
     }
 
     /**
@@ -271,15 +289,17 @@ public interface LoanDao {
     /**
      * Loan row locked for a renewal.
      *
-     * @param loanId     loan primary key
-     * @param readerId   borrowing reader
-     * @param copyId     physical copy
-     * @param dueDate    current due date
-     * @param status     current status
-     * @param renewCount renewals already used
+     * @param loanId      loan primary key
+     * @param readerId    borrowing reader
+     * @param copyId      physical copy
+     * @param dueDate     current due date
+     * @param status      current status
+     * @param renewCount  renewals already used
+     * @param loanDays    loan term of the document policy, in days
+     * @param maxRenewals renewal limit of the document policy
      */
     record RenewalSnapshot(String loanId, String readerId, String copyId, LocalDate dueDate,
-                           LoanStatus status, int renewCount) {
+                           LoanStatus status, int renewCount, int loanDays, int maxRenewals) {
     }
 
     /**

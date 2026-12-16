@@ -24,7 +24,7 @@ public class DatabaseConnection {
             "jdbc:mysql://localhost:3307/thuvien?useSSL=false&allowPublicKeyRetrieval=true"
                     + "&serverTimezone=Asia/Ho_Chi_Minh";
     private HikariDataSource dataSource;
-    private boolean initialized = false;
+    private volatile boolean initialized = false;
 
     // Private constructor for singleton
     private DatabaseConnection() {}

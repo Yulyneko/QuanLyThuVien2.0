@@ -38,7 +38,7 @@ class NotificationLogObserverTest {
         assertThat(connection.firstArgument("prepareStatement")).isEqualTo(INSERT);
         assertThat(statement.calls("setString"))
                 .extracting(args -> args[0] + "=" + args[1])
-                .containsExactly("1=CHECKOUT", "2=CHECKOUT", "3=" + EVENT.message());
+                .containsExactly("1=CHECKOUT", "2=Mượn sách", "3=" + EVENT.message());
         assertThat(statement.count("executeUpdate")).isEqualTo(1);
     }
 

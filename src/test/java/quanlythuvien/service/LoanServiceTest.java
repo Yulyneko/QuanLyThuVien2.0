@@ -90,7 +90,7 @@ class LoanServiceTest {
         when(readerDao.activeLoanCount(READER_ID)).thenReturn(0);
         when(loanDao.lockCopy(connection, COPY_ID))
                 .thenReturn(Optional.of(new LoanDao.CopySnapshot(COPY_ID, DOCUMENT_ID,
-                        CopyStatus.AVAILABLE)));
+                        CopyStatus.AVAILABLE, STUDENT_LOAN_DAYS, 2)));
         when(loanDao.lockReader(connection, READER_ID)).thenReturn(Optional.of(READER_ID));
         when(loanDao.documentOfCopy(connection, COPY_ID)).thenReturn(Optional.of(DOCUMENT_ID));
         when(loanDao.countPendingReservations(connection, DOCUMENT_ID)).thenReturn(0L);
@@ -181,7 +181,7 @@ class LoanServiceTest {
     void checkout_WithCopyReservedByAnother_Throws() throws Exception {
         when(loanDao.lockCopy(connection, COPY_ID))
                 .thenReturn(Optional.of(new LoanDao.CopySnapshot(COPY_ID, DOCUMENT_ID,
-                        CopyStatus.RESERVED)));
+                        CopyStatus.RESERVED, STUDENT_LOAN_DAYS, 2)));
         when(loanDao.findPendingReservation(connection, DOCUMENT_ID, READER_ID, CLOCK_NOW))
                 .thenReturn(Optional.empty());
 
@@ -199,7 +199,7 @@ class LoanServiceTest {
     void checkout_WithOwnReservation_PromotesThenInserts() throws Exception {
         when(loanDao.lockCopy(connection, COPY_ID))
                 .thenReturn(Optional.of(new LoanDao.CopySnapshot(COPY_ID, DOCUMENT_ID,
-                        CopyStatus.RESERVED)));
+                        CopyStatus.RESERVED, STUDENT_LOAN_DAYS, 2)));
         when(loanDao.findPendingReservation(connection, DOCUMENT_ID, READER_ID, CLOCK_NOW))
                 .thenReturn(Optional.of(RESERVATION_ID));
 

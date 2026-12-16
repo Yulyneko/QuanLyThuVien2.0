@@ -65,9 +65,9 @@ Tuỳ chọn: mượn tiếp cho `P001` cho tới khi vượt hạn mức để 
 
 1. Đăng nhập `admin / 123456`, mở `/admin/fines/waive`, miễn một khoản phạt **không** nhập lý do → bị từ chối.
 2. Nhập lý do → thành công; mở nhật ký để thấy dòng `FINE_WAIVED`.
-3. Mở `/admin/purchases`, duyệt một đơn đang `DRAFT`, rồi nhận hàng ở `/librarian/purchases`.
+3. Mở `/admin/purchases`, duyệt đơn `PO004` (đang `SUBMITTED`; đơn `DRAFT` không duyệt được), rồi nhận hàng ở `/librarian/purchases`.
 
-**Nói:** "Miễn phạt bắt buộc quyền ADMIN và bắt buộc có lý do; hành động được ghi audit. Nhận hàng sinh bản sao mới, trừ ngân sách, và rollback toàn bộ nếu ô kệ không đủ chỗ."
+**Nói:** "Miễn phạt bắt buộc quyền ADMIN và bắt buộc có lý do; hành động được ghi audit. Duyệt đơn phải tính cả tiền các đơn đã duyệt mà chưa nhận, nên hai đơn duyệt liên tiếp không thể vượt ngân sách. Nhận hàng sinh bản sao mới đúng chính sách của tài liệu, trừ ngân sách, và rollback toàn bộ nếu ô kệ không đủ chỗ."
 
 ## Bước 7 — Báo cáo và xuất CSV (TV5)
 
@@ -84,4 +84,4 @@ Tuỳ chọn: mượn tiếp cho `P001` cho tới khi vượt hạn mức để 
 | Tomcat chưa lên | `C:\xampp\tomcat\bin\startup.bat`, đợi 10–15 giây, kiểm tra `logs\catalina.*.log` |
 | Sai mật khẩu liên tục | Tài khoản bị khoá tạm sau vài lần; dùng tài khoản khác hoặc nạp lại seed |
 | Dữ liệu demo bị lệch do đã thao tác nhiều | Nạp lại `schema.sql` + `seed-data.sql` (mất khoảng 5 giây) |
-| Muốn chứng minh kiểm thử thay vì bấm tay | `.\mvnw.cmd -B clean verify` (411 unit test) rồi `$env:DB_IT_URL=...; .\mvnw.cmd -B verify -Pit` (thêm 10 IT) |
+| Muốn chứng minh kiểm thử thay vì bấm tay | `.\mvnw.cmd -B clean verify` (418 unit test) rồi `$env:DB_IT_URL=...; .\mvnw.cmd -B verify -Pit` (thêm 10 IT) |

@@ -28,7 +28,7 @@ Nhóm cũng cảm ơn các thầy cô trong khoa đã tạo điều kiện về 
 
 Thư viện của một trường đại học hiện quản lý sổ mượn giấy và vài bảng tính rời, nên không kiểm soát được tranh chấp khi hai thủ thư cùng thao tác, không áp dụng thống nhất hạn mức và mức phạt, và mất nhiều thời gian khi lập báo cáo. Đồ án xây dựng một ứng dụng web quản lý thư viện bằng Java 17, Servlet 3.1, JSP/JSTL và MariaDB, tổ chức theo kiến trúc bốn tầng (trình bày – điều khiển – nghiệp vụ – dữ liệu) với năm module: danh mục và kho, mượn–trả–đặt trước, bạn đọc và tài khoản, phạt và mua sắm, báo cáo và nhật ký.
 
-Điểm được đầu tư nhiều nhất là tính nhất quán dữ liệu: mọi luồng thay đổi trạng thái bản sao chạy trong một transaction có khoá bi quan theo thứ tự cố định, còn cơ sở dữ liệu giữ vai trò lớp bảo vệ thứ hai bằng 12 trigger và các ràng buộc `CHECK`. Kết quả kiểm chứng gồm 411 unit test và 10 integration test trên MariaDB thật, độ phủ dòng 57,8 %, không vi phạm Checkstyle, SpotBugs hay PMD; bài kiểm thử hai luồng mượn đồng thời chứng minh chỉ một yêu cầu thành công. Hệ thống còn thiếu gửi thông báo ra ngoài ứng dụng, biểu đồ thống kê và kiểm thử giao diện tự động.
+Điểm được đầu tư nhiều nhất là tính nhất quán dữ liệu: mọi luồng thay đổi trạng thái bản sao chạy trong một transaction có khoá bi quan theo thứ tự cố định, còn cơ sở dữ liệu giữ vai trò lớp bảo vệ thứ hai bằng 12 trigger và các ràng buộc `CHECK`. Kết quả kiểm chứng gồm 418 unit test và 10 integration test trên MariaDB thật, độ phủ dòng 57,3 %, không vi phạm Checkstyle, SpotBugs hay PMD; bài kiểm thử hai luồng mượn đồng thời chứng minh chỉ một yêu cầu thành công. Hệ thống còn thiếu gửi thông báo ra ngoài ứng dụng, biểu đồ thống kê và kiểm thử giao diện tự động.
 
 # MỤC LỤC
 
@@ -39,6 +39,7 @@ Thư viện của một trường đại học hiện quản lý sổ mượn gi
 - Hình 3.1. Bản đồ use case — 28 use case gom thành sáu chặng
 - Hình 4.1. Kiến trúc thành phần của hệ thống
 - Hình 4.2. Biểu đồ lớp miền
+- Hình 4.2a. Biểu đồ lớp tầng nghiệp vụ
 - Hình 4.3. Biểu đồ tuần tự của một lần mượn sách thành công
 - Hình 4.4. Biểu đồ hoạt động của nghiệp vụ mượn sách tại quầy
 - Hình 4.5. Vòng đời bản sao tài liệu
@@ -148,7 +149,7 @@ Khoảng trống chung của bốn điểm trên là **thiếu một nguồn d�
 
 | Mã | Module | Nội dung chính |
 |----|--------|----------------|
-| TV1 | Danh mục và kho | Quản lý tài liệu (sách, tạp chí, ebook, báo cáo), tác giả, nhà xuất bản, khu kệ – kệ – ô kệ; tạo và theo dõi bản sao vật lý |
+| TV1 | Danh mục và kho | Quản lý tài liệu (sách, tạp chí, ebook, báo cáo), nhà xuất bản, khu kệ – kệ – ô kệ; tạo và theo dõi bản sao vật lý. Bảng `document_author` đã có trong schema và dữ liệu mẫu nhưng chưa có form nhập tác giả |
 | TV2 | Mượn – trả – đặt trước | Lập phiếu mượn tại quầy, tự lấy sách bằng mã QR, trả sách, hậu kiểm tình trạng, giữ chỗ trước, xử lý hết hạn giữ |
 | TV3 | Bạn đọc và tài khoản | Hồ sơ bạn đọc, phân quyền ba vai trò, đăng nhập/đăng xuất, đổi mật khẩu, khoá tài khoản |
 | TV4 | Phạt và mua sắm | Tính phạt trễ, hư hỏng và mất sách; thu phạt; miễn phạt có lý do; lập đơn mua, duyệt đơn, nhận hàng và trừ ngân sách |
@@ -232,7 +233,7 @@ Bảng 2.1 liệt kê công nghệ kèm lý do chọn. Nguyên tắc chung là c
 | Phân tích tĩnh | Checkstyle, SpotBugs, PMD | Chặn lỗi phong cách và lỗi tiềm ẩn ngay trong build |
 | Máy chủ | Tomcat 8.5/9 [10] | Có sẵn trong gói XAMPP, hỗ trợ Servlet 3.1 |
 
-Không dùng Spring hay ORM là quyết định có chủ ý: với 27 bảng và các truy vấn cần khoá bi quan, viết SQL trực tiếp giúp kiểm soát đúng câu lệnh và giải thích được từng bước trong báo cáo. Đánh đổi là phải tự viết phần ánh xạ `ResultSet`, và phần này được cô lập trong 14 lớp `Jdbc*Dao`.
+Không dùng Spring hay ORM là quyết định có chủ ý: với 27 bảng và các truy vấn cần khoá bi quan, viết SQL trực tiếp giúp kiểm soát đúng câu lệnh và giải thích được từng bước trong báo cáo. Đánh đổi là phải tự viết phần ánh xạ `ResultSet`, và phần này được cô lập trong 15 lớp `Jdbc*Dao`.
 
 ## 2.6. Quy trình chất lượng
 
@@ -315,7 +316,7 @@ Bảy ca dưới đây được chọn vì chúng chứa quyết định nghiệ
 | Mã, tên | UC-01 — Mượn sách tại quầy |
 | Tác nhân | Thủ thư |
 | Điều kiện trước | Thủ thư đã đăng nhập; bản sao đang `AVAILABLE`; bạn đọc có thẻ |
-| Luồng chính | 1. Thủ thư mở form mượn. 2. Nhập mã bạn đọc và mã vạch bản sao. 3. Hệ thống khoá bản sao và bạn đọc, kiểm tra thẻ, hạn mức, nợ phạt. 4. Ghi phiếu mượn, đổi bản sao sang `ON_LOAN`. 5. Hiển thị thông báo thành công và hạn trả. |
+| Luồng chính | 1. Thủ thư mở form mượn. 2. Nhập mã bạn đọc và mã vạch bản sao. 3. Hệ thống khoá bản sao và bạn đọc, kiểm tra thẻ, hạn mức theo loại thẻ, nợ phạt. 4. Tính hạn trả = ngày mượn + `loan_days` của **chính sách tài liệu** (`document_item.loan_policy_id` → `loan_policy.loan_days`), ghi phiếu mượn, đổi bản sao sang `ON_LOAN`. 5. Hiển thị thông báo thành công và hạn trả. |
 | Luồng phụ | 3a. Bạn đọc có đặt trước đúng tài liệu: đặt trước chuyển `FULFILLED` trước khi ghi phiếu. |
 | Ngoại lệ | Thẻ hết hạn, tài khoản bị khoá, vượt hạn mức, còn nợ phạt, bản sao không sẵn sàng, bản sao đang giữ cho người khác, mã QR sai hoặc hết hạn — mỗi trường hợp có thông báo riêng và không ghi dữ liệu. |
 | Điều kiện sau | Có đúng một phiếu mượn mới; bản sao `ON_LOAN`; nhật ký ghi thao tác; thông báo gửi sau khi commit. |
@@ -386,10 +387,10 @@ Bảy ca dưới đây được chọn vì chúng chứa quyết định nghiệ
 |---|---|
 | Mã, tên | UC-07 — Nhận hàng từ nhà cung cấp |
 | Tác nhân | Thủ thư (nhận), quản trị (duyệt) |
-| Điều kiện trước | Đơn ở trạng thái `APPROVED`; ngân sách năm còn đủ |
-| Luồng chính | 1. Thủ thư mở đơn đã duyệt, xác nhận nhận hàng. 2. Hệ thống khoá ngân sách, kiểm tra số dư. 3. Sinh bản sao cho từng cuốn, cấp mã vạch duy nhất, xếp vào ô kệ còn chỗ. 4. Cộng tiền vào ngân sách đã chi, đơn sang `RECEIVED`. 5. Hiển thị danh sách bản sao mới. |
-| Luồng phụ | 2a. Ngân sách không đủ: từ chối, đơn giữ nguyên `APPROVED`. |
-| Ngoại lệ | Ô kệ đầy; đơn không ở trạng thái đã duyệt; đơn đã nhận trước đó. |
+| Điều kiện trước | Đơn ở trạng thái `SUBMITTED` để duyệt, hoặc `APPROVED` để nhận hàng; ngân sách năm còn đủ sau khi cộng số đã chi và số **đã cam kết** của các đơn đã duyệt nhưng chưa nhận |
+| Luồng chính | 1. Quản trị mở đơn `SUBMITTED` và bấm duyệt: hệ thống khoá ngân sách năm, cộng `spent_amount` với tổng `total_cost` của mọi đơn `APPROVED` chưa nhận trong cùng năm (trừ chính đơn đang duyệt) và với tiền đơn này. 2. Nếu còn đủ, đơn sang `APPROVED`. 3. Thủ thư mở đơn đã duyệt, xác nhận nhận hàng: hệ thống khoá ngân sách, kiểm tra số dư lần nữa. 4. Sinh bản sao cho từng cuốn, cấp mã vạch duy nhất, xếp vào ô kệ **thuộc khu có cùng `loan_policy_id` với tài liệu**. 5. Cộng tiền vào ngân sách đã chi, đơn sang `RECEIVED`. 6. Hiển thị danh sách bản sao mới. |
+| Luồng phụ | 2a. Tổng sau khi cộng vượt ngân sách (kể cả phần cam kết): từ chối, đơn giữ nguyên `SUBMITTED`. 4a. Ngân sách không đủ lúc nhận: từ chối, đơn giữ nguyên `APPROVED`. |
+| Ngoại lệ | Ô kệ đầy hoặc không còn ô kệ đúng khu chính sách; đơn sai trạng thái (duyệt `DRAFT`, nhận đơn chưa duyệt); đơn đã nhận trước đó; tài liệu là `EBOOK` nên không có bản sao vật lý. |
 | Điều kiện sau | Bản sao mới ở trạng thái `AVAILABLE`; ngân sách tăng đúng số tiền; không có bản ghi dở dang nếu một bước thất bại. |
 
 Các đặc tả trên cho thấy phần lớn độ phức tạp nằm ở điều kiện trước và ngoại lệ, không ở giao diện. Chương 4 trình bày cách thiết kế đáp ứng những điều kiện đó.
@@ -410,8 +411,8 @@ Chương này mô tả kiến trúc bốn tầng, thiết kế lớp, thiết k�
 |------|-----------|-------------|----------------|
 | Trình bày | 27 trang JSP trong `WEB-INF/views` + `index.jsp` | Hiển thị, định dạng, escape dữ liệu | Không gọi DAO, không chứa nghiệp vụ |
 | Điều khiển | 16 servlet khai báo trong `web.xml` | Đọc và kiểm tra dữ liệu form, gọi service, chọn view, đặt thông báo | Không viết SQL, không tự quyết định luật nghiệp vụ |
-| Nghiệp vụ | 21 lớp trong gói `service` | Kiểm tra luật, phối hợp nhiều DAO, quyết định commit/rollback | Không biết gì về `HttpServletRequest` |
-| Dữ liệu | 14 lớp `Jdbc*Dao` + interface | SQL, ánh xạ `ResultSet` sang record, quản lý transaction | Không ném ngoại lệ servlet, không định dạng hiển thị |
+| Nghiệp vụ | 22 lớp trong gói `service` | Kiểm tra luật, phối hợp nhiều DAO, quyết định commit/rollback | Không biết gì về `HttpServletRequest` |
+| Dữ liệu | 15 lớp `Jdbc*Dao` + 16 interface | SQL, ánh xạ `ResultSet` sang record, quản lý transaction | Không ném ngoại lệ servlet, không định dạng hiển thị |
 
 Chuỗi filter gồm `EncodingFilter` (UTF-8 cho request và response), `AuthFilter` (chặn người chưa đăng nhập), `RoleFilter` (chặn theo vai trò và tiền tố đường dẫn) và `CsrfFilter` (kiểm tra token trên mọi POST). Đặt ở filter giúp ba kiểm tra an toàn không thể bị một servlet mới quên.
 
@@ -431,6 +432,20 @@ Bốn quyết định thiết kế đáng chú ý:
 4. **Enum thay cho chuỗi trạng thái.** `CopyStatus`, `LoanStatus`, `PurchaseState`, `FineType`, `DamageLevel`, `ReservationStatus`, `ReaderType`, `QrPurpose` và `Role` đều là enum, nên lỗi chính tả trạng thái bị chặn ngay khi biên dịch; `CopyStatus`, `LoanStatus` và `PurchaseState` còn mang `canTransitionTo()` nên luật chuyển trạng thái nằm cùng dữ liệu, không rải trong servlet.
 
 Các quan hệ nhiều-nhiều được chuẩn hoá thành bảng trung gian có ngữ nghĩa: `document_author` và `purchase_order_item`.
+
+### 4.2.1. Tầng nghiệp vụ
+
+Gói `quanlythuvien.service` gồm 14 lớp nghiệp vụ, ba nhóm chiến lược và một cặp observer (Hình 4.2a). Ba điểm đáng chú ý:
+
+- **Chính sách mượn là đa hình thật, không phải chuỗi `if`.** `BorrowPolicy` có ba cài đặt `StudentPolicy`, `LecturerPolicy`, `StaffPolicy`; mỗi lớp trả `maxBooks()`, `loanDays()`, `maxRenewals()`. `ReaderService.quotaOf` lấy hạn mức từ đây, còn thời hạn mượn lấy theo chính sách của **tài liệu** (`document_item.loan_policy_id` → `loan_policy.loan_days`); trần gia hạn là `min` của hai chính sách.
+- **Cách tính phạt tách khỏi `FineService`.** `FineService` chỉ biết `FineStrategy`; cài đặt duy nhất hiện tại là `PerDayFineStrategy` (0,5 %/ngày, trần 100 % giá bìa). Đổi công thức chỉ cần thêm một lớp cài đặt.
+- **Thông báo đi qua observer.** `NotificationCenter` giữ danh sách `LibraryObserver`; `NotificationLogObserver` ghi `notification_log`. Một observer hỏng không làm rollback giao dịch nghiệp vụ.
+
+Mỗi lớp service nhận **interface DAO** qua constructor (`LoanDao`, `FineDao`, `PurchaseOrderDao`…), không nhận lớp `Jdbc*Dao` cụ thể; đó là điều kiện để 418 kiểm thử đơn vị chạy được mà không cần MariaDB.
+
+![Hình 4.2a. Biểu đồ lớp tầng nghiệp vụ](diagrams/class-diagram-service.png)
+
+**Điểm chưa hoàn chỉnh, khai báo rõ:** bảng `document_author` đã có trong schema và dữ liệu mẫu nhưng **chưa có form nhập tác giả** — giao diện quản lý tài liệu mới ghi `document_item` và `book_detail`. Bảng được giữ lại cho phần mở rộng, không phải tính năng đã chạy.
 
 ## 4.3. Thiết kế động của luồng mượn
 
@@ -545,7 +560,7 @@ Ba quyết định ở mức CSDL:
 |-----|------------------------|----------------|
 | MVC [6] | Servlet – JSP – record model | Tách hiển thị khỏi nghiệp vụ; sửa giao diện không đụng luật |
 | N-Tier [6] | `web` → `service` → `dao` → CSDL | Thay cách lưu trữ chỉ cần thay lớp DAO |
-| DAO [6] | 14 lớp `Jdbc*Dao` cài đặt interface tương ứng | Cô lập SQL vào một chỗ, service không thấy JDBC |
+| DAO [6] | 15 lớp `Jdbc*Dao` cài đặt interface tương ứng | Cô lập SQL vào một chỗ, service không thấy JDBC |
 | Singleton (mức tiến trình) [7] | `DatabaseConnection` giữ một `HikariDataSource`, tạo trong `AppContextListener` | Một pool cho cả ứng dụng; đóng đúng lúc khi context bị huỷ |
 | Observer [7] | `LibraryObserver` + `NotificationCenter` | Thêm kênh thông báo mà không sửa `LoanService` |
 | Strategy [7] | `PerDayFineStrategy`, `ClockProvider` tiêm vào service | Đổi cách tính phạt và kiểm thử theo thời gian mà không chờ đồng hồ thật |
@@ -596,7 +611,7 @@ Chương này mô tả môi trường, cấu trúc mã nguồn, ba đoạn mã t
 | Thư viện | SLF4J + Logback, JUnit 5 + Mockito + AssertJ; không dùng framework web ngoài Servlet API |
 | Tệp Java | 125 tệp trong `src/main/java`, 50 tệp test |
 | Trang JSP | 27 trang trong `WEB-INF/views` + `index.jsp` chuyển hướng ở gốc |
-| Servlet / Service / DAO | 16 servlet / 21 lớp trong gói `service` / 14 lớp `Jdbc*Dao` |
+| Servlet / Service / DAO | 16 servlet / 22 lớp trong gói `service` / 15 lớp `Jdbc*Dao` |
 
 Toàn bộ ứng dụng không dùng annotation servlet mà khai báo trong `web.xml` (descriptor 3.1). Cách này giữ cấu hình đường dẫn ở một chỗ, dễ đối chiếu với danh sách chức năng, và không phụ thuộc cơ chế quét annotation của container.
 
@@ -605,7 +620,7 @@ Toàn bộ ứng dụng không dùng annotation servlet mà khai báo trong `web
 ```
 src/main/java/quanlythuvien/
 ├── model/        record bất biến: Document, CopyLocation, LoanSummary, FineSummary, ...
-├── dao/          14 lớp Jdbc*Dao + interface + TransactionSupport
+├── dao/          15 lớp Jdbc*Dao + 16 interface + TransactionSupport
 ├── service/      AuthService, LoanService, FineService, ReservationService,
 │                 ProcurementService, ReportService, QrTokenService, ...
 ├── util/         DatabaseConnection (HikariCP), Barcodes, PasswordHasher, Money
@@ -675,7 +690,7 @@ Trang đăng nhập không hiển thị thông tin hệ thống nội bộ; lỗ
 
 ![Hình 5.2. Bảng điều khiển của thủ thư](ui/dashboard.jpg)
 
-Bảng điều khiển gom bốn chỉ số đầu việc trong ngày: phiếu đang mượn, phiếu chờ hậu kiểm, khoản phạt chưa thu và đặt trước đang chờ. Các chỉ số này lấy từ cùng lớp `ReportService` với trang báo cáo, nên không có hai công thức đếm khác nhau.
+Bảng điều khiển gom bốn chỉ số đầu việc trong ngày: phiếu đang mượn, phiếu chờ hậu kiểm, khoản phạt chưa thu và đặt trước đang chờ. Bốn số này đọc bằng một câu lệnh duy nhất trong `JdbcDashboardDao` (bốn truy vấn con trên cùng một round trip), tách khỏi `ReportService` để trang báo cáo giữ bộ lọc riêng; định nghĩa "chưa thu" là `paid = FALSE AND waived_at IS NULL` nên khoản đã miễn không bị tính là nợ.
 
 ![Hình 5.3. Tra cứu tài liệu](ui/catalog.jpg)
 
@@ -683,7 +698,7 @@ Trang tra cứu cho phép tìm theo từ khoá và lọc theo loại tài liệu
 
 ![Hình 5.4. Quản lý mượn trả](ui/loans.jpg)
 
-Danh sách phiếu mượn lọc theo trạng thái và có thao tác trả, gia hạn, hậu kiểm ngay trên từng dòng. Trạng thái quá hạn được cập nhật tự động mỗi lần mở danh sách, nên số liệu không phụ thuộc vào việc có ai chạy tác vụ định kỳ hay không.
+Danh sách phiếu mượn lọc theo trạng thái và có thao tác trả, gia hạn, hậu kiểm ngay trên từng dòng. Trạng thái quá hạn do nhịp quét của `AppContextListener` cập nhật (chạy ngay khi khởi động rồi lặp mỗi 5 phút), nên mở danh sách không còn ghi dữ liệu: các trang đọc chỉ đọc.
 
 ![Hình 5.5. Quản lý phạt](ui/fines.jpg)
 
@@ -691,7 +706,7 @@ Số tiền đã bỏ phần thập phân và nhóm ba chữ số bằng khoản
 
 ![Hình 5.6. Trang từ chối truy cập](ui/forbidden.jpg)
 
-Trang 403 dùng chung cho mọi trường hợp thiếu quyền, có liên kết về trang chủ phù hợp vai trò, tránh để người dùng rơi vào trang trắng.
+Trang 403 dùng chung cho mọi trường hợp thiếu quyền, có liên kết về trang chủ phù hợp vai trò, tránh để người dùng rơi vào trang trắng. Hai trang lỗi còn lại khai trong `web.xml`: 404 cho đường dẫn không tồn tại và 500 cho lỗi máy chủ, cùng một `error-page` bắt `java.lang.Throwable` để không lộ stack trace ra trình duyệt. Đăng xuất là form POST có CSRF token; gọi `GET /logout` trả 405 thay vì đăng xuất ngầm, nên một liên kết hay ảnh từ trang khác không thể đẩy người dùng ra khỏi phiên.
 
 ![Hình 5.7. Giao diện tra cứu ở bề rộng 390 px](ui/mobile-catalog.jpg)
 
@@ -714,6 +729,8 @@ C:\xampp\tomcat\bin\startup.bat
 ```
 
 Thông tin kết nối đọc từ biến môi trường `DB_URL`, `DB_USER`, `DB_PASSWORD`; giá trị mặc định chỉ dành cho máy phát triển và không có mật khẩu nào bị viết cứng trong mã nguồn. Đồ án dùng Maven làm hệ thống build duy nhất nhưng vẫn mở và chạy trực tiếp trong NetBeans: mở thư mục gốc, gắn Tomcat, đặt context path `/quanlythuvien` rồi bấm Run.
+
+Ngoài cách chép WAR thủ công, `Dockerfile` dựng ảnh hai tầng: Maven 3.9 + JDK 17 để build, rồi `tomcat:9-jdk17-temurin` chạy `webapps/ROOT.war`; cấu hình CSDL truyền vào bằng `-e DB_URL=... -e DB_USER=... -e DB_PASSWORD=...`. Ứng dụng dùng `javax.servlet` nên ảnh Tomcat 10 trở lên không dùng được — đây là ràng buộc của servlet API, không phải lựa chọn tuỳ ý.
 
 **Bảng 5.2. Tài khoản dùng thử**
 
@@ -750,9 +767,9 @@ Chương này trình bày kế hoạch kiểm thử, kết quả thực tế và
 
 | Lớp | Công cụ | Câu hỏi trả lời | Số lượng |
 |-----|---------|-----------------|----------|
-| Unit test | JUnit 5 + Mockito | Luật nghiệp vụ đúng chưa, khi không có CSDL? | 411 test trong 50 tệp test |
+| Unit test | JUnit 5 + Mockito | Luật nghiệp vụ đúng chưa, khi không có CSDL? | 418 test trong 50 tệp test |
 | Integration test | JUnit 5 + MariaDB thật qua `DB_IT_URL` | SQL, trigger, transaction có đúng trên CSDL thật? | 10 test trong 4 lớp |
-| Kiểm thử thủ công | Trình duyệt + Tomcat | Người dùng thật có đi hết được luồng không? | 12 ca + 7 bước smoke |
+| Kiểm thử thủ công | Trình duyệt + Tomcat | Người dùng thật có đi hết được luồng không? | 12 ca + 11 bước smoke |
 
 Integration test không dùng Testcontainers mà kết nối tới MariaDB có thật, bật bằng profile `it` và biến `DB_IT_URL`; nếu thiếu biến này, bốn lớp IT tự bỏ qua để `mvn verify` vẫn chạy được trên máy không có CSDL. CI thì bắt buộc chạy IT: một bước kiểm tra số tệp báo cáo và nội dung `tests="0"`, nếu bốn lớp IT không thật sự chạy thì pipeline đỏ — đây là bài học từ một lần CI xanh giả.
 
@@ -764,10 +781,11 @@ Mọi IT tự tạo dữ liệu với tiền tố riêng (`ITL*`, `ITF*`, `ITR*`
 
 | Hạng mục | Kết quả |
 |----------|---------|
-| `mvn clean verify` (unit) | 411 test, 0 lỗi, 0 bỏ qua — BUILD SUCCESS |
-| `mvn verify -Pit` (unit + IT) | 411 test + 10 IT, 0 lỗi — BUILD SUCCESS |
-| Phủ dòng (JaCoCo) | 57,8 % (2.683/4.638 dòng) — ngưỡng yêu cầu 45 % |
-| Phủ nhánh | 47,1 % (719/1.526 nhánh) — ngưỡng yêu cầu 35 % |
+| `mvn clean verify` (unit) | 418 test, 0 lỗi, 0 bỏ qua — BUILD SUCCESS |
+| `mvn verify -Pit` (unit + IT) | 418 test + 10 IT, 0 lỗi — BUILD SUCCESS |
+| Phủ dòng (JaCoCo) | 57,3 % (2.718/4.743 dòng) — ngưỡng yêu cầu 45 % |
+| Phủ nhánh | 46,7 % (725/1.553 nhánh) — ngưỡng yêu cầu 35 % |
+| Phủ khi chạy kèm IT (`verify -Pit`) | 58,5 % dòng (2.780/4.750), 47,3 % nhánh (735/1.553) |
 | Checkstyle | 0 vi phạm |
 | SpotBugs (effort Max) | 0 cảnh báo |
 | PMD | 0 vi phạm |
@@ -818,6 +836,10 @@ Ngoài kiểm thử tự động, đồ án có một lượt smoke test trên T
 | Tải CSV báo cáo | `Content-Type: text/csv`, có `Content-Disposition`, `Cache-Control: no-store` | Đúng |
 | Truy cập `/librarian/reports/` (index) | 404 thay vì CSV rỗng | Đúng |
 | Gửi form không có CSRF token | Bị chặn 403, không có thay đổi dữ liệu | Đúng |
+| Mở `/librarian/dashboard` | Bốn số đầu việc đọc từ CSDL: 6 phiếu đang mượn, 1 chờ hậu kiểm, 2 khoản phạt chưa thu, 1 đặt trước | 200 OK, số khớp dữ liệu |
+| Mở `/catalog/detail?id=DOC001` | Hiện nhan đề, tình trạng và vị trí kệ của từng bản sao | 200 OK |
+| Mở `/khong-ton-tai` | Trang 404 tiếng Việt, không phải trang trắng của Tomcat | 404, có nội dung |
+| `GET /logout`, rồi `POST /logout` có token, rồi POST thiếu token | GET bị từ chối; POST xoá phiên và về `/login`; thiếu token thì 403 | 405 / 302 / 403 |
 
 ## 6.5. Đối chiếu với mục tiêu
 
@@ -825,17 +847,17 @@ Ngoài kiểm thử tự động, đồ án có một lượt smoke test trên T
 
 | Mục tiêu | Bằng chứng | Đạt |
 |---|---|---|
-| M1. Ứng dụng chạy được, bao phủ một vòng nghiệp vụ | 5 module, 16 servlet, 27 trang JSP, smoke test 7 bước trên Tomcat | Đạt |
+| M1. Ứng dụng chạy được, bao phủ một vòng nghiệp vụ | 5 module, 16 servlet, 27 trang JSP, smoke test 11 bước trên Tomcat | Đạt |
 | M2. Nhất quán khi thao tác đồng thời | `TC-IT-03` hai luồng mượn chỉ một thành công; khoá bi quan trong `JdbcLoanDao` | Đạt |
 | M3. Ràng buộc hai lớp | 12 trigger, 22 ràng buộc `CHECK`, 35 khoá ngoại; `TC-IT-02` rollback khi ô kệ đầy | Đạt |
-| M4. Chất lượng mã có kiểm chứng | 411 unit test, 10 IT, phủ 57,8 % dòng, 0 vi phạm Checkstyle/SpotBugs/PMD | Đạt |
+| M4. Chất lượng mã có kiểm chứng | 418 unit test, 10 IT, phủ 57,3 % dòng, 0 vi phạm Checkstyle/SpotBugs/PMD | Đạt |
 
 ## 6.6. Hạn chế của phần kiểm thử
 
 - Chưa đo độ trễ và tải thực tế; chưa có kiểm thử hiệu năng, nên yêu cầu "dưới 2 giây" ở Bảng 3.3 mới chỉ quan sát trên dữ liệu mẫu.
-- Giao diện chưa có kiểm thử tự động, nên một thay đổi JSP có thể làm hỏng hiển thị mà test vẫn xanh.
+- Giao diện chưa có kiểm thử tự động, nên một thay đổi JSP có thể làm hỏng hiển thị mà test vẫn xanh. Lượt rà soát cuối là ví dụ thật: hai record thiếu getter khiến biểu thức EL ném `PropertyNotFoundException`, dashboard và trang chi tiết trả 500 trong khi 418 unit test vẫn xanh; lỗi chỉ lộ khi mở trang thật.
 - CI chưa chạy trên repository thật (đồ án nộp offline), nên cấu hình CI mới được kiểm chứng bằng cách chạy lặp lại các lệnh tương đương ở máy cục bộ.
-- Độ phủ 57,8 % là mức khởi đầu; phần chưa phủ chủ yếu là các servlet và nhánh xử lý lỗi hiếm gặp.
+- Độ phủ 57,3 % là mức khởi đầu; phần chưa phủ chủ yếu là các servlet và nhánh xử lý lỗi hiếm gặp.
 
 # Chương 7. Kết luận
 
@@ -844,7 +866,7 @@ Ngoài kiểm thử tự động, đồ án có một lượt smoke test trên T
 - Hoàn thành năm module với luồng chính chạy được từ giao diện tới CSDL, không có chức năng nào chỉ là giao diện rỗng.
 - Cài đặt đầy đủ bốn loại biểu đồ phân tích (use case, lớp, hoạt động, tuần tự), hai biểu đồ thiết kế (thành phần, triển khai), ba biểu đồ trạng thái và một ERD; tên lớp, tên bảng trong sơ đồ đối chiếu được với mã nguồn.
 - Kiểm soát được tranh chấp dữ liệu: bài kiểm thử hai luồng mượn đồng thời chứng minh chỉ một yêu cầu thành công.
-- Duy trì kỷ luật chất lượng: 411 unit test, 10 integration test, độ phủ dòng 57,8 %, không vi phạm Checkstyle, SpotBugs, PMD.
+- Duy trì kỷ luật chất lượng: 418 unit test, 10 integration test, độ phủ dòng 57,3 %, không vi phạm Checkstyle, SpotBugs, PMD.
 - Các ràng buộc nghiệp vụ quan trọng được bảo vệ hai lớp (service và CSDL), nên dữ liệu vẫn đúng khi có công cụ khác ghi trực tiếp.
 
 ## 7.2. Hạn chế
@@ -852,6 +874,7 @@ Ngoài kiểm thử tự động, đồ án có một lượt smoke test trên T
 - Chưa gửi email thật; thông báo mới dừng ở bảng `notification_log` và hiển thị trong ứng dụng.
 - Báo cáo chưa có biểu đồ trực quan (chỉ bảng số và CSV) và chưa hỗ trợ chọn khoảng thời gian tuỳ ý.
 - Giao diện mới được kiểm tra bằng ảnh chụp ở 390 px, 768 px và 1440 px, chưa thử trên Safari/Firefox thật; bảng nhiều cột phải cuộn ngang trong vùng nội dung trên điện thoại.
+- Bảng `document_author` đã có trong schema và dữ liệu mẫu nhưng chưa có form nhập tác giả: giao diện quản lý tài liệu chỉ ghi `document_item` và `book_detail`. Đây là khoảng trống đã biết, không phải tính năng đang chạy.
 - Luật gia hạn đọc hạn mức từ bảng `loan_policy`, nhưng chưa có màn hình cấu hình chính sách; muốn đổi hạn mức phải sửa dữ liệu trực tiếp.
 - Quy trình hậu kiểm chưa lưu ảnh minh chứng tình trạng sách; chỉ có mức hư hỏng do thủ thư chọn.
 
@@ -883,7 +906,7 @@ Ngoài kiểm thử tự động, đồ án có một lượt smoke test trên T
 1. Cài JDK 17 và MariaDB 10.x. Tạo CSDL `thuvien` với bảng mã `utf8mb4`.
 2. Nạp `src/main/resources/schema.sql` rồi `docs/seed-data.sql` bằng dòng lệnh trong mục 5.5.
 3. Đặt biến môi trường nếu dùng cổng hoặc tài khoản khác: `DB_URL`, `DB_USER`, `DB_PASSWORD`.
-4. Chạy `.\mvnw.cmd -B clean verify` để kiểm tra chất lượng; kết quả mong đợi là BUILD SUCCESS với 411 test.
+4. Chạy `.\mvnw.cmd -B clean verify` để kiểm tra chất lượng; kết quả mong đợi là BUILD SUCCESS với 418 test.
 5. Đóng gói WAR, chép vào `webapps` của Tomcat, đặt tên `quanlythuvien.war` để context là `/quanlythuvien`.
 6. Mở `http://localhost:8080/quanlythuvien/` và đăng nhập bằng tài khoản trong Bảng 5.2.
 

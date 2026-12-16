@@ -3,6 +3,7 @@ package quanlythuvien.web;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import quanlythuvien.dao.ConnectionProvider;
+import quanlythuvien.dao.JdbcLoanDao;
 import quanlythuvien.dao.JdbcReservationDao;
 import quanlythuvien.service.ClockProvider;
 import quanlythuvien.service.NotificationCenter;
@@ -17,13 +18,14 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Application lifecycle for the background reservation sweeps.
+ * Application lifecycle for the background sweeps.
  * <p>
- * A single daemon thread runs {@link ReservationService#expireHolds()} every
- * five minutes, starting shortly after deployment. A failed tick (for example
- * while the database is down) is logged and the next tick retries, so the
- * schedule never stops because of one error. {@link #contextDestroyed} cancels
- * the schedule and waits briefly for the running tick.
+ * A single daemon thread, every five minutes, expires holds that passed their
+ * 72-hour window ({@link ReservationService#expireHolds()}) and moves loans past
+ * their due date to {@code OVERDUE}. A failed tick (for example while the
+ * database is down) is logged and the next tick retries, so the schedule never
+ * stops because of one error. {@link #contextDestroyed} cancels the schedule,
+ * waits briefly for the running tick and closes the connection pool.
  * </p>
  */
 public class AppContextListener implements ServletContextListener {
@@ -54,6 +56,11 @@ public class AppContextListener implements ServletContextListener {
 
     @Override
     public void contextDestroyed(ServletContextEvent event) {
+        stopSweep();
+        closePool();
+    }
+
+    private void stopSweep() {
         if (scheduler == null) {
             return;
         }
@@ -69,6 +76,21 @@ public class AppContextListener implements ServletContextListener {
         }
     }
 
+    /**
+     * Closes the Hikari pool so an undeploy or redeploy does not leak
+     * connections and pool threads. {@code DatabaseConnection} lives in the
+     * web application class loader, so a surviving pool would also keep the
+     * old class loader alive.
+     */
+    private static void closePool() {
+        try {
+            DatabaseConnection.getInstance().closePool();
+            log.info("Database pool closed on context shutdown");
+        } catch (RuntimeException e) {
+            log.warn("Could not close the database pool on shutdown", e);
+        }
+    }
+
     private void sweep() {
         try {
             int expired = service().expireHolds();
@@ -76,11 +98,26 @@ public class AppContextListener implements ServletContextListener {
         } catch (RuntimeException e) {
             log.error("Reservation expiry sweep failed; retrying next tick", e);
         }
+        try {
+            int overdue = loanDao().markOverdue();
+            log.info("Overdue sweep finished, {} loan(s) moved to OVERDUE", overdue);
+        } catch (RuntimeException e) {
+            log.error("Overdue sweep failed; retrying next tick", e);
+        }
+    }
+
+    private static ConnectionProvider provider() {
+        return () -> DatabaseConnection.getInstance().getConnection();
     }
 
     private static ReservationService service() {
-        ConnectionProvider provider = () -> DatabaseConnection.getInstance().getConnection();
+        ConnectionProvider provider = provider();
         return new ReservationService(new JdbcReservationDao(provider), ClockProvider.system());
+    }
+
+    private static JdbcLoanDao loanDao() {
+        ConnectionProvider provider = provider();
+        return new JdbcLoanDao(provider, new JdbcReservationDao(provider));
     }
 
     private Thread newDaemonThread(Runnable runnable) {

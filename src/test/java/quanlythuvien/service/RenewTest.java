@@ -74,7 +74,7 @@ class RenewTest {
         });
         when(loanDao.lockForRenew(connection, LOAN_ID))
                 .thenReturn(Optional.of(new LoanDao.RenewalSnapshot(LOAN_ID, READER_ID, COPY_ID,
-                        DUE, LoanStatus.BORROWED, 0)));
+                        DUE, LoanStatus.BORROWED, 0, STUDENT_LOAN_DAYS, STUDENT_MAX_RENEWALS)));
         when(personDao.find(READER_ID)).thenReturn(Optional.of(profile(READER_ID)));
         when(personDao.find(LIBRARIAN)).thenReturn(Optional.empty());
         when(loanDao.actorRole(connection, READER_ID)).thenReturn(Optional.of(Role.READER));
@@ -106,7 +106,7 @@ class RenewTest {
     void renew_MaxRenewalsReached_Rejected() throws Exception {
         when(loanDao.lockForRenew(connection, LOAN_ID))
                 .thenReturn(Optional.of(new LoanDao.RenewalSnapshot(LOAN_ID, READER_ID, COPY_ID,
-                        DUE, LoanStatus.BORROWED, STUDENT_MAX_RENEWALS)));
+                        DUE, LoanStatus.BORROWED, STUDENT_MAX_RENEWALS, STUDENT_LOAN_DAYS, STUDENT_MAX_RENEWALS)));
 
         assertThatThrownBy(() -> service.renew(LOAN_ID, READER_ID))
                 .isInstanceOf(LibraryException.class)
@@ -144,7 +144,7 @@ class RenewTest {
     void renew_Overdue_Rejected() throws Exception {
         when(loanDao.lockForRenew(connection, LOAN_ID))
                 .thenReturn(Optional.of(new LoanDao.RenewalSnapshot(LOAN_ID, READER_ID, COPY_ID,
-                        TODAY.minusDays(1), LoanStatus.BORROWED, 0)));
+                        TODAY.minusDays(1), LoanStatus.BORROWED, 0, STUDENT_LOAN_DAYS, STUDENT_MAX_RENEWALS)));
 
         assertThatThrownBy(() -> service.renew(LOAN_ID, READER_ID))
                 .isInstanceOf(LibraryException.class)
@@ -158,7 +158,7 @@ class RenewTest {
     void renew_WrongStatus_Rejected() throws Exception {
         when(loanDao.lockForRenew(connection, LOAN_ID))
                 .thenReturn(Optional.of(new LoanDao.RenewalSnapshot(LOAN_ID, READER_ID, COPY_ID,
-                        DUE, LoanStatus.PENDING_INSPECTION, 0)));
+                        DUE, LoanStatus.PENDING_INSPECTION, 0, STUDENT_LOAN_DAYS, STUDENT_MAX_RENEWALS)));
 
         assertThatThrownBy(() -> service.renew(LOAN_ID, READER_ID))
                 .isInstanceOf(LibraryException.class)

@@ -13,9 +13,10 @@ import java.io.IOException;
 /**
  * Ends the current session and returns the visitor to the login page.
  * <p>
- * GET is kept for demo ergonomics; it only invalidates and redirects. Accepted
- * low-risk tradeoff: a GET logout is CSRF-able, but it performs no state change
- * beyond ending the user's own session.
+ * Only POST is accepted: a GET logout can be triggered by any third-party page
+ * with an {@code <img>} tag, and the CSRF filter cannot protect a state change
+ * that arrives as a safe method. The header form carries the session token, so
+ * the request fails with 403 when the token is missing or stale.
  * </p>
  */
 public class LogoutServlet extends HttpServlet {
@@ -25,18 +26,7 @@ public class LogoutServlet extends HttpServlet {
     private static final Logger log = LoggerFactory.getLogger(LogoutServlet.class);
 
     @Override
-    protected void doGet(HttpServletRequest request, HttpServletResponse response)
-            throws IOException {
-        logout(request, response);
-    }
-
-    @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
-            throws IOException {
-        logout(request, response);
-    }
-
-    private void logout(HttpServletRequest request, HttpServletResponse response)
             throws IOException {
         HttpSession session = request.getSession(false);
         if (session != null) {

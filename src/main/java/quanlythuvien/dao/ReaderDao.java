@@ -51,14 +51,16 @@ public interface ReaderDao {
      *
      * @param form            validated form carrying the person id
      * @param maxBooksAllowed quota to store
+     * @param actorId         librarian writing, stored as {@code @audit_actor}
      */
-    void update(ReaderForm form, int maxBooksAllowed);
+    void update(ReaderForm form, int maxBooksAllowed, String actorId);
 
     /**
      * Toggles {@code reader_detail.active}.
      *
      * @param personId person primary key
      * @param active   new card active flag
+     * @param actorId  librarian writing, stored as {@code @audit_actor}
      */
-    void setActive(String personId, boolean active);
+    void setActive(String personId, boolean active, String actorId);
 }

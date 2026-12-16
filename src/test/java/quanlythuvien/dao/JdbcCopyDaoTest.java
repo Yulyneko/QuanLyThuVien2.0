@@ -25,16 +25,21 @@ class JdbcCopyDaoTest {
     private static final String DOCUMENT_ID = "DOC1";
     private static final String BARCODE = "BC-100";
     private static final String SLOT_ID = "SL1";
+    private static final String POLICY_ID = "LP1";
 
     private FakeJdbc connection;
     private FakeJdbc lockStatement;
     private FakeJdbc countStatement;
     private FakeJdbc insertStatement;
     private FakeJdbc capacityStatement;
+    private FakeJdbc slotPolicyStatement;
+    private FakeJdbc documentPolicyStatement;
     private FakeJdbc slotsStatement;
     private FakeJdbc lockResult;
     private FakeJdbc countResult;
     private FakeJdbc capacityResult;
+    private FakeJdbc slotPolicyResult;
+    private FakeJdbc documentPolicyResult;
     private FakeJdbc slotsResult;
     private JdbcCopyDao dao;
 
@@ -45,15 +50,21 @@ class JdbcCopyDaoTest {
         countStatement = FakeJdbc.create();
         insertStatement = FakeJdbc.create();
         capacityStatement = FakeJdbc.create();
+        slotPolicyStatement = FakeJdbc.create();
+        documentPolicyStatement = FakeJdbc.create();
         slotsStatement = FakeJdbc.create();
         lockResult = FakeJdbc.create();
         countResult = FakeJdbc.create();
         capacityResult = FakeJdbc.create();
+        slotPolicyResult = FakeJdbc.create();
+        documentPolicyResult = FakeJdbc.create();
         slotsResult = FakeJdbc.create();
         connection.on("prepareStatement", args -> statementFor((String) args[0]));
         lockStatement.on("executeQuery", args -> lockResult.proxy(ResultSet.class));
         countStatement.on("executeQuery", args -> countResult.proxy(ResultSet.class));
         capacityStatement.on("executeQuery", args -> capacityResult.proxy(ResultSet.class));
+        slotPolicyStatement.on("executeQuery", args -> slotPolicyResult.proxy(ResultSet.class));
+        documentPolicyStatement.on("executeQuery", args -> documentPolicyResult.proxy(ResultSet.class));
         slotsStatement.on("executeQuery", args -> slotsResult.proxy(ResultSet.class));
         dao = new JdbcCopyDao(() -> connection.proxy(Connection.class));
     }
@@ -68,10 +79,12 @@ class JdbcCopyDaoTest {
 
         assertThat(copyId).startsWith("CPY").hasSize(11);
         List<String> sql = preparedSql();
-        assertThat(sql).hasSize(3);
+        assertThat(sql).hasSize(5);
         assertThat(sql.get(0)).contains("FOR UPDATE");
-        assertThat(sql.get(1)).contains("COUNT(*)");
-        assertThat(sql.get(2)).contains("INSERT INTO document_copy");
+        assertThat(sql.get(1)).contains("z.loan_policy_id");
+        assertThat(sql.get(2)).contains("loan_policy_id FROM document_item");
+        assertThat(sql.get(3)).contains("COUNT(*)");
+        assertThat(sql.get(4)).contains("INSERT INTO document_copy");
         assertThat(connection.calls("setAutoCommit").get(0)).containsExactly(false);
         assertThat(connection.calls("setAutoCommit").get(1)).containsExactly(true);
         assertThat(connection.count("commit")).isEqualTo(1);
@@ -142,6 +155,44 @@ class JdbcCopyDaoTest {
         assertThat(preparedSql()).noneMatch(sql -> sql.contains("COUNT(*)"));
         assertThat(preparedSql()).noneMatch(sql -> sql.contains("INSERT INTO document_copy"));
         assertThat(connection.count("rollback")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("a slot in a zone of another policy aborts without insert")
+    void addCopy_PolicyMismatch_AbortsWithoutInsert() {
+        stubSlotPolicies("LP2", POLICY_ID);
+        lockResult.sequence("next", true, false);
+        lockResult.result("getInt", 5);
+
+        assertThatThrownBy(() -> dao.addCopy(DOCUMENT_ID, BARCODE, SLOT_ID))
+                .isInstanceOf(SlotPolicyMismatchException.class)
+                .hasMessageContaining(SLOT_ID);
+        assertThat(preparedSql()).noneMatch(sql -> sql.contains("INSERT INTO document_copy"));
+        assertThat(connection.count("rollback")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("a hold-area slot has no policy and is rejected")
+    void addCopy_HoldAreaSlot_AbortsWithoutInsert() {
+        stubSlotPolicies(null, POLICY_ID);
+        lockResult.sequence("next", true, false);
+        lockResult.result("getInt", 5);
+
+        assertThatThrownBy(() -> dao.addCopy(DOCUMENT_ID, BARCODE, SLOT_ID))
+                .isInstanceOf(SlotPolicyMismatchException.class);
+        assertThat(preparedSql()).noneMatch(sql -> sql.contains("INSERT INTO document_copy"));
+    }
+
+    @Test
+    @DisplayName("a slot row whose zone is missing fails as SlotMissingException")
+    void addCopy_SlotWithoutZone_ThrowsSlotMissing() {
+        stubSlotPolicies("LP1", POLICY_ID);
+        slotPolicyResult.sequence("next", false);
+        lockResult.sequence("next", true, false);
+        lockResult.result("getInt", 5);
+
+        assertThatThrownBy(() -> dao.addCopy(DOCUMENT_ID, BARCODE, SLOT_ID))
+                .isInstanceOf(SlotMissingException.class);
     }
 
     @Test
@@ -223,6 +274,12 @@ class JdbcCopyDaoTest {
         if (sql.contains("FOR UPDATE")) {
             return lockStatement.proxy(PreparedStatement.class);
         }
+        if (sql.contains("z.loan_policy_id FROM slot")) {
+            return slotPolicyStatement.proxy(PreparedStatement.class);
+        }
+        if (sql.contains("loan_policy_id FROM document_item")) {
+            return documentPolicyStatement.proxy(PreparedStatement.class);
+        }
         if (sql.contains("COUNT(*)")) {
             return countStatement.proxy(PreparedStatement.class);
         }
@@ -236,10 +293,18 @@ class JdbcCopyDaoTest {
     }
 
     private void stubSlot(int capacity, int used) {
+        stubSlotPolicies(POLICY_ID, POLICY_ID);
         lockResult.sequence("next", true, false);
         lockResult.result("getInt", capacity);
         countResult.sequence("next", true, false);
         countResult.result("getInt", used);
+    }
+
+    private void stubSlotPolicies(String slotPolicy, String documentPolicy) {
+        slotPolicyResult.sequence("next", true, false);
+        slotPolicyResult.result("getString", slotPolicy);
+        documentPolicyResult.sequence("next", true, false);
+        documentPolicyResult.result("getString", documentPolicy);
     }
 
     private List<String> preparedSql() {

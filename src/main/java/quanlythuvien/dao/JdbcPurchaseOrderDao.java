@@ -12,7 +12,6 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Types;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -84,29 +83,22 @@ public final class JdbcPurchaseOrderDao implements PurchaseOrderDao {
     private static final String ADD_SPENT =
             "UPDATE budget SET spent_amount = spent_amount + ? WHERE id = ?";
 
+    private static final String COMMITTED_COST =
+            "SELECT COALESCE(SUM(total_cost), 0) FROM purchase_order "
+                    + "WHERE status = 'APPROVED' AND id <> ? AND YEAR(order_date) = ?";
+
+    private static final String DOCUMENT_POLICY =
+            "SELECT loan_policy_id FROM document_item WHERE id = ?";
+
     private static final String FREE_SLOT =
             "SELECT s.id FROM slot s "
                     + "JOIN shelf sh ON sh.id = s.shelf_id "
                     + "JOIN zone z ON z.id = sh.zone_id "
-                    + "WHERE z.is_hold_area = FALSE "
+                    + "WHERE z.loan_policy_id = ? "
                     + "AND (SELECT COUNT(*) FROM document_copy c "
                     + "WHERE c.slot_id = s.id AND c.status <> 'DISCARDED') < s.capacity "
                     + "ORDER BY s.id LIMIT 1 FOR UPDATE";
 
-    private static final String SUMMARY_SELECT =
-            "SELECT o.id, o.supplier_id, s.name AS supplier_name, o.order_date, o.status, "
-                    + "o.total_cost, o.created_by, o.approved_by, o.approved_at, o.received_at, "
-                    + "o.cancel_reason "
-                    + "FROM purchase_order o JOIN supplier s ON s.id = o.supplier_id";
-
-    private static final String STATUS_FILTER = " WHERE (? IS NULL OR o.status = ?)";
-
-    private static final String COUNT_SQL =
-            "SELECT COUNT(*) FROM purchase_order WHERE (? IS NULL OR status = ?)";
-
-    private static final String ORDER_BY = " ORDER BY o.order_date DESC, o.id DESC";
-
-    private static final int FILTER_BIND_COUNT = 2;
 
     private final ConnectionProvider connectionProvider;
 
@@ -161,7 +153,7 @@ public final class JdbcPurchaseOrderDao implements PurchaseOrderDao {
             statement.setString(2, draft.supplierId());
             statement.setObject(3, draft.orderDate());
             statement.setBigDecimal(4, draft.totalCost());
-            setNullableString(statement, 5, draft.createdBy());
+            PurchaseOrderQueries.setNullableString(statement, 5, draft.createdBy());
             statement.executeUpdate();
         }
         return orderId;
@@ -315,10 +307,41 @@ public final class JdbcPurchaseOrderDao implements PurchaseOrderDao {
     }
 
     @Override
-    public Optional<String> lockSlotWithRoom(Connection connection) throws SQLException {
+    public Optional<String> lockSlotWithRoom(Connection connection, String loanPolicyId)
+            throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(FREE_SLOT)) {
+            statement.setString(1, loanPolicyId);
             try (ResultSet resultSet = statement.executeQuery()) {
                 return resultSet.next() ? Optional.of(resultSet.getString(1)) : Optional.empty();
+            }
+        }
+    }
+
+    @Override
+    public BigDecimal committedCost(Connection connection, int fiscalYear, String excludeOrderId)
+            throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(COMMITTED_COST)) {
+            statement.setString(1, excludeOrderId);
+            statement.setInt(2, fiscalYear);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (!resultSet.next()) {
+                    return BigDecimal.ZERO;
+                }
+                BigDecimal sum = resultSet.getBigDecimal(1);
+                return sum == null ? BigDecimal.ZERO : sum;
+            }
+        }
+    }
+
+    @Override
+    public Optional<String> loanPolicyOfDocument(Connection connection, String documentId)
+            throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(DOCUMENT_POLICY)) {
+            statement.setString(1, documentId);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                return resultSet.next()
+                        ? Optional.ofNullable(resultSet.getString(1))
+                        : Optional.empty();
             }
         }
     }
@@ -346,11 +369,8 @@ public final class JdbcPurchaseOrderDao implements PurchaseOrderDao {
         String statusName = status == null ? null : status.name();
         int pageNumber = Math.max(page, 1);
         int pageSize = Math.max(size, 1);
-        long offset = (long) (pageNumber - 1) * pageSize;
         try (Connection connection = connectionProvider.getConnection()) {
-            long total = count(connection, statusName);
-            List<PurchaseOrder> orders = readPage(connection, statusName, pageSize, offset);
-            return new Page<>(orders, pageNumber, pageSize, total);
+            return PurchaseOrderQueries.page(connection, statusName, pageNumber, pageSize);
         } catch (SQLException e) {
             throw new DataAccessException(READ_FAILED, e);
         }
@@ -362,85 +382,15 @@ public final class JdbcPurchaseOrderDao implements PurchaseOrderDao {
             return Optional.empty();
         }
         String id = orderId.trim();
-        String sql = SUMMARY_SELECT + " WHERE o.id = ?";
-        try (Connection connection = connectionProvider.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, id);
-            try (ResultSet resultSet = statement.executeQuery()) {
-                if (!resultSet.next()) {
-                    return Optional.empty();
-                }
-                PurchaseOrder header = mapOrder(resultSet, List.of());
-                return Optional.of(withItems(header, items(connection, id)));
+        try (Connection connection = connectionProvider.getConnection()) {
+            Optional<PurchaseOrder> header = PurchaseOrderQueries.header(connection, id);
+            if (header.isEmpty()) {
+                return Optional.empty();
             }
+            return Optional.of(PurchaseOrderQueries.withItems(header.get(),
+                    items(connection, id)));
         } catch (SQLException e) {
             throw new DataAccessException(LOOKUP_FAILED, e);
         }
-    }
-
-    private static PurchaseOrder withItems(PurchaseOrder header, List<PurchaseItem> items) {
-        return new PurchaseOrder(header.id(), header.supplierId(), header.supplierName(),
-                header.orderDate(), header.status(), header.totalCost(), header.createdBy(),
-                header.approvedBy(), header.approvedAt(), header.receivedAt(),
-                header.cancelReason(), items);
-    }
-
-    private static long count(Connection connection, String statusName) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(COUNT_SQL)) {
-            bindStatus(statement, statusName, 1);
-            try (ResultSet resultSet = statement.executeQuery()) {
-                return resultSet.next() ? resultSet.getLong(1) : 0L;
-            }
-        }
-    }
-
-    private static List<PurchaseOrder> readPage(Connection connection, String statusName,
-                                                int size, long offset) throws SQLException {
-        List<PurchaseOrder> orders = new ArrayList<>();
-        String sql = SUMMARY_SELECT + STATUS_FILTER + ORDER_BY + " LIMIT ? OFFSET ?";
-        try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            int next = bindStatus(statement, statusName, 1);
-            statement.setInt(next, size);
-            statement.setLong(next + 1, offset);
-            try (ResultSet resultSet = statement.executeQuery()) {
-                while (resultSet.next()) {
-                    orders.add(mapOrder(resultSet, List.of()));
-                }
-            }
-        }
-        return orders;
-    }
-
-    private static int bindStatus(PreparedStatement statement, String statusName, int start)
-            throws SQLException {
-        setNullableString(statement, start, statusName);
-        setNullableString(statement, start + 1, statusName);
-        return start + FILTER_BIND_COUNT;
-    }
-
-    private static void setNullableString(PreparedStatement statement, int index, String value)
-            throws SQLException {
-        if (value == null) {
-            statement.setNull(index, Types.VARCHAR);
-            return;
-        }
-        statement.setString(index, value);
-    }
-
-    private static PurchaseOrder mapOrder(ResultSet resultSet, List<PurchaseItem> items)
-            throws SQLException {
-        return new PurchaseOrder(
-                resultSet.getString("id"),
-                resultSet.getString("supplier_id"),
-                resultSet.getString("supplier_name"),
-                resultSet.getObject("order_date", LocalDate.class),
-                PurchaseState.valueOf(resultSet.getString("status")),
-                resultSet.getBigDecimal("total_cost"),
-                resultSet.getString("created_by"),
-                resultSet.getString("approved_by"),
-                resultSet.getObject("approved_at", LocalDateTime.class),
-                resultSet.getObject("received_at", LocalDateTime.class),
-                resultSet.getString("cancel_reason"),
-                items);
     }
 }

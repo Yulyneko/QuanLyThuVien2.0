@@ -121,7 +121,7 @@ class ReaderServletTest {
         new StubReaderServlet(readerService).doPost(request, response);
 
         verify(response).sendError(HttpServletResponse.SC_BAD_REQUEST);
-        verify(readerDao, never()).setActive(anyString(), anyBoolean());
+        verify(readerDao, never()).setActive(anyString(), anyBoolean(), any());
     }
 
     @Test

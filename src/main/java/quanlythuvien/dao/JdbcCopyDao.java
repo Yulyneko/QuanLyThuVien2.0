@@ -39,6 +39,15 @@ public final class JdbcCopyDao implements CopyDao {
     private static final String SLOT_CAPACITY =
             "SELECT capacity FROM slot WHERE id = ?";
 
+    private static final String SLOT_POLICY =
+            "SELECT z.loan_policy_id FROM slot s "
+                    + "JOIN shelf sh ON sh.id = s.shelf_id "
+                    + "JOIN zone z ON z.id = sh.zone_id "
+                    + "WHERE s.id = ?";
+
+    private static final String DOCUMENT_POLICY =
+            "SELECT loan_policy_id FROM document_item WHERE id = ?";
+
     private static final String SLOTS_SQL =
             "SELECT s.id, CONCAT(s.id, ' - ', sh.name) AS label "
                     + "FROM slot s JOIN shelf sh ON sh.id = s.shelf_id "
@@ -67,6 +76,7 @@ public final class JdbcCopyDao implements CopyDao {
             try {
                 connection.setAutoCommit(false);
                 int capacity = lockCapacity(connection, slotId);
+                requirePolicyMatch(connection, documentId, slotId);
                 int used = countInSlot(connection, slotId);
                 if (used >= capacity) {
                     throw new SlotFullException(slotId, capacity);
@@ -160,6 +170,54 @@ public final class JdbcCopyDao implements CopyDao {
                     throw new SlotMissingException(slotId);
                 }
                 return resultSet.getInt(1);
+            }
+        }
+    }
+
+    /**
+     * Rejects a slot whose zone policy differs from the document policy (BR-06).
+     * <p>
+     * A hold area has no {@code loan_policy_id}: its slots are reservation
+     * shelves, not storage, so a copy is never placed there by hand.
+     * </p>
+     *
+     * @param connection transaction connection
+     * @param documentId document the copy belongs to
+     * @param slotId     slot chosen by the librarian
+     * @throws SQLException                when a lookup query fails
+     * @throws SlotMissingException        when the slot has no zone in the query
+     * @throws SlotPolicyMismatchException when the two policies differ
+     */
+    private static void requirePolicyMatch(Connection connection, String documentId, String slotId)
+            throws SQLException {
+        String slotPolicy = slotPolicy(connection, slotId);
+        String documentPolicy = documentPolicy(connection, documentId);
+        if (!Objects.equals(slotPolicy, documentPolicy)) {
+            throw new SlotPolicyMismatchException(slotId, slotPolicy, documentPolicy);
+        }
+    }
+
+    private static String slotPolicy(Connection connection, String slotId) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(SLOT_POLICY)) {
+            statement.setString(1, slotId);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (!resultSet.next()) {
+                    throw new SlotMissingException(slotId);
+                }
+                return resultSet.getString(1);
+            }
+        }
+    }
+
+    private static String documentPolicy(Connection connection, String documentId)
+            throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(DOCUMENT_POLICY)) {
+            statement.setString(1, documentId);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (!resultSet.next()) {
+                    throw new DataAccessException("Không tìm thấy tài liệu " + documentId, null);
+                }
+                return resultSet.getString(1);
             }
         }
     }

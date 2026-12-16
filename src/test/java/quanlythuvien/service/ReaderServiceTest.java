@@ -35,6 +35,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class ReaderServiceTest {
 
     private static final String READER_ID = "P-READER";
+    private static final String ACTOR = "P-LIBRARIAN";
     private static final String CARD_NUMBER = "CARD-001";
     private static final LocalDate MEMBERSHIP = LocalDate.of(2024, 9, 1);
     private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
@@ -95,10 +96,10 @@ class ReaderServiceTest {
     void lock_TogglesCardActiveFlag() {
         personDao.put(profile(ReaderType.STUDENT, true));
 
-        service.lock(READER_ID, true);
+        service.lock(READER_ID, true, ACTOR);
         assertThat(readerDao.active).isFalse();
 
-        service.lock(READER_ID, false);
+        service.lock(READER_ID, false, ACTOR);
         assertThat(readerDao.active).isTrue();
     }
 
@@ -158,7 +159,7 @@ class ReaderServiceTest {
         ReaderForm form = validForm();
         form.setPassword("");
 
-        service.update(READER_ID, form);
+        service.update(READER_ID, form, ACTOR);
 
         assertThat(readerDao.lastForm).isSameAs(form);
         assertThat(form.getPasswordHash()).isNull();
@@ -170,7 +171,7 @@ class ReaderServiceTest {
         ReaderForm form = validForm();
         form.setPassword("moikhoa123");
 
-        service.update(READER_ID, form);
+        service.update(READER_ID, form, ACTOR);
 
         assertThat(new AuthService().verifyPassword(form.getPasswordHash(), "moikhoa123"))
                 .isTrue();
@@ -179,7 +180,7 @@ class ReaderServiceTest {
     @Test
     @DisplayName("lock on an unknown reader throws LibraryException")
     void lock_WithUnknownReader_ThrowsLibraryException() {
-        assertThatThrownBy(() -> service.lock("PSNKHONGTONTAI", true))
+        assertThatThrownBy(() -> service.lock("PSNKHONGTONTAI", true, ACTOR))
                 .isInstanceOf(LibraryException.class)
                 .hasMessage("Không tìm thấy độc giả");
         assertThat(readerDao.lockCalls).isZero();
@@ -336,13 +337,13 @@ class ReaderServiceTest {
         }
 
         @Override
-        public void update(ReaderForm form, int maxBooksAllowed) {
+        public void update(ReaderForm form, int maxBooksAllowed, String actorId) {
             lastForm = form;
             lastMaxBooks = maxBooksAllowed;
         }
 
         @Override
-        public void setActive(String personId, boolean active) {
+        public void setActive(String personId, boolean active, String actorId) {
             lockCalls++;
             this.active = active;
         }

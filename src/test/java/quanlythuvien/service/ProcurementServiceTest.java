@@ -52,6 +52,7 @@ class ProcurementServiceTest {
     private static final String DOC_ONE = "DOC1";
     private static final String DOC_TWO = "DOC2";
     private static final String SLOT = "Z1-K01-D02-O04";
+    private static final String POLICY = "LP1";
     private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final Instant NOW = Instant.parse("2026-12-10T03:00:00Z");
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 10);
@@ -84,6 +85,8 @@ class ProcurementServiceTest {
             return work.run(connection);
         });
         when(orderDao.supplierExists(any(), any())).thenReturn(true);
+        when(orderDao.committedCost(any(), anyInt(), any())).thenReturn(BigDecimal.ZERO);
+        when(orderDao.loanPolicyOfDocument(any(), any())).thenReturn(Optional.of(POLICY));
     }
 
     @Test
@@ -153,13 +156,29 @@ class ProcurementServiceTest {
     }
 
     @Test
+    @DisplayName("approve cong ca tien da cam ket cua don da duyet nhung chua nhan")
+    void approve_CountsCommittedOrdersOfTheSameYear() throws Exception {
+        givenOrder(PurchaseState.SUBMITTED);
+        when(orderDao.lockBudget(connection, FISCAL_YEAR))
+                .thenReturn(Optional.of(budget("B1", "300000.00", "0.00")));
+        when(orderDao.committedCost(connection, FISCAL_YEAR, ORDER_ID))
+                .thenReturn(new BigDecimal("200000.00"));
+
+        assertThatThrownBy(() -> service.approve(ORDER_ID, ADMIN))
+                .isInstanceOf(LibraryException.class)
+                .hasMessageContaining("cam kết");
+
+        verify(orderDao, never()).markApproved(any(), any(), any(), any());
+    }
+
+    @Test
     @DisplayName("receive tao dung so ban sao, barcode duy nhat va cong ngan sach")
     void receive_CreatesCopiesAndDebitsBudget() throws Exception {
         givenOrder(PurchaseState.APPROVED);
         when(orderDao.items(connection, ORDER_ID)).thenReturn(items());
         when(orderDao.lockBudget(connection, FISCAL_YEAR))
                 .thenReturn(Optional.of(budget("B1", "1000000.00", "50000.00")));
-        when(orderDao.lockSlotWithRoom(connection)).thenReturn(Optional.of(SLOT));
+        when(orderDao.lockSlotWithRoom(connection, POLICY)).thenReturn(Optional.of(SLOT));
 
         service.receive(ORDER_ID, LIBRARIAN);
 
@@ -187,7 +206,7 @@ class ProcurementServiceTest {
         when(orderDao.items(connection, ORDER_ID)).thenReturn(items());
         when(orderDao.lockBudget(connection, FISCAL_YEAR))
                 .thenReturn(Optional.of(budget("B1", "1000000.00", "0.00")));
-        when(orderDao.lockSlotWithRoom(connection))
+        when(orderDao.lockSlotWithRoom(connection, POLICY))
                 .thenReturn(Optional.of(SLOT), Optional.empty());
 
         assertThatThrownBy(() -> service.receive(ORDER_ID, LIBRARIAN))

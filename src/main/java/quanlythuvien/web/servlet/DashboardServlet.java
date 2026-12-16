@@ -3,8 +3,10 @@ package quanlythuvien.web.servlet;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import quanlythuvien.dao.DataAccessException;
+import quanlythuvien.dao.JdbcDashboardDao;
 import quanlythuvien.dao.JdbcDocumentDao;
 import quanlythuvien.service.CatalogService;
+import quanlythuvien.service.DashboardService;
 import quanlythuvien.util.DatabaseConnection;
 
 import javax.servlet.ServletException;
@@ -14,10 +16,12 @@ import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 
 /**
- * Catalog dashboard for librarians, admins and readers.
+ * Dashboard for librarians, admins and readers.
  * <p>
- * Controller ruling R2: only catalog counters are shown here. Loan and fine
- * counters are wired in Task 13; this servlet never fabricates them.
+ * Two blocks are rendered from real data: the catalog counters (documents,
+ * copies, categories) and the work queue (loans out, returns to inspect, unpaid
+ * fines, pending reservations). When a counter cannot be read the request ends
+ * with the 500 error page instead of a half-filled page.
  * </p>
  */
 public class DashboardServlet extends HttpServlet {
@@ -28,6 +32,7 @@ public class DashboardServlet extends HttpServlet {
 
     private static final String VIEW = "/WEB-INF/views/dashboard.jsp";
     private static final String ATTR_STATS = "stats";
+    private static final String ATTR_QUEUE = "workQueue";
 
     /**
      * Catalog service for this request. Constructed per request so the servlet
@@ -40,14 +45,25 @@ public class DashboardServlet extends HttpServlet {
                 () -> DatabaseConnection.getInstance().getConnection()));
     }
 
+    /**
+     * Work-queue service for this request.
+     *
+     * @return dashboard service backed by the pooled database
+     */
+    protected DashboardService dashboardService() {
+        return new DashboardService(new JdbcDashboardDao(
+                () -> DatabaseConnection.getInstance().getConnection()));
+    }
+
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         try {
             request.setAttribute(ATTR_STATS, catalogService().stats());
+            request.setAttribute(ATTR_QUEUE, dashboardService().workQueue());
             request.getRequestDispatcher(VIEW).forward(request, response);
         } catch (DataAccessException e) {
-            log.error("Dashboard catalog counters failed", e);
+            log.error("Dashboard counters failed", e);
             response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
         }
     }

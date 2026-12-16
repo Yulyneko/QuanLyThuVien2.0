@@ -5,6 +5,7 @@ Nguồn nội dung: `QuanLyThuVien/docs/phan-tich-nghiep-vu-v4.md` (trong repo: 
 | Tệp | Nội dung | Kích thước PNG |
 |---|---|---|
 | `class-diagram.puml` / `.png` | 29 kiểu của gói `quanlythuvien.model`: 18 record, 9 enum, 2 lớp biểu mẫu; không có abstract class/interface trong gói. Hai quan hệ thật: `PurchaseOrder` → `PurchaseItem`, `ReaderType` → `BorrowPolicy` | 1210×1547 |
+| `class-diagram-service.puml` / `.png` | Tầng nghiệp vụ: 14 lớp `service`, `BorrowPolicy` + 3 chính sách độc giả, `FineStrategy` + `PerDayFineStrategy`, `LibraryObserver` + `NotificationLogObserver`; quan hệ dùng/implement thật, không vẽ DAO | 1229×333 |
 | `usecase-workflow.html` / `.png` | 28 use case, 5 lane, 6 chặng; UC-16 tự lấy bằng QR, UC-18 hết hạn giữ, UC-19 huỷ đặt trước | 2691×2561 |
 | `activity-checkout.html` / `.png` | Luồng hoạt động mượn sách tại quầy: 4 lane (quầy, web+nghiệp vụ, CSDL, nhánh từ chối), 8 bước, khoá bản sao → khoá độc giả | 2600×2000 |
 | `sequence-checkout.html` / `.png` | Tuần tự `CheckoutServlet` → `LoanService` → `LoanDao.inTransaction` → `lockCopy`/`lockReader` → `promoteToAvailable` → commit | 2800×2320 |
@@ -23,9 +24,11 @@ Biểu đồ lớp (PlantUML 1.2024.7, có sẵn JDK 17+):
 
 ```powershell
 java -Djava.awt.headless=true -jar $env:TEMP\plantuml.jar -charset UTF-8 -tpng docs\diagrams\class-diagram.puml
+java -Djava.awt.headless=true -jar $env:TEMP\plantuml.jar -charset UTF-8 -tpng docs\diagrams\class-diagram-service.puml
+java -Djava.awt.headless=true -jar $env:TEMP\plantuml.jar -charset UTF-8 -tpng docs\diagrams\erd.puml
 ```
 
-Nội dung `.puml` chép từ `src/main/java/quanlythuvien/model/*.java`: mỗi record là một khung với đúng các component, mỗi enum liệt kê đúng hằng số. Khi thêm/bớt trường trong gói `model`, sửa `.puml` rồi render lại; không sửa PNG trực tiếp.
+Nội dung `.puml` chép từ `src/main/java/quanlythuvien/model/*.java` (biểu đồ miền) và từ constructor của các lớp trong `src/main/java/quanlythuvien/service/**` (biểu đồ tầng nghiệp vụ). Khi thêm/bớt trường trong gói `model` hoặc đổi phụ thuộc của service, sửa `.puml` rồi render lại; không sửa PNG trực tiếp. Máy không có Graphviz nên cả ba tệp dùng `!pragma layout smetana`.
 
 Các hình còn lại (`usecase-workflow`, `activity-checkout`, `sequence-checkout`, `component`, `deployment`, `lifecycle-*`) sinh bằng archify 3.2.0 từ candidate trong `.archify/` trên máy tác giả; nếu cần sửa, mở `.html` tương ứng rồi chụp lại PNG ở `?embed=1&theme=light` (Chrome headless) và cắt viền thừa.
 

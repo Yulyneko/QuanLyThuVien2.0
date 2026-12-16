@@ -33,6 +33,7 @@ class JdbcPurchaseOrderDaoTest {
     private static final String LIBRARIAN = "LIB1";
     private static final String ADMIN = "ADM1";
     private static final String DOCUMENT_ID = "DOC1";
+    private static final String POLICY_ID = "LP2";
     private static final String SLOT_ID = "Z1-K01-D02-O04";
     private static final int FISCAL_YEAR = 2026;
     private static final int QUANTITY = 2;
@@ -305,16 +306,16 @@ class JdbcPurchaseOrderDaoTest {
         resultSet.sequence("next", true, false);
         resultSet.result("getString", SLOT_ID);
 
-        assertThat(dao.lockSlotWithRoom(connection.proxy(Connection.class))).contains(SLOT_ID);
+        assertThat(dao.lockSlotWithRoom(connection.proxy(Connection.class), POLICY_ID)).contains(SLOT_ID);
         assertThat(preparedSql()).containsExactly(
                 "SELECT s.id FROM slot s "
                         + "JOIN shelf sh ON sh.id = s.shelf_id "
                         + "JOIN zone z ON z.id = sh.zone_id "
-                        + "WHERE z.is_hold_area = FALSE "
+                        + "WHERE z.loan_policy_id = ? "
                         + "AND (SELECT COUNT(*) FROM document_copy c "
                         + "WHERE c.slot_id = s.id AND c.status <> 'DISCARDED') < s.capacity "
                         + "ORDER BY s.id LIMIT 1 FOR UPDATE");
-        assertThat(statement.calls("setString")).isEmpty();
+        assertThat(statement.calls("setString")).hasSize(1);
     }
 
     @Test
@@ -322,7 +323,7 @@ class JdbcPurchaseOrderDaoTest {
     void lockSlotWithRoom_AllFull_ReturnsEmpty() throws Exception {
         resultSet.sequence("next", false);
 
-        assertThat(dao.lockSlotWithRoom(connection.proxy(Connection.class))).isEmpty();
+        assertThat(dao.lockSlotWithRoom(connection.proxy(Connection.class), POLICY_ID)).isEmpty();
     }
 
     @Test

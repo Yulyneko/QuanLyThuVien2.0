@@ -161,14 +161,47 @@ public interface PurchaseOrderDao {
     void addSpent(Connection connection, String budgetId, BigDecimal amount) throws SQLException;
 
     /**
-     * Locks the first slot with free capacity, ordered by slot id, so the
-     * allocation is deterministic (R42).
+     * Sums the totals of the approved orders of one fiscal year that are not
+     * received yet (R41).
+     * <p>
+     * Approval reserves money: without this sum two approved orders could each
+     * fit the remaining budget on their own and only the second receiving would
+     * fail. Receiving moves the amount from committed to spent, cancelling an
+     * approved order releases it.
+     * </p>
      *
-     * @param connection transaction connection
-     * @return slot primary key, or empty when every slot is full
+     * @param connection     transaction connection
+     * @param fiscalYear     year taken from {@code order_date}
+     * @param excludeOrderId order being approved, never counted against itself
+     * @return committed amount, zero when no order qualifies
      * @throws SQLException when the query fails
      */
-    Optional<String> lockSlotWithRoom(Connection connection) throws SQLException;
+    BigDecimal committedCost(Connection connection, int fiscalYear, String excludeOrderId)
+            throws SQLException;
+
+    /**
+     * Reads the loan policy of a document, so a received copy is shelved in a
+     * zone of the same policy (BR-06).
+     *
+     * @param connection transaction connection
+     * @param documentId document primary key
+     * @return policy id, empty when the document does not exist
+     * @throws SQLException when the query fails
+     */
+    Optional<String> loanPolicyOfDocument(Connection connection, String documentId)
+            throws SQLException;
+
+    /**
+     * Locks the first slot with free capacity in a zone of the given loan
+     * policy, ordered by slot id, so the allocation is deterministic (R42).
+     *
+     * @param connection   transaction connection
+     * @param loanPolicyId policy the slot zone must serve
+     * @return slot primary key, or empty when every matching slot is full
+     * @throws SQLException when the query fails
+     */
+    Optional<String> lockSlotWithRoom(Connection connection, String loanPolicyId)
+            throws SQLException;
 
     /**
      * Tells whether a supplier row exists, so a draft with an unknown supplier

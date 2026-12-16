@@ -499,6 +499,17 @@ td form {
 }
 .row-actions form { margin: 0; }
 form.inline-form { display: inline; margin: 0; }
+.topbar .user .link-button {
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid rgba(255, 247, 230, .45);
+    border-radius: 999px;
+    background: none;
+    color: #FFF7E6;
+    font: inherit;
+    cursor: pointer;
+    transition: background-color .18s var(--ease), border-color .18s var(--ease);
+}
+.topbar .user .link-button:hover { background: rgba(255, 247, 230, .16); border-color: #FFF7E6; }
 p.qr-token strong { font-family: Consolas, "Courier New", monospace; font-size: 1.6em; letter-spacing: 0.2em; }
 .row-actions input[type="text"] { width: 116px; }
 tbody td input[type="text"] { width: 140px; }

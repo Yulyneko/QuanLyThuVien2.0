@@ -8,6 +8,7 @@ import quanlythuvien.dao.DocumentWriteDao;
 import quanlythuvien.dao.ReferenceDao;
 import quanlythuvien.dao.SlotFullException;
 import quanlythuvien.dao.SlotMissingException;
+import quanlythuvien.dao.SlotPolicyMismatchException;
 import quanlythuvien.model.CategoryRef;
 import quanlythuvien.model.DocumentForm;
 import quanlythuvien.model.OptionRef;
@@ -31,6 +32,8 @@ public final class CatalogAdminService {
     public static final int MIN_PUBLISH_YEAR = DocumentFormValidator.MIN_PUBLISH_YEAR;
 
     private static final int MAX_BARCODE_LENGTH = 50;
+
+    private static final String DOC_TYPE_EBOOK = "EBOOK";
 
     private final DocumentWriteDao documentWriteDao;
     private final CategoryDao categoryDao;
@@ -132,9 +135,9 @@ public final class CatalogAdminService {
     public String addCopy(String documentId, String barcode, String slotId) {
         String id = DocumentFormValidator.requiredText(documentId,
                 "Mã tài liệu không được để trống");
-        if (documentWriteDao.findForm(id).isEmpty()) {
-            throw new LibraryException("Không tìm thấy tài liệu " + id);
-        }
+        DocumentForm form = documentWriteDao.findForm(id)
+                .orElseThrow(() -> new LibraryException("Không tìm thấy tài liệu " + id));
+        requirePhysicalDocument(form);
         String code = DocumentFormValidator.requiredText(barcode, "Mã vạch không được để trống");
         if (code.length() > MAX_BARCODE_LENGTH) {
             throw new LibraryException("Mã vạch tối đa " + MAX_BARCODE_LENGTH + " ký tự");
@@ -144,10 +147,26 @@ public final class CatalogAdminService {
             return copyDao.addCopy(id, code, slot);
         } catch (SlotFullException e) {
             throw new LibraryException("Ô kệ đã đầy (sức chứa " + e.getCapacity() + " bản sao)", e);
+        } catch (SlotPolicyMismatchException e) {
+            throw new LibraryException("Ô kệ " + slot + " thuộc khu chính sách "
+                    + e.getSlotPolicyId() + ", không khớp chính sách "
+                    + e.getDocumentPolicyId() + " của tài liệu", e);
         } catch (SlotMissingException e) {
             throw new LibraryException("Không tìm thấy ô kệ " + slot, e);
         } catch (DataAccessException e) {
             throw SqlFailureTranslator.copyFailure(e).orElseThrow(() -> e);
+        }
+    }
+
+    /**
+     * Rejects a document type that has no physical copy (BR-06).
+     *
+     * @param form document row read back from the database
+     * @throws LibraryException when the document is an ebook
+     */
+    private static void requirePhysicalDocument(DocumentForm form) {
+        if (DOC_TYPE_EBOOK.equalsIgnoreCase(form.getDocType())) {
+            throw new LibraryException("Ebook không có bản sao vật lý (BR-06)");
         }
     }
 

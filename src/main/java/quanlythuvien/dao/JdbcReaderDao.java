@@ -152,23 +152,32 @@ public final class JdbcReaderDao implements ReaderDao {
     }
 
     @Override
-    public void update(ReaderForm form, int maxBooksAllowed) {
+    public void update(ReaderForm form, int maxBooksAllowed, String actorId) {
         Objects.requireNonNull(form, "form");
         inTransaction(connection -> {
-            updatePerson(connection, form);
-            updateReaderDetail(connection, form, maxBooksAllowed);
+            AuditActor.set(connection, actorId);
+            try {
+                updatePerson(connection, form);
+                updateReaderDetail(connection, form, maxBooksAllowed);
+            } finally {
+                AuditActor.reset(connection);
+            }
             return null;
         });
     }
 
     @Override
-    public void setActive(String personId, boolean active) {
-        try (Connection connection = connectionProvider.getConnection();
-             PreparedStatement statement = connection.prepareStatement(SET_ACTIVE)) {
-            statement.setBoolean(1, active);
-            statement.setString(2, personId);
-            if (statement.executeUpdate() == 0) {
-                throw new DataAccessException(PERSON_MISSING, null);
+    public void setActive(String personId, boolean active, String actorId) {
+        try (Connection connection = connectionProvider.getConnection()) {
+            AuditActor.set(connection, actorId);
+            try (PreparedStatement statement = connection.prepareStatement(SET_ACTIVE)) {
+                statement.setBoolean(1, active);
+                statement.setString(2, personId);
+                if (statement.executeUpdate() == 0) {
+                    throw new DataAccessException(PERSON_MISSING, null);
+                }
+            } finally {
+                AuditActor.reset(connection);
             }
         } catch (SQLException e) {
             throw new DataAccessException(LOCK_FAILED, e);

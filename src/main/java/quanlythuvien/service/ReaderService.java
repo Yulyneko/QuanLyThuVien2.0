@@ -128,12 +128,13 @@ public final class ReaderService {
      *
      * @param personId person primary key
      * @param locked   true stores {@code reader_detail.active = false}
+     * @param actorId  librarian performing the change, kept in the audit log
      * @throws LibraryException when the reader does not exist
      */
-    public void lock(String personId, boolean locked) {
+    public void lock(String personId, boolean locked, String actorId) {
         String id = requiredText(personId, "Mã độc giả không được để trống");
         personDao.find(id).orElseThrow(() -> new LibraryException("Không tìm thấy độc giả"));
-        readerDao.setActive(id, !locked);
+        readerDao.setActive(id, !locked, actorId);
     }
 
     /**
@@ -210,9 +211,10 @@ public final class ReaderService {
      *
      * @param personId person primary key
      * @param form     raw form values
+     * @param actorId  librarian performing the change, kept in the audit log
      * @throws LibraryException when a field is invalid or a unique key is taken
      */
-    public void update(String personId, ReaderForm form) {
+    public void update(String personId, ReaderForm form, String actorId) {
         String id = requiredText(personId, "Mã độc giả không được để trống");
         form.setPersonId(id);
         validate(form, false);
@@ -221,7 +223,7 @@ public final class ReaderService {
             personDao.find(id).ifPresent(current -> form.setActive(current.isActive()));
         }
         try {
-            readerDao.update(form, quotaOf(form));
+            readerDao.update(form, quotaOf(form), actorId);
         } catch (DataAccessException e) {
             throw SqlFailureTranslator.readerFailure(e).orElseThrow(() -> e);
         }

@@ -26,7 +26,11 @@
             <c:when test="${not empty currentUser}">
                 <span><c:out value="${currentUser.fullName}"/></span>
                 <c:url var="logoutUrl" value="/logout"/>
-                <a href="<c:out value='${logoutUrl}'/>">Đăng xuất</a>
+                <form method="post" action="<c:out value='${logoutUrl}'/>" class="inline-form">
+                    <input type="hidden" name="csrfToken"
+                           value="<c:out value='${sessionScope.csrfToken}'/>">
+                    <button type="submit" class="link-button">Đăng xuất</button>
+                </form>
             </c:when>
             <c:otherwise>
                 <c:url var="loginUrl" value="/login"/>

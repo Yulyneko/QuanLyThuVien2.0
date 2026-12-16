@@ -174,8 +174,13 @@ class JdbcLoanDaoTest {
         assertThat(snapshot).isPresent();
         assertThat(snapshot.get().renewCount()).isEqualTo(1);
         assertThat(preparedSql()).containsExactly(
-                "SELECT id, reader_id, copy_id, due_date, status, renew_count "
-                        + "FROM loan WHERE id = ? FOR UPDATE");
+                "SELECT l.id, l.reader_id, l.copy_id, l.due_date, l.status, l.renew_count, "
+                        + "lp.loan_days, lp.max_renewals "
+                        + "FROM loan l "
+                        + "JOIN document_copy c ON c.id = l.copy_id "
+                        + "JOIN document_item d ON d.id = c.document_id "
+                        + "JOIN loan_policy lp ON lp.id = d.loan_policy_id "
+                        + "WHERE l.id = ? FOR UPDATE");
     }
 
     @Test
@@ -240,11 +245,21 @@ class JdbcLoanDaoTest {
     }
 
     @Test
-    @DisplayName("page danh dau phieu qua han truoc khi doc")
-    void page_RefreshesOverdueBeforeReading() throws Exception {
+    @DisplayName("page chi doc, khong ghi trang thai qua han")
+    void page_DoesNotWriteOverdueStatus() throws Exception {
         dao.page(LoanStatus.BORROWED, 1, 20);
 
-        assertThat(preparedSql().get(0)).startsWith("UPDATE loan SET status = 'OVERDUE'");
+        assertThat(preparedSql()).noneMatch(sql -> sql.startsWith("UPDATE loan SET status = 'OVERDUE'"));
+    }
+
+    @Test
+    @DisplayName("markOverdue chi chay khi duoc goi")
+    void markOverdue_UpdatesOnlyWhenCalled() throws Exception {
+        statement.result("executeUpdate", 3);
+
+        assertThat(dao.markOverdue()).isEqualTo(3);
+        assertThat(preparedSql()).containsExactly(
+                "UPDATE loan SET status = 'OVERDUE' WHERE status = 'BORROWED' AND due_date < CURDATE()");
     }
 
     private List<String> preparedSql() {

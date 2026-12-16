@@ -60,7 +60,7 @@ class JdbcReaderDaoTest {
     void setActive_BindsActiveFlagAndPersonId() {
         statement.sequence("executeUpdate", 1);
 
-        dao.setActive(READER_ID, false);
+        dao.setActive(READER_ID, false, null);
 
         assertThat(preparedSql())
                 .contains("UPDATE reader_detail SET active = ? WHERE person_id = ?");
@@ -73,7 +73,7 @@ class JdbcReaderDaoTest {
     void setActive_WithActiveTrue_BindsTrue() {
         statement.sequence("executeUpdate", 1);
 
-        dao.setActive(READER_ID, true);
+        dao.setActive(READER_ID, true, null);
 
         assertThat(statement.calls("setBoolean").get(0)).containsExactly(1, true);
     }
@@ -83,11 +83,34 @@ class JdbcReaderDaoTest {
     void setActive_WithZeroRows_ThrowsNotFound() {
         statement.sequence("executeUpdate", 0);
 
-        assertThatThrownBy(() -> dao.setActive("PSNKHONGCO", false))
+        assertThatThrownBy(() -> dao.setActive("PSNKHONGCO", false, null))
                 .isInstanceOf(DataAccessException.class)
                 .hasMessageContaining("Không tìm thấy độc giả");
     }
 
+    @Test
+    @DisplayName("update sets @audit_actor so the trigger records who changed the account")
+    void update_WithActor_SetsAuditActor() {
+        statement.sequence("executeUpdate", 1);
+
+        dao.update(form(READER_ID), 10, "P-LIBRARIAN");
+
+        assertThat(preparedSql()).anyMatch(sql -> sql.equals("SET @audit_actor = ?"));
+        assertThat(statement.calls("setString").get(0)).containsExactly(1, "P-LIBRARIAN");
+        assertThat(preparedSql()).anyMatch(sql -> sql.equals("SET @audit_actor = NULL"));
+    }
+
+    @Test
+    @DisplayName("setActive sets @audit_actor so the trigger records who locked the card")
+    void setActive_WithActor_SetsAuditActor() {
+        statement.sequence("executeUpdate", 1);
+
+        dao.setActive(READER_ID, false, "P-LIBRARIAN");
+
+        assertThat(preparedSql()).anyMatch(sql -> sql.equals("SET @audit_actor = ?"));
+        assertThat(statement.calls("setString").get(0)).containsExactly(1, "P-LIBRARIAN");
+        assertThat(statement.calls("setBoolean").get(0)).containsExactly(1, false);
+    }
     @Test
     @DisplayName("create writes person and reader_detail in one transaction")
     void create_WritesPersonAndDetailInOneTransaction() {
@@ -140,7 +163,7 @@ class JdbcReaderDaoTest {
         ReaderForm form = form(READER_ID);
         form.setPasswordHash(null);
 
-        dao.update(form, 10);
+        dao.update(form, 10, null);
 
         assertThat(preparedSql()).anyMatch(sql ->
                 sql.contains("UPDATE person SET full_name") && !sql.contains("password_hash"));
@@ -153,7 +176,7 @@ class JdbcReaderDaoTest {
         ReaderForm form = form(READER_ID);
         form.setPasswordHash("pbkdf2_sha256$600000$c2FsdA==$aGFzaA==");
 
-        dao.update(form, 10);
+        dao.update(form, 10, null);
 
         assertThat(preparedSql()).anyMatch(sql ->
                 sql.contains("UPDATE person SET password_hash = ? WHERE id = ?"));
@@ -179,7 +202,7 @@ class JdbcReaderDaoTest {
     void update_WritesBothTablesAndCommits() {
         statement.sequence("executeUpdate", 1, 1, 1);
 
-        dao.update(form(READER_ID), 10);
+        dao.update(form(READER_ID), 10, null);
 
         assertThat(statement.count("executeUpdate")).isEqualTo(3);
         assertThat(connection.count("commit")).isEqualTo(1);
@@ -194,7 +217,7 @@ class JdbcReaderDaoTest {
     void update_WithUnknownReader_RollsBack() {
         statement.sequence("executeUpdate", 0);
 
-        assertThatThrownBy(() -> dao.update(form(READER_ID), 10))
+        assertThatThrownBy(() -> dao.update(form(READER_ID), 10, null))
                 .isInstanceOf(DataAccessException.class)
                 .hasMessageContaining("Không tìm thấy độc giả");
         assertThat(connection.count("rollback")).isEqualTo(1);

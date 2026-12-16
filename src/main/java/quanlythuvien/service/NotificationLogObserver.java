@@ -26,6 +26,9 @@ public final class NotificationLogObserver implements LibraryObserver {
     private static final String INSERT =
             "INSERT INTO notification_log (event_type, title, message) VALUES (?, ?, ?)";
 
+    private static final String CHECKOUT_TITLE = "Mượn sách";
+    private static final String FINE_PAID_TITLE = "Thu phạt";
+
     private final ConnectionProvider provider;
 
     /**
@@ -43,11 +46,30 @@ public final class NotificationLogObserver implements LibraryObserver {
         try (Connection connection = provider.getConnection();
              PreparedStatement statement = connection.prepareStatement(INSERT)) {
             statement.setString(1, notification.eventType());
-            statement.setString(2, notification.eventType());
+            statement.setString(2, titleOf(notification.eventType()));
             statement.setString(3, notification.message());
             statement.executeUpdate();
         } catch (SQLException e) {
             log.warn("Không ghi được notification_log cho {}", notification.eventType(), e);
         }
+    }
+
+    /**
+     * Vietnamese title shown in the notification list.
+     * <p>
+     * {@code event_type} stays machine-readable; {@code title} is what a
+     * librarian reads, so writing the same string twice would lose information.
+     * An unknown event keeps its code instead of failing the write.
+     * </p>
+     *
+     * @param eventType machine-readable event name
+     * @return human-readable title
+     */
+    private static String titleOf(String eventType) {
+        return switch (eventType) {
+            case "CHECKOUT" -> CHECKOUT_TITLE;
+            case "FINE_PAID" -> FINE_PAID_TITLE;
+            default -> eventType;
+        };
     }
 }

@@ -6,9 +6,30 @@
 <section class="page-hero" data-photo="strahov">
     <span class="eyebrow">Tổng quan</span>
     <h1>Dashboard</h1>
-    <p>Tình hình kho tài liệu trong thư viện.</p>
+    <p>Tình hình kho tài liệu và việc cần làm hôm nay.</p>
 </section>
 
+<h2>Việc cần làm hôm nay</h2>
+<div class="cards">
+    <div class="card">
+        <span class="num"><c:out value="${workQueue.activeLoans}"/></span>
+        <span class="label">Phiếu đang mượn</span>
+    </div>
+    <div class="card">
+        <span class="num"><c:out value="${workQueue.pendingInspection}"/></span>
+        <span class="label">Chờ hậu kiểm</span>
+    </div>
+    <div class="card">
+        <span class="num"><c:out value="${workQueue.unpaidFines}"/></span>
+        <span class="label">Phạt chưa thu</span>
+    </div>
+    <div class="card">
+        <span class="num"><c:out value="${workQueue.pendingReservations}"/></span>
+        <span class="label">Đặt trước đang chờ</span>
+    </div>
+</div>
+
+<h2>Kho tài liệu</h2>
 <div class="cards">
     <div class="card">
         <span class="num"><c:out value="${stats.documentCount}"/></span>

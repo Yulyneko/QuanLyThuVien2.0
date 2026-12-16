@@ -1,5 +1,6 @@
 package quanlythuvien.service;
 
+import quanlythuvien.dao.AuditActor;
 import quanlythuvien.dao.ConnectionProvider;
 import quanlythuvien.dao.DataAccessException;
 
@@ -51,8 +52,8 @@ public class PasswordService {
      */
     public void change(String personId, String currentPassword, String newPassword) {
         String id = required(personId, "Thiếu mã tài khoản");
-        String current = required(currentPassword, "Nhập mật khẩu hiện tại");
-        String next = required(newPassword, "Nhập mật khẩu mới");
+        String current = requiredPassword(currentPassword, "Nhập mật khẩu hiện tại");
+        String next = requiredPassword(newPassword, "Nhập mật khẩu mới");
         if (next.length() < MIN_LENGTH) {
             throw new LibraryException("Mật khẩu mới phải có ít nhất " + MIN_LENGTH + " ký tự");
         }
@@ -67,7 +68,12 @@ public class PasswordService {
             if (!authService.verifyPassword(stored, current)) {
                 throw new LibraryException("Mật khẩu hiện tại không đúng");
             }
-            writeHash(connection, id, authService.hashPassword(next));
+            AuditActor.set(connection, id);
+            try {
+                writeHash(connection, id, authService.hashPassword(next));
+            } finally {
+                AuditActor.reset(connection);
+            }
         } catch (SQLException e) {
             throw new DataAccessException("Không đổi được mật khẩu", e);
         }
@@ -98,5 +104,24 @@ public class PasswordService {
             throw new LibraryException(message);
         }
         return value.trim();
+    }
+
+    /**
+     * Validates a password without changing it.
+     * <p>
+     * A password is an opaque byte string: trimming it here would store a value
+     * the sign-in form never produces, because that form hashes exactly what
+     * the browser sent. Only the emptiness test applies.
+     * </p>
+     *
+     * @param value   password as submitted
+     * @param message failure message
+     * @return the password unchanged
+     */
+    private static String requiredPassword(String value, String message) {
+        if (value == null || value.isBlank()) {
+            throw new LibraryException(message);
+        }
+        return value;
     }
 }

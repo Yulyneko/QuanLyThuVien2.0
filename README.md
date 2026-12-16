@@ -6,7 +6,7 @@
 
 | Module | Nội dung |
 |--------|----------|
-| TV1 — Danh mục và kho | Tài liệu (sách/tạp chí/ebook/báo cáo), tác giả, NXB, khu–kệ–ô, bản sao vật lý |
+| TV1 — Danh mục và kho | Tài liệu (sách/tạp chí/ebook/báo cáo), nhà xuất bản, khu–kệ–ô, bản sao vật lý; bảng `document_author` có dữ liệu mẫu nhưng chưa có form nhập tác giả |
 | TV2 — Mượn trả | Mượn tại quầy, tự lấy sách bằng QR (TTL 120 s, dùng một lần), trả, hậu kiểm, đặt trước FIFO giữ 72 h |
 | TV3 — Bạn đọc | Đăng nhập PBKDF2, ba vai trò, hồ sơ, đổi mật khẩu, khoá tài khoản |
 | TV4 — Phạt và mua sắm | Phạt trễ (trần 100 %), hư hỏng 20/50/100 %, mất 110 %; thu phạt, miễn phạt có lý do, đơn mua, duyệt, nhận hàng, ngân sách |
@@ -14,7 +14,7 @@
 
 ## Kiến trúc
 
-N-Tier: `web/filter` (Encoding → Auth → Role → Csrf) → `web/servlet` (16 servlet) → `service` (21 lớp) → `dao` (14 lớp `Jdbc*Dao`) → MariaDB.
+N-Tier: `web/filter` (Encoding → Auth → Role → Csrf) → `web/servlet` (16 servlet) → `service` (22 lớp) → `dao` (15 lớp `Jdbc*Dao` trên 16 interface) → MariaDB.
 
 ```
 src/main/java/quanlythuvien/
@@ -26,7 +26,7 @@ src/main/java/quanlythuvien/
 src/main/webapp/WEB-INF/views/   27 trang JSP, không truy cập trực tiếp được
 src/main/resources/schema.sql    27 bảng, 2 view, 3 procedure, 12 trigger
 docs/seed-data.sql               dữ liệu mẫu cho demo
-docs/diagrams/                   10 sơ đồ UML/ERD (PNG + nguồn .puml/.html)
+docs/diagrams/                   11 sơ đồ UML/ERD (PNG + nguồn .puml/.html)
 ```
 
 ## Giao diện
@@ -61,6 +61,19 @@ C:\xampp\tomcat\bin\startup.bat
 ```
 
 Mở `http://localhost:8080/quanlythuvien/` — trang chủ chuyển tới `/login`.
+
+### Chạy bằng Docker
+
+`Dockerfile` dựng hai tầng: Maven 3.9 + JDK 17 để build WAR, rồi Tomcat 9 (`tomcat:9-jdk17-temurin`) chạy WAR đó ở `webapps/ROOT.war`. Ứng dụng dùng `javax.servlet` nên **không** chạy trên Tomcat 10+.
+
+```powershell
+docker build -t quanlythuvien .
+docker run --rm -p 8080:8080 `
+  -e DB_URL='jdbc:mysql://host.docker.internal:3307/thuvien?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh' `
+  -e DB_USER=root -e DB_PASSWORD='' `
+  quanlythuvien
+```
+
 
 ### Mở và chạy bằng NetBeans
 
@@ -124,12 +137,12 @@ $env:DB_IT_URL='jdbc:mysql://127.0.0.1:3307/thuvien?useSSL=false&allowPublicKeyR
 
 | Hạng mục | Kết quả hiện tại |
 |----------|------------------|
-| Unit test | 411 test / 50 tệp test — 0 lỗi |
+| Unit test | 418 test / 50 tệp test — 0 lỗi |
 | Integration test | 10 test / 4 lớp (`PurchaseReceiveIT`, `LoanDaoIT`, `FineDaoIT`, `ReservationDaoIT`) |
-| Phủ dòng / nhánh | 57,8 % / 47,1 % (ngưỡng 45 % / 35 %) |
+| Phủ dòng / nhánh | 57,3 % / 46,7 % (ngưỡng 45 % / 35 %) |
 | Checkstyle · SpotBugs · PMD | 0 vi phạm |
 
-IT tự bỏ qua khi thiếu `DB_IT_URL`; mỗi lớp IT tự tạo và xoá dữ liệu tiền tố `IT*`. CI (`.github/workflows/ci.yml`) chạy 5 job, có MariaDB service container và bước kiểm tra IT thật sự chạy (fail nếu báo cáo `tests="0"`).
+IT tự bỏ qua khi thiếu `DB_IT_URL`; mỗi lớp IT tự tạo và xoá dữ liệu tiền tố `IT*`. CI (`.github/workflows/ci.yml`) chạy 6 job, có MariaDB service container và bước kiểm tra IT thật sự chạy (fail nếu báo cáo `tests="0"`).
 
 ## Tài liệu
 
@@ -138,9 +151,9 @@ IT tự bỏ qua khi thiếu `DB_IT_URL`; mỗi lớp IT tự tạo và xoá d�
 | `docs/bao-cao.docx` / `.md` | Báo cáo đồ án đủ 7 mục theo yêu cầu |
 | `docs/test-data.md` | 12 ca kiểm thử và cách chạy |
 | `docs/demo-script.md` | Kịch bản demo 7 bước |
-| `docs/cau-hoi-bao-ve.md` | 14 câu hỏi bảo vệ kèm câu trả lời và dẫn chứng `file:line` |
+| `docs/cau-hoi-bao-ve.md` | 16 câu hỏi bảo vệ kèm câu trả lời và dẫn chứng `file:line` |
 | `docs/handoff-review.md` | Bàn giao để một người đánh giá độc lập chấm dự án: bối cảnh, đề bài, lệnh kiểm chứng, điểm yếu đã biết |
-| `docs/diagrams/` | 10 biểu đồ UML/ERD: use case, lớp, hoạt động, tuần tự, 3 vòng đời, thành phần, triển khai, ERD |
+| `docs/diagrams/` | 11 biểu đồ UML/ERD: use case, lớp, hoạt động, tuần tự, 3 vòng đời, thành phần, triển khai, ERD |
 | `docs/seed-data.sql` | Dữ liệu mẫu 7 tài khoản, 27 bản sao, 10 phiếu mượn |
 
 ## Ghi chú

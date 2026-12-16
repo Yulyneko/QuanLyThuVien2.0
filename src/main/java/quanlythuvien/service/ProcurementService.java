@@ -247,10 +247,13 @@ public class ProcurementService {
             if (item.getDocumentId() == null || item.getDocumentId().isBlank()) {
                 throw new LibraryException("Dòng hàng thiếu tài liệu, không thể nhận hàng");
             }
+            String policy = orderDao.loanPolicyOfDocument(connection, item.getDocumentId())
+                    .orElseThrow(() -> new LibraryException(
+                            "Không tìm thấy tài liệu " + item.getDocumentId()));
             for (int unit = 0; unit < item.getQuantity(); unit++) {
-                String slotId = orderDao.lockSlotWithRoom(connection)
+                String slotId = orderDao.lockSlotWithRoom(connection, policy)
                         .orElseThrow(() -> new LibraryException(
-                                "Không còn ô kệ trống cho bản sao mới"));
+                                "Không còn ô kệ trống thuộc khu chính sách " + policy));
                 copyDao.addCopy(connection, item.getDocumentId(), barcodes.get(), slotId);
             }
         }
@@ -261,9 +264,11 @@ public class ProcurementService {
         BudgetRow budget = orderDao.lockBudget(connection, fiscalYear)
                 .orElseThrow(() -> new LibraryException(
                         "Chưa có ngân sách cho năm " + fiscalYear));
-        BigDecimal after = budget.spentAmount().add(order.totalCost());
+        BigDecimal committed = orderDao.committedCost(connection, fiscalYear, order.id());
+        BigDecimal after = budget.spentAmount().add(committed).add(order.totalCost());
         if (after.compareTo(budget.totalAmount()) > 0) {
-            throw new LibraryException("Vượt ngân sách năm " + fiscalYear);
+            throw new LibraryException("Vượt ngân sách năm " + fiscalYear
+                    + " (đã chi " + budget.spentAmount() + ", đã cam kết " + committed + ")");
         }
         return budget;
     }
