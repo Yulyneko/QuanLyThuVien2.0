@@ -145,7 +145,7 @@ Quy ước xuyên suốt: thứ tự khoá **bản sao → bạn đọc** ở m�
 .\mvnw.cmd -B clean verify
 ```
 
-Kỳ vọng theo lời khai: 396 test, 0 lỗi, BUILD SUCCESS, Checkstyle/SpotBugs/PMD sạch, JaCoCo đạt ngưỡng. `mvn` không có trên PATH — phải dùng wrapper.
+Kỳ vọng theo lời khai: 411 test, 0 lỗi, BUILD SUCCESS, Checkstyle/SpotBugs/PMD sạch, JaCoCo đạt ngưỡng. `mvn` không có trên PATH — phải dùng wrapper.
 
 ### 5.2. Đo lại độ phủ
 
@@ -216,10 +216,10 @@ Ngưỡng phủ nằm trong `pom.xml`: dòng ≥ 0,45, nhánh ≥ 0,35 (plugin `
 
 | Tuyên bố | Giá trị | Cách kiểm | Ghi chú |
 |---|---|---|---|
-| Unit test | 396, 0 lỗi, 0 bỏ qua | `target/surefire-reports` | 49 tệp báo cáo cho 48 lớp nguồn |
+| Unit test | 411, 0 lỗi, 0 bỏ qua | `target/surefire-reports` | 51 tệp báo cáo cho 50 tệp test |
 | Integration test | 10 trong 4 lớp | `verify -Pit` + `DB_IT_URL` | Bị bỏ qua im lặng nếu thiếu biến |
-| Phủ dòng | 2.540/4.508 = 56,3 % | `jacoco.csv` | Ngưỡng 45 % |
-| Phủ nhánh | 682/1.484 = 46,0 % | `jacoco.csv` | Ngưỡng 35 % |
+| Phủ dòng | 2.683/4.638 = 57,8 % | `jacoco.csv` | Ngưỡng 45 % |
+| Phủ nhánh | 719/1.526 = 47,1 % | `jacoco.csv` | Ngưỡng 35 % |
 | Servlet | 16 | `web.xml` | 30 mapping |
 | Trang JSP | 28 | `WEB-INF/views` + `index.jsp` | |
 | Bảng CSDL | 27 | `schema.sql` | 2 view, 3 procedure, 12 trigger |
@@ -240,7 +240,7 @@ Danh sách này do chủ dự án tự khai, ghi trong báo cáo mục 6.6 và 7
 5. **Báo cáo không có biểu đồ, không lọc theo khoảng ngày.** Chỉ bảng số và xuất CSV.
 6. **Không có màn hình cấu hình `loan_policy`.** Đổi số ngày mượn hoặc số lần gia hạn phải sửa CSDL trực tiếp.
 7. **Hậu kiểm không lưu ảnh minh chứng** tình trạng sách; chỉ có mức hư hỏng do thủ thư chọn.
-8. **Độ phủ 56,3 % là mức khởi đầu.** Phần chưa phủ chủ yếu là servlet và nhánh lỗi hiếm.
+8. **Độ phủ 57,8 % là mức khởi đầu.** Phần chưa phủ chủ yếu là servlet và nhánh lỗi hiếm.
 
 ---
 
@@ -255,7 +255,7 @@ Danh sách này do chủ dự án tự khai, ghi trong báo cáo mục 6.6 và 7
 5. **Thứ tự khoá chỉ là quy ước.** "Bản sao trước, bạn đọc sau" được ghi trong Javadoc, không được kiểm bằng kiểu dữ liệu hay test. Một luồng mới có thể vi phạm mà build vẫn xanh.
 6. **Bắt ngoại lệ quá rộng.** `catch (Exception e)` ở `AuthService.java:213`, `:245`, `QrTokenService.java:208`, `QuanLyThuVien.java:66`. Kiểm xem có nuốt lỗi thật không (ví dụ `NoSuchAlgorithmException` bị biến thành "sai mật khẩu").
 7. **Scriptlet trong JSP.** `index.jsp:2` dùng `<% response.sendRedirect(...) %>` trong khi báo cáo tuyên bố "không dùng scriptlet". Mức độ nhỏ, nhưng là mâu thuẫn giữa lời khai và mã.
-8. **Độ dư của ngưỡng phủ.** Thực tế 56,3 % so với ngưỡng 45 %: có 11 điểm dư, nghĩa là thêm một module mới gần như không thể làm build đỏ vì độ phủ. Cân nhắc ngưỡng có còn tác dụng chặn không.
+8. **Độ dư của ngưỡng phủ.** Thực tế 57,8 % so với ngưỡng 45 %: có 12,8 điểm dư, nghĩa là thêm một module mới gần như không thể làm build đỏ vì độ phủ. Cân nhắc ngưỡng có còn tác dụng chặn không.
 9. **IT bỏ qua im lặng.** Bốn lớp IT dùng điều kiện bỏ qua khi thiếu biến môi trường. CI có bước đếm để chống, nhưng trên máy cá nhân thì build xanh không có nghĩa là IT đã chạy.
 10. **Không tái lập được quy trình sinh `.docx`.** Script chuyển Markdown → Word chạy bằng Word COM và nằm ngoài repo (`%TEMP%`). Người nhận bản clone không thể sinh lại đúng tệp. Nếu bạn coi "tái lập được" là tiêu chí, đây là điểm trừ.
 11. **Tệp nhị phân trong git.** `docs/bao-cao.docx` 2 MB, mỗi lần sinh lại tạo một diff nhị phân mới.
@@ -276,9 +276,9 @@ Báo cáo (`docs/bao-cao.md`) là tài liệu tự thuật. Các tuyên bố dư
 | "Thứ tự khoá cố định ở cả ba luồng" | `LoanService`, `QrTokenService`, `ReturnServlet`; đọc thứ tự gọi thật |
 | "Hai luồng mượn chỉ một thành công" | `LoanDaoIT.concurrentCheckout_OneWinsAndOneIsRejected` (`:147`) — chạy lại, và đọc xem test có thực sự song song hay chỉ tuần tự |
 | "Chỉ một dòng phạt dù tính hai lần" | `FineDaoIT`; kiểm tra ràng buộc UNIQUE/`insertOnce` tương ứng |
-| Số liệu 396/10/56,3 %/46,0 % | mục 5 và 6 ở trên |
+| Số liệu 411/10/57,8 %/47,1 % | mục 5 và 6 ở trên |
 | "28 use case" | đếm trong Bảng 3.4; không có công cụ kiểm |
-| "42 kiểu lớp" | đối chiếu `class-diagram.png` với mã; không đối chiếu tự động |
+| "29 kiểu lớp (18 record, 9 enum, 2 lớp biểu mẫu)" | đối chiếu `class-diagram.png` với mã; không đối chiếu tự động |
 
 ---
 

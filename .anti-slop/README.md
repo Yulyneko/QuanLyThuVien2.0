@@ -10,7 +10,7 @@
 | 2 | Know Your Enemy | `README.md` – kiến trúc & giới hạn agent |
 | 3 | Plan Before Build | `.github/pull_request_template.md` + `docs/` |
 | 4 | Don't Over-Plan | ADR ngắn; không bắt buộc spec dài |
-| 5 | Align Visually | `docs/diagrams/*.html` (class, lifecycle, usecase) |
+| 5 | Align Visually | `docs/diagrams/*.puml` (class, ERD) và `docs/diagrams/*.html` (lifecycle, usecase) |
 | 6 | Let Agents Test | JUnit 5 + Mockito + Testcontainers (`src/test/`) |
 | 7 | Fight Slop with Lint | `checkstyle.xml`, `spotbugs-exclude.xml`, `pmd-ruleset.xml` |
 | 8 | Slop as Deliberate Tool | Chỉ prototype ngoài `src/`; không merge vào `main` |

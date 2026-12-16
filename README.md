@@ -14,7 +14,7 @@
 
 ## Kiến trúc
 
-N-Tier: `web/filter` (Encoding → Auth → Role → Csrf) → `web/servlet` (16 servlet) → `service` (19 lớp) → `dao` (14 lớp `Jdbc*Dao`) → MariaDB.
+N-Tier: `web/filter` (Encoding → Auth → Role → Csrf) → `web/servlet` (16 servlet) → `service` (21 lớp) → `dao` (14 lớp `Jdbc*Dao`) → MariaDB.
 
 ```
 src/main/java/quanlythuvien/
@@ -26,7 +26,7 @@ src/main/java/quanlythuvien/
 src/main/webapp/WEB-INF/views/   27 trang JSP, không truy cập trực tiếp được
 src/main/resources/schema.sql    27 bảng, 2 view, 3 procedure, 12 trigger
 docs/seed-data.sql               dữ liệu mẫu cho demo
-docs/diagrams/                   10 sơ đồ UML/ERD (HTML + PNG)
+docs/diagrams/                   10 sơ đồ UML/ERD (PNG + nguồn .puml/.html)
 ```
 
 ## Giao diện
@@ -124,9 +124,9 @@ $env:DB_IT_URL='jdbc:mysql://127.0.0.1:3307/thuvien?useSSL=false&allowPublicKeyR
 
 | Hạng mục | Kết quả hiện tại |
 |----------|------------------|
-| Unit test | 396 test / 48 tệp test — 0 lỗi |
+| Unit test | 411 test / 50 tệp test — 0 lỗi |
 | Integration test | 10 test / 4 lớp (`PurchaseReceiveIT`, `LoanDaoIT`, `FineDaoIT`, `ReservationDaoIT`) |
-| Phủ dòng / nhánh | 56,3 % / 46,0 % (ngưỡng 45 % / 35 %) |
+| Phủ dòng / nhánh | 57,8 % / 47,1 % (ngưỡng 45 % / 35 %) |
 | Checkstyle · SpotBugs · PMD | 0 vi phạm |
 
 IT tự bỏ qua khi thiếu `DB_IT_URL`; mỗi lớp IT tự tạo và xoá dữ liệu tiền tố `IT*`. CI (`.github/workflows/ci.yml`) chạy 5 job, có MariaDB service container và bước kiểm tra IT thật sự chạy (fail nếu báo cáo `tests="0"`).
@@ -140,7 +140,7 @@ IT tự bỏ qua khi thiếu `DB_IT_URL`; mỗi lớp IT tự tạo và xoá d�
 | `docs/demo-script.md` | Kịch bản demo 7 bước |
 | `docs/cau-hoi-bao-ve.md` | 14 câu hỏi bảo vệ kèm câu trả lời và dẫn chứng `file:line` |
 | `docs/handoff-review.md` | Bàn giao để một người đánh giá độc lập chấm dự án: bối cảnh, đề bài, lệnh kiểm chứng, điểm yếu đã biết |
-| `docs/diagrams/` | 9 biểu đồ UML (use case, lớp, hoạt động, tuần tự, trạng thái, thành phần, triển khai) |
+| `docs/diagrams/` | 10 biểu đồ UML/ERD: use case, lớp, hoạt động, tuần tự, 3 vòng đời, thành phần, triển khai, ERD |
 | `docs/seed-data.sql` | Dữ liệu mẫu 7 tài khoản, 27 bản sao, 10 phiếu mượn |
 
 ## Ghi chú

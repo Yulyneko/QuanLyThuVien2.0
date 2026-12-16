@@ -28,7 +28,7 @@ Nhóm cũng cảm ơn các thầy cô trong khoa đã tạo điều kiện về 
 
 Thư viện của một trường đại học hiện quản lý sổ mượn giấy và vài bảng tính rời, nên không kiểm soát được tranh chấp khi hai thủ thư cùng thao tác, không áp dụng thống nhất hạn mức và mức phạt, và mất nhiều thời gian khi lập báo cáo. Đồ án xây dựng một ứng dụng web quản lý thư viện bằng Java 17, Servlet 3.1, JSP/JSTL và MariaDB, tổ chức theo kiến trúc bốn tầng (trình bày – điều khiển – nghiệp vụ – dữ liệu) với năm module: danh mục và kho, mượn–trả–đặt trước, bạn đọc và tài khoản, phạt và mua sắm, báo cáo và nhật ký.
 
-Điểm được đầu tư nhiều nhất là tính nhất quán dữ liệu: mọi luồng thay đổi trạng thái bản sao chạy trong một transaction có khoá bi quan theo thứ tự cố định, còn cơ sở dữ liệu giữ vai trò lớp bảo vệ thứ hai bằng 12 trigger và các ràng buộc `CHECK`. Kết quả kiểm chứng gồm 396 unit test và 10 integration test trên MariaDB thật, độ phủ dòng 56,3 %, không vi phạm Checkstyle, SpotBugs hay PMD; bài kiểm thử hai luồng mượn đồng thời chứng minh chỉ một yêu cầu thành công. Hệ thống còn thiếu gửi thông báo ra ngoài ứng dụng, biểu đồ thống kê và kiểm thử giao diện tự động.
+Điểm được đầu tư nhiều nhất là tính nhất quán dữ liệu: mọi luồng thay đổi trạng thái bản sao chạy trong một transaction có khoá bi quan theo thứ tự cố định, còn cơ sở dữ liệu giữ vai trò lớp bảo vệ thứ hai bằng 12 trigger và các ràng buộc `CHECK`. Kết quả kiểm chứng gồm 411 unit test và 10 integration test trên MariaDB thật, độ phủ dòng 57,8 %, không vi phạm Checkstyle, SpotBugs hay PMD; bài kiểm thử hai luồng mượn đồng thời chứng minh chỉ một yêu cầu thành công. Hệ thống còn thiếu gửi thông báo ra ngoài ứng dụng, biểu đồ thống kê và kiểm thử giao diện tự động.
 
 # MỤC LỤC
 
@@ -410,7 +410,7 @@ Chương này mô tả kiến trúc bốn tầng, thiết kế lớp, thiết k�
 |------|-----------|-------------|----------------|
 | Trình bày | 27 trang JSP trong `WEB-INF/views` + `index.jsp` | Hiển thị, định dạng, escape dữ liệu | Không gọi DAO, không chứa nghiệp vụ |
 | Điều khiển | 16 servlet khai báo trong `web.xml` | Đọc và kiểm tra dữ liệu form, gọi service, chọn view, đặt thông báo | Không viết SQL, không tự quyết định luật nghiệp vụ |
-| Nghiệp vụ | 19 lớp trong gói `service` | Kiểm tra luật, phối hợp nhiều DAO, quyết định commit/rollback | Không biết gì về `HttpServletRequest` |
+| Nghiệp vụ | 21 lớp trong gói `service` | Kiểm tra luật, phối hợp nhiều DAO, quyết định commit/rollback | Không biết gì về `HttpServletRequest` |
 | Dữ liệu | 14 lớp `Jdbc*Dao` + interface | SQL, ánh xạ `ResultSet` sang record, quản lý transaction | Không ném ngoại lệ servlet, không định dạng hiển thị |
 
 Chuỗi filter gồm `EncodingFilter` (UTF-8 cho request và response), `AuthFilter` (chặn người chưa đăng nhập), `RoleFilter` (chặn theo vai trò và tiền tố đường dẫn) và `CsrfFilter` (kiểm tra token trên mọi POST). Đặt ở filter giúp ba kiểm tra an toàn không thể bị một servlet mới quên.
@@ -419,15 +419,16 @@ Lý do chọn kiến trúc này: đồ án có năm module nhưng chỉ một s�
 
 ## 4.2. Thiết kế lớp
 
-Biểu đồ lớp gồm 42 kiểu: 32 lớp cụ thể, 2 lớp trừu tượng, 3 interface và 5 enum (Hình 4.2).
+Gói `quanlythuvien.model` có 29 kiểu: 18 record bất biến, 9 enum và 2 lớp biểu mẫu cho form JSP; không có lớp trừu tượng hay interface nào trong gói này (Hình 4.2). Interface của tầng DAO và service nằm ngoài biểu đồ miền.
 
 ![Hình 4.2. Biểu đồ lớp miền](diagrams/class-diagram.png)
 
-Ba quyết định thiết kế đáng chú ý:
+Bốn quyết định thiết kế đáng chú ý:
 
-1. **Kế thừa cho loại tài liệu, không dùng cột rỗng.** `DocumentItem` giữ thuộc tính chung; bốn lớp con `BookDetail`, `MagazineDetail`, `EbookDetail`, `ResearchReportDetail` giữ thuộc tính riêng. Nhờ vậy không có tình trạng nửa số cột luôn rỗng như khi dồn mọi loại vào một bảng.
-2. **Tách bản sao khỏi tài liệu.** `DocumentItem` mô tả nhan đề, `DocumentCopy` mô tả bản sao vật lý với mã vạch và vòng đời riêng. Mượn sách là thao tác trên bản sao, không phải trên nhan đề.
-3. **Enum thay cho chuỗi trạng thái.** `CopyStatus`, `LoanStatus`, `FineType`, `ReservationStatus`, `QrPurpose` đều là enum, nên lỗi chính tả trạng thái bị chặn ngay khi biên dịch và các chuyển trạng thái được kiểm tra tập trung trong một phương thức.
+1. **Record bất biến cho dữ liệu đi qua tầng.** `Document`, `LoanSummary`, `FineSummary`, `ReaderProfile`, `Page<T>`… đều là record: DAO dựng một lần từ `ResultSet`, tầng trên chỉ đọc nên không có trạng thái nửa cập nhật. Chỉ `DocumentForm` và `ReaderForm` có setter, vì JSP cần binding thuộc tính.
+2. **Tách bản sao khỏi nhan đề.** Bảng `document_copy` giữ mã vạch và vòng đời riêng, tách khỏi `document_item`. Phía Java chỉ có `Document` (nhan đề, số đếm khả dụng) và `CopyLocation` (bản sao kèm vị trí kệ đọc từ `v_copy_location`). Mượn và trả là thao tác trên bản sao, không phải trên nhan đề.
+3. **Loại tài liệu tách bằng bảng chi tiết, không dùng kế thừa Java.** `document_item.doc_type` là enum `BOOK | MAGAZINE | EBOOK | RESEARCH_REPORT`; thuộc tính riêng nằm ở bốn bảng một-một `book_detail` (ISBN, số trang), `magazine_detail`, `ebook_detail` (link tải) và `research_report_detail`. `Document` chỉ kéo thêm `ebookLink` khi cần, nên bảng chính không có cột rỗng và không cần lớp con.
+4. **Enum thay cho chuỗi trạng thái.** `CopyStatus`, `LoanStatus`, `PurchaseState`, `FineType`, `DamageLevel`, `ReservationStatus`, `ReaderType`, `QrPurpose` và `Role` đều là enum, nên lỗi chính tả trạng thái bị chặn ngay khi biên dịch; `CopyStatus`, `LoanStatus` và `PurchaseState` còn mang `canTransitionTo()` nên luật chuyển trạng thái nằm cùng dữ liệu, không rải trong servlet.
 
 Các quan hệ nhiều-nhiều được chuẩn hoá thành bảng trung gian có ngữ nghĩa: `document_author` và `purchase_order_item`.
 
@@ -593,9 +594,9 @@ Chương này mô tả môi trường, cấu trúc mã nguồn, ba đoạn mã t
 | Máy chủ | Tomcat 8.5.96 (XAMPP) hoặc Tomcat 9 |
 | CSDL | MariaDB 10.x / MySQL 8.0.16+, HikariCP làm pool |
 | Thư viện | SLF4J + Logback, JUnit 5 + Mockito + AssertJ; không dùng framework web ngoài Servlet API |
-| Tệp Java | 122 tệp trong `src/main/java`, 48 tệp test |
+| Tệp Java | 125 tệp trong `src/main/java`, 50 tệp test |
 | Trang JSP | 27 trang trong `WEB-INF/views` + `index.jsp` chuyển hướng ở gốc |
-| Servlet / Service / DAO | 16 servlet / 19 lớp trong gói `service` / 14 lớp `Jdbc*Dao` |
+| Servlet / Service / DAO | 16 servlet / 21 lớp trong gói `service` / 14 lớp `Jdbc*Dao` |
 
 Toàn bộ ứng dụng không dùng annotation servlet mà khai báo trong `web.xml` (descriptor 3.1). Cách này giữ cấu hình đường dẫn ở một chỗ, dễ đối chiếu với danh sách chức năng, và không phụ thuộc cơ chế quét annotation của container.
 
@@ -603,7 +604,7 @@ Toàn bộ ứng dụng không dùng annotation servlet mà khai báo trong `web
 
 ```
 src/main/java/quanlythuvien/
-├── model/        record bất biến: DocumentItem, DocumentCopy, LoanSummary, FineSummary, ...
+├── model/        record bất biến: Document, CopyLocation, LoanSummary, FineSummary, ...
 ├── dao/          14 lớp Jdbc*Dao + interface + TransactionSupport
 ├── service/      AuthService, LoanService, FineService, ReservationService,
 │                 ProcurementService, ReportService, QrTokenService, ...
@@ -749,7 +750,7 @@ Chương này trình bày kế hoạch kiểm thử, kết quả thực tế và
 
 | Lớp | Công cụ | Câu hỏi trả lời | Số lượng |
 |-----|---------|-----------------|----------|
-| Unit test | JUnit 5 + Mockito | Luật nghiệp vụ đúng chưa, khi không có CSDL? | 396 test trong 48 tệp test |
+| Unit test | JUnit 5 + Mockito | Luật nghiệp vụ đúng chưa, khi không có CSDL? | 411 test trong 50 tệp test |
 | Integration test | JUnit 5 + MariaDB thật qua `DB_IT_URL` | SQL, trigger, transaction có đúng trên CSDL thật? | 10 test trong 4 lớp |
 | Kiểm thử thủ công | Trình duyệt + Tomcat | Người dùng thật có đi hết được luồng không? | 12 ca + 7 bước smoke |
 
@@ -763,10 +764,10 @@ Mọi IT tự tạo dữ liệu với tiền tố riêng (`ITL*`, `ITF*`, `ITR*`
 
 | Hạng mục | Kết quả |
 |----------|---------|
-| `mvn clean verify` (unit) | 396 test, 0 lỗi, 0 bỏ qua — BUILD SUCCESS |
-| `mvn verify -Pit` (unit + IT) | 396 test + 10 IT, 0 lỗi — BUILD SUCCESS |
-| Phủ dòng (JaCoCo) | 56,3 % (2.540/4.508 dòng) — ngưỡng yêu cầu 45 % |
-| Phủ nhánh | 46,0 % (682/1.484 nhánh) — ngưỡng yêu cầu 35 % |
+| `mvn clean verify` (unit) | 411 test, 0 lỗi, 0 bỏ qua — BUILD SUCCESS |
+| `mvn verify -Pit` (unit + IT) | 411 test + 10 IT, 0 lỗi — BUILD SUCCESS |
+| Phủ dòng (JaCoCo) | 57,8 % (2.683/4.638 dòng) — ngưỡng yêu cầu 45 % |
+| Phủ nhánh | 47,1 % (719/1.526 nhánh) — ngưỡng yêu cầu 35 % |
 | Checkstyle | 0 vi phạm |
 | SpotBugs (effort Max) | 0 cảnh báo |
 | PMD | 0 vi phạm |
@@ -827,14 +828,14 @@ Ngoài kiểm thử tự động, đồ án có một lượt smoke test trên T
 | M1. Ứng dụng chạy được, bao phủ một vòng nghiệp vụ | 5 module, 16 servlet, 27 trang JSP, smoke test 7 bước trên Tomcat | Đạt |
 | M2. Nhất quán khi thao tác đồng thời | `TC-IT-03` hai luồng mượn chỉ một thành công; khoá bi quan trong `JdbcLoanDao` | Đạt |
 | M3. Ràng buộc hai lớp | 12 trigger, 22 ràng buộc `CHECK`, 35 khoá ngoại; `TC-IT-02` rollback khi ô kệ đầy | Đạt |
-| M4. Chất lượng mã có kiểm chứng | 396 unit test, 10 IT, phủ 56,3 % dòng, 0 vi phạm Checkstyle/SpotBugs/PMD | Đạt |
+| M4. Chất lượng mã có kiểm chứng | 411 unit test, 10 IT, phủ 57,8 % dòng, 0 vi phạm Checkstyle/SpotBugs/PMD | Đạt |
 
 ## 6.6. Hạn chế của phần kiểm thử
 
 - Chưa đo độ trễ và tải thực tế; chưa có kiểm thử hiệu năng, nên yêu cầu "dưới 2 giây" ở Bảng 3.3 mới chỉ quan sát trên dữ liệu mẫu.
 - Giao diện chưa có kiểm thử tự động, nên một thay đổi JSP có thể làm hỏng hiển thị mà test vẫn xanh.
 - CI chưa chạy trên repository thật (đồ án nộp offline), nên cấu hình CI mới được kiểm chứng bằng cách chạy lặp lại các lệnh tương đương ở máy cục bộ.
-- Độ phủ 56,3 % là mức khởi đầu; phần chưa phủ chủ yếu là các servlet và nhánh xử lý lỗi hiếm gặp.
+- Độ phủ 57,8 % là mức khởi đầu; phần chưa phủ chủ yếu là các servlet và nhánh xử lý lỗi hiếm gặp.
 
 # Chương 7. Kết luận
 
@@ -843,7 +844,7 @@ Ngoài kiểm thử tự động, đồ án có một lượt smoke test trên T
 - Hoàn thành năm module với luồng chính chạy được từ giao diện tới CSDL, không có chức năng nào chỉ là giao diện rỗng.
 - Cài đặt đầy đủ bốn loại biểu đồ phân tích (use case, lớp, hoạt động, tuần tự), hai biểu đồ thiết kế (thành phần, triển khai), ba biểu đồ trạng thái và một ERD; tên lớp, tên bảng trong sơ đồ đối chiếu được với mã nguồn.
 - Kiểm soát được tranh chấp dữ liệu: bài kiểm thử hai luồng mượn đồng thời chứng minh chỉ một yêu cầu thành công.
-- Duy trì kỷ luật chất lượng: 396 unit test, 10 integration test, độ phủ dòng 56,3 %, không vi phạm Checkstyle, SpotBugs, PMD.
+- Duy trì kỷ luật chất lượng: 411 unit test, 10 integration test, độ phủ dòng 57,8 %, không vi phạm Checkstyle, SpotBugs, PMD.
 - Các ràng buộc nghiệp vụ quan trọng được bảo vệ hai lớp (service và CSDL), nên dữ liệu vẫn đúng khi có công cụ khác ghi trực tiếp.
 
 ## 7.2. Hạn chế
@@ -882,7 +883,7 @@ Ngoài kiểm thử tự động, đồ án có một lượt smoke test trên T
 1. Cài JDK 17 và MariaDB 10.x. Tạo CSDL `thuvien` với bảng mã `utf8mb4`.
 2. Nạp `src/main/resources/schema.sql` rồi `docs/seed-data.sql` bằng dòng lệnh trong mục 5.5.
 3. Đặt biến môi trường nếu dùng cổng hoặc tài khoản khác: `DB_URL`, `DB_USER`, `DB_PASSWORD`.
-4. Chạy `.\mvnw.cmd -B clean verify` để kiểm tra chất lượng; kết quả mong đợi là BUILD SUCCESS với 396 test.
+4. Chạy `.\mvnw.cmd -B clean verify` để kiểm tra chất lượng; kết quả mong đợi là BUILD SUCCESS với 411 test.
 5. Đóng gói WAR, chép vào `webapps` của Tomcat, đặt tên `quanlythuvien.war` để context là `/quanlythuvien`.
 6. Mở `http://localhost:8080/quanlythuvien/` và đăng nhập bằng tài khoản trong Bảng 5.2.
 

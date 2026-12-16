@@ -1,0 +1,288 @@
+@startuml
+' Biểu đồ lớp miền — chép tay từ src/main/java/quanlythuvien/model/*.java
+' 29 tệp: 18 record, 9 enum, 2 lớp biểu mẫu. Gói model không có abstract class/interface.
+' Tham chiếu giữa các record là khoá (String id), không phải tham chiếu đối tượng.
+!pragma layout smetana
+title Biểu đồ lớp miền — gói quanlythuvien.model (29 kiểu)
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 11
+skinparam classFontSize 11
+skinparam nodesep 14
+skinparam ranksep 26
+skinparam roundcorner 4
+skinparam linetype polyline
+hide circle
+
+class "AuditEntry" as AuditEntry <<record>> {
+  +actorId : String
+  +action : String
+  +entityType : String
+  +entityId : String
+  +oldValue : String
+  +newValue : String
+}
+class "CatalogStats" as CatalogStats <<record>> {
+  +documentCount : long
+  +copyCount : long
+  +categoryCount : long
+}
+class "CategoryRef" as CategoryRef <<record>> {
+  +id : String
+  +name : String
+}
+class "CopyLocation" as CopyLocation <<record>> {
+  +barcode : String
+  +status : String
+  +locationLabel : String
+}
+class "Document" as Document <<record>> {
+  +id : String
+  +title : String
+  +categoryName : String
+  +publisherName : String
+  +publishYear : Integer
+  +classificationCode : String
+  +availableCopies : int
+  +totalCopies : int
+  +ebookLink : String
+  +docType : String
+}
+class "FineFilter" as FineFilter <<record>> {
+  +paid : Boolean
+  +type : FineType
+  +readerId : String
+  +all() : FineFilter
+}
+class "FineSummary" as FineSummary <<record>> {
+  +fineId : String
+  +loanId : String
+  +readerId : String
+  +readerName : String
+  +cardNumber : String
+  +fineType : FineType
+  +damageLevel : DamageLevel
+  +basePrice : BigDecimal
+  +daysLate : int
+  +amount : BigDecimal
+  +paid : boolean
+  +paymentDate : LocalDate
+  +waivedReason : String
+  +waivedBy : String
+}
+class "FineTotals" as FineTotals <<record>> {
+  +count : int
+  +unpaidCount : int
+  +unpaidAmount : BigDecimal
+  +of(...) : FineTotals
+}
+class "LoanHistory" as LoanHistory <<record>> {
+  +id : String
+  +documentTitle : String
+  +borrowDate : LocalDate
+  +dueDate : LocalDate
+  +returnDate : LocalDate
+  +status : LoanStatus
+}
+class "LoanSummary" as LoanSummary <<record>> {
+  +loanId : String
+  +readerId : String
+  +readerName : String
+  +cardNumber : String
+  +copyId : String
+  +barcode : String
+  +documentTitle : String
+  +borrowDate : LocalDate
+  +dueDate : LocalDate
+  +returnDate : LocalDate
+  +status : LoanStatus
+}
+class "Notification" as Notification <<record>> {
+  +eventType : String
+  +message : String
+  +createdAt : LocalDateTime
+}
+class "OptionRef" as OptionRef <<record>> {
+  +id : String
+  +label : String
+}
+class "Page<T>" as Page <<record>> {
+  +items : List<T>
+  +page : int
+  +size : int
+  +total : long
+}
+class "PurchaseItem" as PurchaseItem <<record>> {
+  +id : String
+  +documentId : String
+  +documentTitle : String
+  +quantity : int
+  +unitPrice : BigDecimal
+}
+class "PurchaseOrder" as PurchaseOrder <<record>> {
+  +id : String
+  +supplierId : String
+  +supplierName : String
+  +orderDate : LocalDate
+  +status : PurchaseState
+  +totalCost : BigDecimal
+  +createdBy : String
+  +approvedBy : String
+  +approvedAt : LocalDateTime
+  +receivedAt : LocalDateTime
+  +cancelReason : String
+  +items : List<PurchaseItem>
+}
+class "ReaderProfile" as ReaderProfile <<record>> {
+  +personId : String
+  +username : String
+  +fullName : String
+  +email : String
+  +phone : String
+  +address : String
+  +cardNumber : String
+  +readerType : ReaderType
+  +membershipDate : LocalDate
+  +active : boolean
+  +lockedUntil : LocalDateTime
+  +maxBooksAllowed : int
+}
+class "ReservationSummary" as ReservationSummary <<record>> {
+  +reservationId : String
+  +readerId : String
+  +readerName : String
+  +cardNumber : String
+  +documentId : String
+  +documentTitle : String
+  +reservationDate : LocalDateTime
+  +holdExpiresAt : LocalDateTime
+  +status : ReservationStatus
+  +isCancellable() : boolean
+}
+class "SessionUser" as SessionUser <<record>> {
+  +personId : String
+  +fullName : String
+  +role : Role
+}
+
+enum "CopyStatus" as CopyStatus {
+  AVAILABLE
+  RESERVED
+  ON_LOAN
+  PENDING_INSPECTION
+  DAMAGED
+  LOST
+  MAINTENANCE
+  DISCARDED
+  --
+  +canTransitionTo() : boolean
+}
+enum "DamageLevel" as DamageLevel {
+  LIGHT
+  HEAVY
+  UNUSABLE
+  LOST
+  --
+  +priceShare() : BigDecimal
+  +label() : String
+}
+enum "FineType" as FineType {
+  OVERDUE
+  DAMAGE
+  LOST
+  --
+  +label() : String
+}
+enum "LoanStatus" as LoanStatus {
+  BORROWED
+  OVERDUE
+  PENDING_INSPECTION
+  RETURNED
+  LOST
+  --
+  +canTransitionTo() : boolean
+  +label() : String
+}
+enum "PurchaseState" as PurchaseState {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  RECEIVED
+  CANCELLED
+  --
+  +canTransitionTo() : boolean
+  +label() : String
+}
+enum "QrPurpose" as QrPurpose {
+  LOGIN
+  CHECKOUT
+}
+enum "ReaderType" as ReaderType {
+  STUDENT
+  LECTURER
+  STAFF
+  --
+  +policy() : BorrowPolicy
+  +label() : String
+}
+enum "ReservationStatus" as ReservationStatus {
+  PENDING
+  FULFILLED
+  CANCELLED
+  EXPIRED
+  --
+  +label() : String
+}
+enum "Role" as Role {
+  ADMIN
+  LIBRARIAN
+  READER
+}
+
+class "DocumentForm" as DocumentForm <<form>> {
+  +documentId : String
+  +title : String
+  +docType : String
+  +categoryId : String
+  +publisherId : String
+  +publishYear : String
+  +price : String
+  +loanPolicyId : String
+  +description : String
+  +isbn : String
+  +pageCount : String
+}
+class "ReaderForm" as ReaderForm <<form>> {
+  +personId : String
+  +username : String
+  +fullName : String
+  +email : String
+  +phone : String
+  +address : String
+  +cardNumber : String
+  +readerType : String
+  +membershipDate : String
+  +active : String
+  +activePresent : boolean
+  +password : String
+  +passwordHash : String
+}
+
+' ---- quan hệ thật trong gói model ----
+PurchaseOrder "1" *-- "0..*" PurchaseItem : items
+ReaderType ..> BorrowPolicy : policy()
+legend right
+  Nguồn: src/main/java/quanlythuvien/model/*.java — 29 kiểu:
+  18 record, 9 enum, 2 lớp biểu mẫu; không có abstract class hay interface.
+  Trường *Id / *By là khoá tham chiếu logic tới bảng khác
+  (person, document_item, document_copy, loan, supplier…),
+  không phải tham chiếu đối tượng trong Java.
+  CopyLocation.status là String đọc từ view v_copy_location,
+  không phải enum CopyStatus.
+  Quan hệ dùng enum hiện ngay ở kiểu trường (vd. LoanSummary.status : LoanStatus).
+  Chuyển trạng thái: CopyStatus/LoanStatus/PurchaseState.canTransitionTo
+  (xem lifecycle-document-copy.png, lifecycle-loan.png).
+end legend
+@enduml
