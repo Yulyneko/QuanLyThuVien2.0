@@ -65,6 +65,7 @@ public class DocumentFormServlet extends HttpServlet {
     static final String ATTR_CATEGORIES = "categories";
     static final String ATTR_PUBLISHERS = "publishers";
     static final String ATTR_LOAN_POLICIES = "loanPolicies";
+    static final String ATTR_DOCUMENT_TYPES = "documentTypes";
     static final String ATTR_SLOTS = "slots";
     static final String ATTR_FLASH = "flashMessage";
     static final String ATTR_ERROR = "errorMessage";
@@ -186,6 +187,7 @@ public class DocumentFormServlet extends HttpServlet {
         request.setAttribute(ATTR_CATEGORIES, adminService.categories());
         request.setAttribute(ATTR_PUBLISHERS, adminService.publishers());
         request.setAttribute(ATTR_LOAN_POLICIES, adminService.loanPolicies());
+        request.setAttribute(ATTR_DOCUMENT_TYPES, adminService.documentTypes());
         request.setAttribute(ATTR_SLOTS, adminService.slots());
         Object flash = takeFlash(request);
         if (flash != null) {

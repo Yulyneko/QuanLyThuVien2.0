@@ -9,6 +9,7 @@ package quanlythuvien.model;
  * @param publisherName      publisher name, may be {@code null}
  * @param publishYear        publish year, may be {@code null}
  * @param classificationCode Dewey/LoC code from {@code category}, may be {@code null}
+ * @param isbn               ISBN from {@code book_detail}, {@code null} for non-books
  * @param availableCopies    copies in status {@code AVAILABLE}
  * @param totalCopies        all physical copies of the document
  * @param ebookLink          download link when an {@code ebook_detail} row exists, may be {@code null}
@@ -21,6 +22,7 @@ public record Document(
         String publisherName,
         Integer publishYear,
         String classificationCode,
+        String isbn,
         int availableCopies,
         int totalCopies,
         String ebookLink,
@@ -57,6 +59,11 @@ public record Document(
     /** @return Dewey/LoC classification code */
     public String getClassificationCode() {
         return classificationCode;
+    }
+
+    /** @return ISBN, {@code null} when the document is not a printed book */
+    public String getIsbn() {
+        return isbn;
     }
 
     /** @return available copy count */

@@ -6,6 +6,7 @@ import quanlythuvien.dao.ReservationDao;
 import quanlythuvien.model.Page;
 import quanlythuvien.model.ReservationStatus;
 import quanlythuvien.model.ReservationSummary;
+import quanlythuvien.service.doctype.DocumentTypes;
 
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -69,7 +70,7 @@ public final class ReservationService {
         String reservationId = reservationDao.inTransaction(connection -> {
             String docType = reservationDao.lockDocument(connection, document)
                     .orElseThrow(() -> new LibraryException("Không tìm thấy tài liệu"));
-            if ("EBOOK".equals(docType)) {
+            if (!DocumentTypes.of(docType).isReservable()) {
                 throw new LibraryException("Tài liệu điện tử không có bản sao để đặt trước");
             }
             boolean active = reservationDao.lockReaderActive(connection, reader)

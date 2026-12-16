@@ -6,6 +6,7 @@ import org.slf4j.LoggerFactory;
 
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
+import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.sql.Connection;
@@ -210,7 +211,7 @@ public class AuthService {
             String hashB64 = Base64.getEncoder().encodeToString(hash);
 
             return String.format(HASH_FORMAT, PBKDF2_ITERATIONS, saltB64, hashB64);
-        } catch (Exception e) {
+        } catch (GeneralSecurityException e) {
             throw new IllegalStateException("Password hashing failed", e);
         }
     }
@@ -242,7 +243,7 @@ public class AuthService {
 
             // Constant-time comparison
             return MessageDigest.isEqual(expectedHash, actualHash);
-        } catch (Exception e) {
+        } catch (GeneralSecurityException | IllegalArgumentException e) {
             log.debug("Password verification failed", e);
             return false;
         }
@@ -254,11 +255,11 @@ public class AuthService {
         return salt;
     }
 
-    private byte[] pbkdf2(char[] password, byte[] salt) throws Exception {
+    private byte[] pbkdf2(char[] password, byte[] salt) throws GeneralSecurityException {
         return pbkdf2(password, salt, PBKDF2_ITERATIONS);
     }
 
-    private byte[] pbkdf2(char[] password, byte[] salt, int iterations) throws Exception {
+    private byte[] pbkdf2(char[] password, byte[] salt, int iterations) throws GeneralSecurityException {
         PBEKeySpec spec = new PBEKeySpec(password, salt, iterations, PBKDF2_KEY_LENGTH);
         try {
             SecretKeyFactory factory = SecretKeyFactory.getInstance(PBKDF2_ALGORITHM);

@@ -20,7 +20,9 @@ import java.util.Optional;
  * Every value reaches the statement through a placeholder; only the static
  * ORDER BY / LIMIT / OFFSET fragments are concatenated. User input used with
  * {@code LIKE} is escaped for {@code %}, {@code _} and {@code \} and matched
- * with {@code ESCAPE '\\'}.
+ * with {@code ESCAPE '\\'}. The keyword is matched against the title, the
+ * category's Dewey/LoC code and the book ISBN, so a reader can type any of the
+ * three.
  * </p>
  * <p>
  * Availability is counted from {@code document_copy} (BR-04): schema.sql keeps
@@ -32,7 +34,7 @@ public final class JdbcDocumentDao implements DocumentDao {
 
     private static final String SELECT_DOCUMENT =
             "SELECT d.id, d.title, c.name AS category_name, p.name AS publisher_name, "
-                    + "d.publish_year, c.classification_code, "
+                    + "d.publish_year, c.classification_code, b.isbn, "
                     + "COUNT(cp.id) AS total_copies, "
                     + "COUNT(CASE WHEN cp.status = 'AVAILABLE' THEN 1 END) AS available_copies, "
                     + "e.download_link AS ebook_link, d.doc_type "
@@ -40,21 +42,26 @@ public final class JdbcDocumentDao implements DocumentDao {
                     + "LEFT JOIN category c ON c.id = d.category_id "
                     + "LEFT JOIN publisher p ON p.id = d.publisher_id "
                     + "LEFT JOIN ebook_detail e ON e.document_id = d.id "
+                    + "LEFT JOIN book_detail b ON b.document_id = d.id "
                     + "LEFT JOIN document_copy cp ON cp.document_id = d.id ";
 
     private static final String GROUP_BY =
             "GROUP BY d.id, d.title, c.name, p.name, d.publish_year, "
-                    + "c.classification_code, e.download_link, d.doc_type ";
+                    + "c.classification_code, b.isbn, e.download_link, d.doc_type ";
 
     private static final String SEARCH_FILTER =
-            "WHERE (? IS NULL OR d.title LIKE ? ESCAPE '\\\\') "
+            "WHERE (? IS NULL OR d.title LIKE ? ESCAPE '\\\\' "
+                    + "OR c.classification_code LIKE ? ESCAPE '\\\\' "
+                    + "OR b.isbn LIKE ? ESCAPE '\\\\') "
                     + "AND (? IS NULL OR d.category_id = ?) ";
 
     private static final String SEARCH_SQL =
             SELECT_DOCUMENT + SEARCH_FILTER + GROUP_BY + "ORDER BY d.title LIMIT ? OFFSET ?";
 
     private static final String COUNT_SQL =
-            "SELECT COUNT(*) FROM document_item d " + SEARCH_FILTER;
+            "SELECT COUNT(*) FROM document_item d "
+                    + "LEFT JOIN category c ON c.id = d.category_id "
+                    + "LEFT JOIN book_detail b ON b.document_id = d.id " + SEARCH_FILTER;
 
     private static final String FIND_SQL =
             SELECT_DOCUMENT + "WHERE d.id = ? " + GROUP_BY;
@@ -238,9 +245,11 @@ public final class JdbcDocumentDao implements DocumentDao {
             throws SQLException {
         statement.setString(1, pattern);
         statement.setString(2, pattern);
-        statement.setString(3, categoryId);
-        statement.setString(4, categoryId);
-        return 5;
+        statement.setString(3, pattern);
+        statement.setString(4, pattern);
+        statement.setString(5, categoryId);
+        statement.setString(6, categoryId);
+        return 7;
     }
 
     private long countRows(String sql, String errorMessage) {
@@ -263,6 +272,7 @@ public final class JdbcDocumentDao implements DocumentDao {
                 resultSet.getString("publisher_name"),
                 year,
                 resultSet.getString("classification_code"),
+                resultSet.getString("isbn"),
                 resultSet.getInt("available_copies"),
                 resultSet.getInt("total_copies"),
                 resultSet.getString("ebook_link"),

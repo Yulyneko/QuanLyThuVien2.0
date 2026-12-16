@@ -12,6 +12,8 @@ import quanlythuvien.dao.SlotPolicyMismatchException;
 import quanlythuvien.model.CategoryRef;
 import quanlythuvien.model.DocumentForm;
 import quanlythuvien.model.OptionRef;
+import quanlythuvien.service.doctype.DocumentType;
+import quanlythuvien.service.doctype.DocumentTypes;
 
 import java.util.List;
 import java.util.Objects;
@@ -32,8 +34,6 @@ public final class CatalogAdminService {
     public static final int MIN_PUBLISH_YEAR = DocumentFormValidator.MIN_PUBLISH_YEAR;
 
     private static final int MAX_BARCODE_LENGTH = 50;
-
-    private static final String DOC_TYPE_EBOOK = "EBOOK";
 
     private final DocumentWriteDao documentWriteDao;
     private final CategoryDao categoryDao;
@@ -162,11 +162,11 @@ public final class CatalogAdminService {
      * Rejects a document type that has no physical copy (BR-06).
      *
      * @param form document row read back from the database
-     * @throws LibraryException when the document is an ebook
+     * @throws LibraryException when the kind allows no physical copy
      */
     private static void requirePhysicalDocument(DocumentForm form) {
-        if (DOC_TYPE_EBOOK.equalsIgnoreCase(form.getDocType())) {
-            throw new LibraryException("Ebook không có bản sao vật lý (BR-06)");
+        if (!DocumentTypes.of(form.getDocType()).allowsPhysicalCopies()) {
+            throw new LibraryException("Tài liệu điện tử không có bản sao vật lý (BR-06)");
         }
     }
 
@@ -183,6 +183,11 @@ public final class CatalogAdminService {
     /** @return loan-policy options ordered by name */
     public List<OptionRef> loanPolicies() {
         return referenceDao.loanPolicies();
+    }
+
+    /** @return document kinds shown in the catalog form */
+    public List<DocumentType> documentTypes() {
+        return DocumentTypes.all();
     }
 
     /** @return slot options ordered by id */

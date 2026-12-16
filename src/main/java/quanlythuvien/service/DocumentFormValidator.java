@@ -1,11 +1,11 @@
 package quanlythuvien.service;
 
 import quanlythuvien.model.DocumentForm;
+import quanlythuvien.service.doctype.DocumentType;
+import quanlythuvien.service.doctype.DocumentTypes;
 
 import java.math.BigDecimal;
-import java.util.Locale;
 import java.util.Objects;
-import java.util.Set;
 
 /**
  * Validates and normalizes the librarian document form.
@@ -23,9 +23,6 @@ final class DocumentFormValidator {
     private static final int MAX_ISBN_LENGTH = 20;
     private static final int MAX_PRICE_SCALE = 2;
     private static final BigDecimal MAX_PRICE = new BigDecimal("9999999999.99");
-    private static final String DOC_TYPE_BOOK = "BOOK";
-    private static final Set<String> DOC_TYPES =
-            Set.of(DOC_TYPE_BOOK, "MAGAZINE", "EBOOK", "RESEARCH_REPORT");
 
     private DocumentFormValidator() {
     }
@@ -52,7 +49,8 @@ final class DocumentFormValidator {
             throw new LibraryException("Tên tài liệu tối đa " + MAX_TITLE_LENGTH + " ký tự");
         }
         form.setTitle(title);
-        form.setDocType(normalizeDocType(form.getDocType()));
+        DocumentType type = DocumentTypes.of(form.getDocType());
+        form.setDocType(type.getCode());
         form.setPrice(normalizePrice(form.getPrice()));
         form.setPublishYear(normalizePublishYear(form.getPublishYear()));
         form.setLoanPolicyId(requiredText(form.getLoanPolicyId(),
@@ -60,7 +58,7 @@ final class DocumentFormValidator {
         form.setCategoryId(optionalText(form.getCategoryId()));
         form.setPublisherId(optionalText(form.getPublisherId()));
         form.setDescription(optionalText(form.getDescription()));
-        if (DOC_TYPE_BOOK.equals(form.getDocType())) {
+        if (type.storesBookDetails()) {
             form.setIsbn(normalizeIsbn(form.getIsbn()));
             form.setPageCount(normalizePageCount(form.getPageCount()));
         } else {
@@ -97,18 +95,6 @@ final class DocumentFormValidator {
         }
         String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
-    }
-
-    private static String normalizeDocType(String rawType) {
-        String type = optionalText(rawType);
-        if (type == null) {
-            throw new LibraryException("Loại tài liệu không hợp lệ");
-        }
-        String upper = type.toUpperCase(Locale.ROOT);
-        if (!DOC_TYPES.contains(upper)) {
-            throw new LibraryException("Loại tài liệu không hợp lệ");
-        }
-        return upper;
     }
 
     private static String normalizePrice(String rawPrice) {

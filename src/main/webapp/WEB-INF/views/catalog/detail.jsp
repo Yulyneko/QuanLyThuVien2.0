@@ -11,11 +11,22 @@
         <dt>Tên tài liệu</dt>
         <dd><c:out value="${document.title}"/></dd>
 
+        <dt>Loại tài liệu</dt>
+        <dd><c:out value="${documentType.label}"/></dd>
+
+        <dt>Đặc điểm loại</dt>
+        <dd><c:out value="${typeDescription}"/></dd>
+
         <dt>Thể loại</dt>
         <dd><c:out value="${document.categoryName}"/></dd>
 
         <dt>Mã phân loại (Dewey/LoC)</dt>
         <dd><c:out value="${empty document.classificationCode ? 'Chưa cập nhật' : document.classificationCode}"/></dd>
+
+        <c:if test="${not empty document.isbn}">
+            <dt>ISBN</dt>
+            <dd><c:out value="${document.isbn}"/></dd>
+        </c:if>
 
         <dt>Nhà xuất bản</dt>
         <dd><c:out value="${empty document.publisherName ? 'Chưa cập nhật' : document.publisherName}"/></dd>
@@ -69,7 +80,7 @@
     </dl>
 
     <c:if test="${currentUser.role == 'READER' and document.availableCopies == 0
-            and document.docType != 'EBOOK'}">
+            and reservable}">
         <c:url var="reserveAction" value="/reader/reservations"/>
         <form method="post" action="<c:out value='${reserveAction}'/>" class="filters">
             <input type="hidden" name="csrfToken"

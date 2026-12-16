@@ -161,7 +161,7 @@ class DocumentFormServletTest {
         when(request.getParameter("documentId")).thenReturn("DOC1");
         when(request.getParameter("barcode")).thenReturn("BC-9");
         when(request.getParameter("slotId")).thenReturn("SL1");
-        when(documentWriteDao.findForm("DOC1")).thenReturn(Optional.of(new DocumentForm()));
+        when(documentWriteDao.findForm("DOC1")).thenReturn(Optional.of(bookForm()));
         when(copyDao.addCopy("DOC1", "BC-9", "SL1")).thenReturn("CPY9");
         when(request.getSession(true)).thenReturn(session);
 
@@ -178,7 +178,7 @@ class DocumentFormServletTest {
         when(request.getParameter("documentId")).thenReturn("DOC1");
         when(request.getParameter("barcode")).thenReturn("BC-9");
         when(request.getParameter("slotId")).thenReturn("SL1");
-        when(documentWriteDao.findForm("DOC1")).thenReturn(Optional.of(new DocumentForm()));
+        when(documentWriteDao.findForm("DOC1")).thenReturn(Optional.of(bookForm()));
         when(copyDao.addCopy("DOC1", "BC-9", "SL1")).thenThrow(new DataAccessException("insert",
                 new SQLIntegrityConstraintViolationException(
                         "Duplicate entry 'BC-9' for key 'uq_copy_barcode'")));
@@ -192,6 +192,11 @@ class DocumentFormServletTest {
         verify(dispatcher).forward(request, response);
     }
 
+    private static DocumentForm bookForm() {
+        DocumentForm form = new DocumentForm();
+        form.setDocType("BOOK");
+        return form;
+    }
     private void stubValidDocumentParams() {
         when(request.getParameter("title")).thenReturn("Lập trình Java");
         when(request.getParameter("docType")).thenReturn("BOOK");

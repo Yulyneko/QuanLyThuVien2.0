@@ -28,7 +28,7 @@ Nhóm cũng cảm ơn các thầy cô trong khoa đã tạo điều kiện về 
 
 Thư viện của một trường đại học hiện quản lý sổ mượn giấy và vài bảng tính rời, nên không kiểm soát được tranh chấp khi hai thủ thư cùng thao tác, không áp dụng thống nhất hạn mức và mức phạt, và mất nhiều thời gian khi lập báo cáo. Đồ án xây dựng một ứng dụng web quản lý thư viện bằng Java 17, Servlet 3.1, JSP/JSTL và MariaDB, tổ chức theo kiến trúc bốn tầng (trình bày – điều khiển – nghiệp vụ – dữ liệu) với năm module: danh mục và kho, mượn–trả–đặt trước, bạn đọc và tài khoản, phạt và mua sắm, báo cáo và nhật ký.
 
-Điểm được đầu tư nhiều nhất là tính nhất quán dữ liệu: mọi luồng thay đổi trạng thái bản sao chạy trong một transaction có khoá bi quan theo thứ tự cố định, còn cơ sở dữ liệu giữ vai trò lớp bảo vệ thứ hai bằng 12 trigger và các ràng buộc `CHECK`. Kết quả kiểm chứng gồm 419 unit test và 10 integration test trên MariaDB thật, độ phủ dòng 56,8 %, không vi phạm Checkstyle, SpotBugs hay PMD; bài kiểm thử hai luồng mượn đồng thời chứng minh chỉ một yêu cầu thành công. Hệ thống còn thiếu gửi thông báo ra ngoài ứng dụng, biểu đồ thống kê và kiểm thử giao diện tự động.
+Điểm được đầu tư nhiều nhất là tính nhất quán dữ liệu: mọi luồng thay đổi trạng thái bản sao chạy trong một transaction có khoá bi quan theo thứ tự cố định, còn cơ sở dữ liệu giữ vai trò lớp bảo vệ thứ hai bằng 12 trigger và các ràng buộc `CHECK`. Kết quả kiểm chứng gồm 426 unit test và 14 integration test trên MariaDB thật, độ phủ dòng 57,1 %, không vi phạm Checkstyle, SpotBugs hay PMD; bài kiểm thử hai luồng mượn đồng thời chứng minh chỉ một yêu cầu thành công. Hệ thống còn thiếu gửi thông báo ra ngoài ứng dụng, biểu đồ thống kê và kiểm thử giao diện tự động.
 
 # MỤC LỤC
 
@@ -428,20 +428,21 @@ Bốn quyết định thiết kế đáng chú ý:
 
 1. **Record bất biến cho dữ liệu đi qua tầng.** `Document`, `LoanSummary`, `FineSummary`, `ReaderProfile`, `Page<T>`… đều là record: DAO dựng một lần từ `ResultSet`, tầng trên chỉ đọc nên không có trạng thái nửa cập nhật. Chỉ `DocumentForm` và `ReaderForm` có setter, vì JSP cần binding thuộc tính.
 2. **Tách bản sao khỏi nhan đề.** Bảng `document_copy` giữ mã vạch và vòng đời riêng, tách khỏi `document_item`. Phía Java chỉ có `Document` (nhan đề, số đếm khả dụng) và `CopyLocation` (bản sao kèm vị trí kệ đọc từ `v_copy_location`). Mượn và trả là thao tác trên bản sao, không phải trên nhan đề.
-3. **Loại tài liệu tách bằng bảng chi tiết, không dùng kế thừa Java.** `document_item.doc_type` là enum `BOOK | MAGAZINE | EBOOK | RESEARCH_REPORT`; thuộc tính riêng nằm ở bốn bảng một-một `book_detail` (ISBN, số trang), `magazine_detail`, `ebook_detail` (link tải) và `research_report_detail`. `Document` chỉ kéo thêm `ebookLink` khi cần, nên bảng chính không có cột rỗng và không cần lớp con.
+3. **Loại tài liệu: lưu bằng bảng chi tiết, hành vi bằng kế thừa.** `document_item.doc_type` là enum `BOOK | MAGAZINE | EBOOK | RESEARCH_REPORT`; thuộc tính riêng nằm ở bốn bảng một-một `book_detail` (ISBN, số trang), `magazine_detail`, `ebook_detail` (link tải) và `research_report_detail`, nên bảng chính không có cột rỗng. Phần **hành vi** của từng loại được mô hình hoá bằng cây kế thừa `DocumentType` (`service.doctype`) với bốn lớp con `BookType`, `MagazineType`, `EbookType`, `ResearchReportType` và factory `DocumentTypes.of(code)`. Nhờ vậy `CatalogAdminService` hỏi `allowsPhysicalCopies()`, `ReservationService` hỏi `isReservable()`, `DocumentFormValidator` hỏi `storesBookDetails()`, còn trang chi tiết gọi `describe(document)`; không còn chỗ nào so sánh chuỗi `"EBOOK"` rải rác. Mã lạ ném `LibraryException` ngay tại factory, và `DocumentTypes.all()` sinh danh sách cho ô chọn của form.
 4. **Enum thay cho chuỗi trạng thái.** `CopyStatus`, `LoanStatus`, `PurchaseState`, `FineType`, `DamageLevel`, `ReservationStatus`, `ReaderType`, `QrPurpose` và `Role` đều là enum, nên lỗi chính tả trạng thái bị chặn ngay khi biên dịch; `CopyStatus`, `LoanStatus` và `PurchaseState` còn mang `canTransitionTo()` nên luật chuyển trạng thái nằm cùng dữ liệu, không rải trong servlet.
 
 Các quan hệ nhiều-nhiều được chuẩn hoá thành bảng trung gian có ngữ nghĩa: `document_author` và `purchase_order_item`.
 
 ### 4.2.1. Tầng nghiệp vụ
 
-Gói `quanlythuvien.service` gồm 14 lớp nghiệp vụ, ba nhóm chiến lược và một cặp observer (Hình 4.2a). Ba điểm đáng chú ý:
+Gói `quanlythuvien.service` gồm 13 lớp nghiệp vụ, 9 lớp/interface hỗ trợ (validator, luật mượn, observer, dịch lỗi SQL), bốn lớp `policy`, hai lớp `fine` và sáu lớp `doctype` (Hình 4.2a). Bốn điểm đáng chú ý:
 
 - **Chính sách mượn là đa hình thật, không phải chuỗi `if`.** `BorrowPolicy` có ba cài đặt `StudentPolicy`, `LecturerPolicy`, `StaffPolicy`; mỗi lớp trả `maxBooks()`, `loanDays()`, `maxRenewals()`. `ReaderService.quotaOf` lấy hạn mức từ đây, còn thời hạn mượn lấy theo chính sách của **tài liệu** (`document_item.loan_policy_id` → `loan_policy.loan_days`); trần gia hạn là `min` của hai chính sách.
 - **Cách tính phạt tách khỏi `FineService`.** `FineService` chỉ biết `FineStrategy`; cài đặt duy nhất hiện tại là `PerDayFineStrategy` (0,5 %/ngày, trần 100 % giá bìa). Đổi công thức chỉ cần thêm một lớp cài đặt.
 - **Thông báo đi qua observer.** `NotificationCenter` giữ danh sách `LibraryObserver`; `NotificationLogObserver` ghi `notification_log`. Một observer hỏng không làm rollback giao dịch nghiệp vụ.
+- **Loại tài liệu là cây kế thừa + factory.** Lớp trừu tượng `DocumentType` giữ `code`/`label` và ba câu hỏi nghiệp vụ: `allowsPhysicalCopies()`, `storesBookDetails()`, `isReservable()`. Bốn lớp con chỉ trả lời khác nhau, còn `describe(document)` là phương thức `final` dùng chung. `DocumentTypes.of(code)` là điểm duy nhất ánh xạ chuỗi trong CSDL sang đối tượng, nên thêm loại mới chỉ cần thêm lớp con và một nhánh `case`, không phải sửa mọi caller; chuỗi rỗng hoặc mã lạ bị từ chối với cùng một thông báo.
 
-Mỗi lớp service nhận **interface DAO** qua constructor (`LoanDao`, `FineDao`, `PurchaseOrderDao`…), không nhận lớp `Jdbc*Dao` cụ thể; đó là điều kiện để 419 kiểm thử đơn vị chạy được mà không cần MariaDB.
+Mỗi lớp service nhận **interface DAO** qua constructor (`LoanDao`, `FineDao`, `PurchaseOrderDao`…), không nhận lớp `Jdbc*Dao` cụ thể; đó là điều kiện để 426 kiểm thử đơn vị chạy được mà không cần MariaDB.
 
 ![Hình 4.2a. Biểu đồ lớp tầng nghiệp vụ](diagrams/class-diagram-service.png)
 
@@ -564,6 +565,7 @@ Ba quyết định ở mức CSDL:
 | Singleton (mức tiến trình) [7] | `DatabaseConnection` giữ một `HikariDataSource`, tạo trong `AppContextListener` | Một pool cho cả ứng dụng; đóng đúng lúc khi context bị huỷ |
 | Observer [7] | `LibraryObserver` + `NotificationCenter` | Thêm kênh thông báo mà không sửa `LoanService` |
 | Strategy [7] | `PerDayFineStrategy`, `ClockProvider` tiêm vào service | Đổi cách tính phạt và kiểm thử theo thời gian mà không chờ đồng hồ thật |
+| Factory Method + Template Method [7] | `DocumentTypes.of(code)` tạo `BookType`/`MagazineType`/`EbookType`/`ResearchReportType`; `DocumentType.describe()` là khung dùng chung | Thêm loại tài liệu mới chỉ cần thêm lớp con và một nhánh `case`; caller không phải so sánh chuỗi |
 | Template Method [7] | `JdbcLoanDao.inTransaction(Work<T>)` | Transaction mở/commit/rollback ở một chỗ, phần biến thiên nằm trong callback |
 | DTO bất biến [6] | Record trong gói `model` | Không thể sửa dữ liệu giữa các tầng; an toàn khi truyền cho JSP |
 
@@ -609,7 +611,7 @@ Chương này mô tả môi trường, cấu trúc mã nguồn, ba đoạn mã t
 | Máy chủ | Tomcat 8.5.96 (XAMPP) hoặc Tomcat 9 |
 | CSDL | MariaDB 10.x / MySQL 8.0.16+, HikariCP làm pool |
 | Thư viện | SLF4J + Logback, JUnit 5 + Mockito + AssertJ; không dùng framework web ngoài Servlet API |
-| Tệp Java | 125 tệp trong `src/main/java`, 49 tệp test |
+| Tệp Java | 136 tệp trong `src/main/java`, 51 tệp test |
 | Trang JSP | 27 trang trong `WEB-INF/views` + `index.jsp` chuyển hướng ở gốc |
 | Servlet / Service / DAO | 16 servlet / 22 lớp trong gói `service` / 15 lớp `Jdbc*Dao` |
 
@@ -767,7 +769,7 @@ Chương này trình bày kế hoạch kiểm thử, kết quả thực tế và
 
 | Lớp | Công cụ | Câu hỏi trả lời | Số lượng |
 |-----|---------|-----------------|----------|
-| Unit test | JUnit 5 + Mockito | Luật nghiệp vụ đúng chưa, khi không có CSDL? | 419 test trong 49 tệp test |
+| Unit test | JUnit 5 + Mockito | Luật nghiệp vụ đúng chưa, khi không có CSDL? | 426 test trong 51 tệp test |
 | Integration test | JUnit 5 + MariaDB thật qua `DB_IT_URL` | SQL, trigger, transaction có đúng trên CSDL thật? | 10 test trong 4 lớp |
 | Kiểm thử thủ công | Trình duyệt + Tomcat | Người dùng thật có đi hết được luồng không? | 12 ca + 11 bước smoke |
 
@@ -781,17 +783,17 @@ Mọi IT tự tạo dữ liệu với tiền tố riêng (`ITL*`, `ITF*`, `ITR*`
 
 | Hạng mục | Kết quả |
 |----------|---------|
-| `mvn clean verify` (unit) | 419 test, 0 lỗi, 0 bỏ qua — BUILD SUCCESS |
-| `mvn verify -Pit` (unit + IT) | 419 test + 10 IT, 0 lỗi — BUILD SUCCESS |
-| Phủ dòng (JaCoCo) | 56,8 % (2.696/4.750 dòng) — ngưỡng yêu cầu 45 % |
-| Phủ nhánh | 46,5 % (722/1.553 nhánh) — ngưỡng yêu cầu 35 % |
-| Phủ khi chạy kèm IT (`verify -Pit`) | 58,1 % dòng (2.758/4.750), 47,1 % nhánh (732/1.553) |
+| `mvn clean verify` (unit) | 426 test, 0 lỗi, 0 bỏ qua — BUILD SUCCESS |
+| `mvn verify -Pit` (unit + IT) | 426 test + 14 IT, 0 lỗi — BUILD SUCCESS |
+| Phủ dòng (JaCoCo) | 57,1 % (2.739/4.796 dòng) — ngưỡng yêu cầu 45 % |
+| Phủ nhánh | 46,8 % (733/1.566 nhánh) — ngưỡng yêu cầu 35 % |
+| Phủ khi chạy kèm IT (`verify -Pit`) | 59,3 % dòng (2.845/4.796), 47,7 % nhánh (747/1.566) |
 | Checkstyle | 0 vi phạm |
 | SpotBugs (effort Max) | 0 cảnh báo |
 | PMD | 0 vi phạm |
 | CI | 6 job: validate, static-analysis, test (kèm MariaDB service), build, dependency-check, pr-gate |
 
-**Cách đếm, để người phản biện đối chiếu được:** `src/test/java` có 424 chú thích `@Test`/`@ParameterizedTest` trên 49 tệp. Trong đó 10 chú thích nằm trong bốn lớp `*IT` chỉ chạy với profile `it`, còn lại 414 chú thích thuộc cây test đơn vị; hai phương thức tham số hoá sinh thêm lượt chạy nên `target/surefire-reports` ghi **419 lượt chạy** (51 tệp XML vì có lớp lồng nhau). Vì vậy con số đúng để trích dẫn là 419 — đọc trực tiếp từ báo cáo Surefire, không phải đếm chú thích.
+**Cách đếm, để người phản biện đối chiếu được:** `src/test/java` có 435 chú thích `@Test`/`@ParameterizedTest` trên 51 tệp. Trong đó 14 chú thích nằm trong năm lớp `*IT` chỉ chạy với profile `it`, còn lại 421 chú thích thuộc cây test đơn vị; hai phương thức tham số hoá sinh thêm lượt chạy nên `target/surefire-reports` ghi **426 lượt chạy** (52 tệp XML vì có lớp lồng nhau). Vì vậy con số đúng để trích dẫn là 426 — đọc trực tiếp từ báo cáo Surefire, không phải đếm chú thích.
 
 **Bảng 6.3. Bốn lớp integration test**
 
@@ -852,14 +854,14 @@ Ngoài kiểm thử tự động, đồ án có một lượt smoke test trên T
 | M1. Ứng dụng chạy được, bao phủ một vòng nghiệp vụ | 5 module, 16 servlet, 27 trang JSP, smoke test 11 bước trên Tomcat | Đạt |
 | M2. Nhất quán khi thao tác đồng thời | `TC-IT-03` hai luồng mượn chỉ một thành công; khoá bi quan trong `JdbcLoanDao` | Đạt |
 | M3. Ràng buộc hai lớp | 12 trigger, 22 ràng buộc `CHECK`, 35 khoá ngoại; `TC-IT-02` rollback khi ô kệ đầy | Đạt |
-| M4. Chất lượng mã có kiểm chứng | 419 unit test, 10 IT, phủ 56,8 % dòng, 0 vi phạm Checkstyle/SpotBugs/PMD | Đạt |
+| M4. Chất lượng mã có kiểm chứng | 426 unit test, 14 IT, phủ 57,1 % dòng, 0 vi phạm Checkstyle/SpotBugs/PMD | Đạt |
 
 ## 6.6. Hạn chế của phần kiểm thử
 
 - Chưa đo độ trễ và tải thực tế; chưa có kiểm thử hiệu năng, nên yêu cầu "dưới 2 giây" ở Bảng 3.3 mới chỉ quan sát trên dữ liệu mẫu.
-- Giao diện chưa có kiểm thử tự động, nên một thay đổi JSP có thể làm hỏng hiển thị mà test vẫn xanh. Lượt rà soát cuối là ví dụ thật: hai record thiếu getter khiến biểu thức EL ném `PropertyNotFoundException`, dashboard và trang chi tiết trả 500 trong khi 419 unit test vẫn xanh; lỗi chỉ lộ khi mở trang thật.
+- Giao diện chưa có kiểm thử tự động, nên một thay đổi JSP có thể làm hỏng hiển thị mà test vẫn xanh. Lượt rà soát cuối là ví dụ thật: hai record thiếu getter khiến biểu thức EL ném `PropertyNotFoundException`, dashboard và trang chi tiết trả 500 trong khi 426 unit test vẫn xanh; lỗi chỉ lộ khi mở trang thật.
 - CI chưa chạy trên repository thật (đồ án nộp offline), nên cấu hình CI mới được kiểm chứng bằng cách chạy lặp lại các lệnh tương đương ở máy cục bộ.
-- Độ phủ 56,8 % là mức khởi đầu; phần chưa phủ chủ yếu là các servlet và nhánh xử lý lỗi hiếm gặp.
+- Độ phủ 57,1 % là mức khởi đầu; phần chưa phủ chủ yếu là các servlet và nhánh xử lý lỗi hiếm gặp.
 
 # Chương 7. Kết luận
 
@@ -868,7 +870,7 @@ Ngoài kiểm thử tự động, đồ án có một lượt smoke test trên T
 - Hoàn thành năm module với luồng chính chạy được từ giao diện tới CSDL, không có chức năng nào chỉ là giao diện rỗng.
 - Cài đặt đầy đủ bốn loại biểu đồ phân tích (use case, lớp, hoạt động, tuần tự), hai biểu đồ thiết kế (thành phần, triển khai), ba biểu đồ trạng thái và một ERD; tên lớp, tên bảng trong sơ đồ đối chiếu được với mã nguồn.
 - Kiểm soát được tranh chấp dữ liệu: bài kiểm thử hai luồng mượn đồng thời chứng minh chỉ một yêu cầu thành công.
-- Duy trì kỷ luật chất lượng: 419 unit test, 10 integration test, độ phủ dòng 56,8 %, không vi phạm Checkstyle, SpotBugs, PMD.
+- Duy trì kỷ luật chất lượng: 426 unit test, 14 integration test, độ phủ dòng 57,1 %, không vi phạm Checkstyle, SpotBugs, PMD.
 - Các ràng buộc nghiệp vụ quan trọng được bảo vệ hai lớp (service và CSDL), nên dữ liệu vẫn đúng khi có công cụ khác ghi trực tiếp.
 
 ## 7.2. Hạn chế
@@ -909,7 +911,7 @@ Ngoài kiểm thử tự động, đồ án có một lượt smoke test trên T
 1. Cài JDK 17 và MariaDB 10.x. Tạo CSDL `thuvien` với bảng mã `utf8mb4`.
 2. Nạp `src/main/resources/schema.sql` rồi `docs/seed-data.sql` bằng dòng lệnh trong mục 5.5.
 3. Đặt biến môi trường nếu dùng cổng hoặc tài khoản khác: `DB_URL`, `DB_USER`, `DB_PASSWORD`.
-4. Chạy `.\mvnw.cmd -B clean verify` để kiểm tra chất lượng; kết quả mong đợi là BUILD SUCCESS với 419 test.
+4. Chạy `.\mvnw.cmd -B clean verify` để kiểm tra chất lượng; kết quả mong đợi là BUILD SUCCESS với 426 test.
 5. Đóng gói WAR, chép vào `webapps` của Tomcat, đặt tên `quanlythuvien.war` để context là `/quanlythuvien`.
 6. Mở `http://localhost:8080/quanlythuvien/` và đăng nhập bằng tài khoản trong Bảng 5.2.
 

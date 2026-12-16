@@ -46,6 +46,25 @@ package "service.observer" #F6F1FA {
   class NotificationLogObserver
 }
 
+package "service.doctype" #FFF4E6 {
+  abstract class DocumentType <<abstract>> {
+    +getCode() : String
+    +getLabel() : String
+    +allowsPhysicalCopies() : boolean {abstract}
+    +storesBookDetails() : boolean {abstract}
+    +isReservable() : boolean
+    +describe(doc : Document) : String
+  }
+  class BookType
+  class MagazineType
+  class EbookType
+  class ResearchReportType
+  class DocumentTypes <<utility>> {
+    +of(code : String) : DocumentType
+    +all() : List<DocumentType>
+  }
+}
+
 LoanService --> ReaderService : quota
 LoanService --> QrTokenService : QR
 LoanService --> FineService : phạt
@@ -53,6 +72,13 @@ LoanService ..> BorrowPolicy : trần gia hạn
 FineService --> AuditService : audit
 FineService --> FineStrategy : cách tính
 ReaderService ..> BorrowPolicy : hạn mức
+CatalogAdminService ..> DocumentTypes : tạo loại
+ReservationService ..> DocumentTypes : kiểm tra đặt trước
+DocumentTypes ..> DocumentType : factory tạo
+DocumentType <|-- BookType
+DocumentType <|-- MagazineType
+DocumentType <|-- EbookType
+DocumentType <|-- ResearchReportType
 StudentPolicy ..|> BorrowPolicy
 LecturerPolicy ..|> BorrowPolicy
 StaffPolicy ..|> BorrowPolicy

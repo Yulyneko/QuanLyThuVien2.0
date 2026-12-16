@@ -32,11 +32,12 @@
     <p>
         <label for="docType">Loại tài liệu *</label><br>
         <select id="docType" name="docType" required>
-            <option value="BOOK" <c:if test="${form.docType == 'BOOK'}">selected</c:if>>Sách</option>
-            <option value="MAGAZINE" <c:if test="${form.docType == 'MAGAZINE'}">selected</c:if>>Tạp chí</option>
-            <option value="EBOOK" <c:if test="${form.docType == 'EBOOK'}">selected</c:if>>Ebook</option>
-            <option value="RESEARCH_REPORT"
-                <c:if test="${form.docType == 'RESEARCH_REPORT'}">selected</c:if>>Báo cáo nghiên cứu</option>
+            <c:forEach var="type" items="${documentTypes}">
+                <option value="<c:out value='${type.code}'/>"
+                    <c:if test="${form.docType == type.code}">selected</c:if>>
+                    <c:out value="${type.label}"/>
+                </option>
+            </c:forEach>
         </select>
     </p>
     <p>

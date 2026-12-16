@@ -6,6 +6,8 @@ import quanlythuvien.dao.DataAccessException;
 import quanlythuvien.dao.JdbcDocumentDao;
 import quanlythuvien.model.Document;
 import quanlythuvien.service.CatalogService;
+import quanlythuvien.service.doctype.DocumentType;
+import quanlythuvien.service.doctype.DocumentTypes;
 import quanlythuvien.util.DatabaseConnection;
 
 import javax.servlet.ServletException;
@@ -32,6 +34,9 @@ public class DocumentDetailServlet extends HttpServlet {
     private static final String ATTR_DOCUMENT = "document";
     private static final String ATTR_EBOOK_LINK = "ebookLink";
     private static final String ATTR_LOCATIONS = "locations";
+    private static final String ATTR_DOCUMENT_TYPE = "documentType";
+    private static final String ATTR_TYPE_DESCRIPTION = "typeDescription";
+    private static final String ATTR_RESERVABLE = "reservable";
 
     private static final String HTTP_SCHEME = "http://";
     private static final String HTTPS_SCHEME = "https://";
@@ -64,6 +69,10 @@ public class DocumentDetailServlet extends HttpServlet {
             request.setAttribute(ATTR_DOCUMENT, document.get());
             request.setAttribute(ATTR_EBOOK_LINK, safeEbookLink(document.get().ebookLink()));
             request.setAttribute(ATTR_LOCATIONS, catalogService().locations(documentId));
+            DocumentType type = DocumentTypes.of(document.get().getDocType());
+            request.setAttribute(ATTR_DOCUMENT_TYPE, type);
+            request.setAttribute(ATTR_TYPE_DESCRIPTION, type.describe(document.get()));
+            request.setAttribute(ATTR_RESERVABLE, type.isReservable());
             request.getRequestDispatcher(VIEW).forward(request, response);
         } catch (DataAccessException e) {
             log.error("Document detail failed for id {}", documentId, e);

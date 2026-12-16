@@ -6,7 +6,7 @@
 <section class="page-hero" data-photo="yale">
     <span class="eyebrow">Kho tài liệu</span>
     <h1>Tra cứu tài liệu</h1>
-    <p>Tìm theo tên tài liệu, lọc theo thể loại. Trang công khai, không cần đăng nhập.</p>
+    <p>Tìm theo tên tài liệu, mã phân loại (Dewey/LoC) hoặc ISBN, lọc theo thể loại. Trang công khai, không cần đăng nhập.</p>
 </section>
 
 <form class="filters" method="get" action="<c:out value='${searchAction}'/>" role="search">
