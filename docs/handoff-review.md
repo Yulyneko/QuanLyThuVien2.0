@@ -231,6 +231,10 @@ Ngưỡng phủ nằm trong `pom.xml`: dòng ≥ 0,45, nhánh ≥ 0,35 (plugin `
 | Kiểu trong biểu đồ | 29 (miền) + 22 (tầng service) | `class-diagram.png`, `class-diagram-service.png` | Không đối chiếu tự động với mã |
 | CI | 6 job | `.github/workflows/ci.yml` | **Chưa từng chạy trên GitHub thật** |
 
+**Vì sao con số phủ đổi từ 57,3 % xuống 56,8 %.** Con số cũ đo trên `target/` tích luỹ qua nhiều lần build (còn `.class` của lớp đã xoá hoặc đã sửa), lần này đo bằng `clean verify` nên chỉ còn lớp hiện có. Số đúng là số mới; muốn tự kiểm thì chạy `clean verify` rồi đọc `target/site/jacoco/jacoco.csv` như mục 5.2.
+
+**Vì sao 424 chú thích mà chỉ 419 test.** 424 là số chú thích `@Test`/`@ParameterizedTest` trong toàn bộ `src/test/java`, gồm 10 chú thích của bốn lớp `*IT` (chỉ chạy khi bật profile `it`) và 2 phương thức tham số hoá sinh thêm lượt chạy. 419 là số lượt chạy thật ghi trong `target/surefire-reports` của lần `clean verify` gần nhất, đã trừ phần IT.
+
 ---
 
 ## 7. Điểm yếu đã biết (khai báo trước)
