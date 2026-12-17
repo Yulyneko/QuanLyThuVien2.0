@@ -5,6 +5,8 @@ import quanlythuvien.service.doctype.DocumentType;
 import quanlythuvien.service.doctype.DocumentTypes;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -22,6 +24,7 @@ final class DocumentFormValidator {
     private static final int MAX_TITLE_LENGTH = 255;
     private static final int MAX_ISBN_LENGTH = 20;
     private static final int MAX_PRICE_SCALE = 2;
+    private static final int MAX_AUTHORS = 20;
     private static final BigDecimal MAX_PRICE = new BigDecimal("9999999999.99");
 
     private DocumentFormValidator() {
@@ -65,6 +68,7 @@ final class DocumentFormValidator {
             form.setIsbn(null);
             form.setPageCount(null);
         }
+        form.setAuthorIds(normalizeAuthorIds(form.getAuthorIds()));
     }
 
     /**
@@ -154,6 +158,27 @@ final class DocumentFormValidator {
             throw new LibraryException("ISBN tối đa " + MAX_ISBN_LENGTH + " ký tự");
         }
         return isbn;
+    }
+
+    private static List<String> normalizeAuthorIds(List<String> rawIds) {
+        List<String> ids = new ArrayList<>();
+        if (rawIds == null) {
+            return ids;
+        }
+        for (String rawId : rawIds) {
+            String id = optionalText(rawId);
+            if (id == null || ids.contains(id)) {
+                continue;
+            }
+            if (id.length() > MAX_ISBN_LENGTH) {
+                throw new LibraryException("Mã tác giả không hợp lệ");
+            }
+            ids.add(id);
+        }
+        if (ids.size() > MAX_AUTHORS) {
+            throw new LibraryException("Tối đa " + MAX_AUTHORS + " tác giả");
+        }
+        return ids;
     }
 
     private static String normalizePageCount(String rawPageCount) {

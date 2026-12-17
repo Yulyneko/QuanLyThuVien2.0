@@ -82,13 +82,13 @@ Tài liệu dự phòng cho buổi bảo vệ. Mỗi câu gồm câu trả lời
 
 ---
 
-## Câu 10. Độ phủ chỉ 57,1 %, sao coi là đạt chất lượng?
+## Câu 10. Độ phủ chỉ 57,5 %, sao coi là đạt chất lượng?
 
 **Trả lời.** Ngưỡng trong build là 45 % dòng và 35 % nhánh, đặt ở mức khởi đầu có thể tăng dần; phần không được tính là JSP, mà JSP chiếm phần lớn mã giao diện. Điều quan trọng hơn con số là cách chặn hạ gate: ngưỡng nằm trong `pom.xml` và CI chạy cùng lệnh `verify`, nên muốn hạ phải sửa cấu hình và việc đó hiện trong diff. Phần chưa phủ chủ yếu là servlet và nhánh lỗi hiếm.
 
-**Dẫn chứng.** `pom.xml` (cấu hình JaCoCo `check`); `.github/workflows/ci.yml`; kết quả `mvn verify`: 426 test, phủ 2.739/4.796 dòng (57,1 %), 733/1.566 nhánh (46,8 %); chạy kèm IT (`verify -Pit`): 59,3 % dòng, 47,7 % nhánh.
+**Dẫn chứng.** `pom.xml` (cấu hình JaCoCo `check`); `.github/workflows/ci.yml`; kết quả `mvn verify`: 435 test, phủ 2.790/4.853 dòng (57,5 %), 756/1.594 nhánh (47,4 %); chạy kèm IT (`verify -Pit`): 59,7 % dòng, 48,3 % nhánh.
 
-**Hỏi sâu.** "Vậy làm sao biết servlet chạy đúng?" — Bằng 11 bước smoke test thủ công trên Tomcat (Bảng 6.5 trong báo cáo) và 14 integration test trên CSDL thật; phần giao diện tự động là việc còn thiếu, đã ghi ở mục 6.6.
+**Hỏi sâu.** "Vậy làm sao biết servlet chạy đúng?" — Bằng 11 bước smoke test thủ công trên Tomcat (Bảng 6.5 trong báo cáo) và 15 integration test trên CSDL thật; phần giao diện tự động là việc còn thiếu, đã ghi ở mục 6.6.
 
 ---
 
@@ -110,7 +110,7 @@ Tài liệu dự phòng cho buổi bảo vệ. Mỗi câu gồm câu trả lời
 
 ## Câu 13. Hệ thống còn thiếu gì?
 
-**Trả lời.** Sáu điểm, đã ghi ở mục 7.2 của báo cáo: chưa gửi email thật (chỉ ghi `notification_log`), báo cáo chưa có biểu đồ và chưa lọc theo khoảng ngày tuỳ ý, chưa có kiểm thử giao diện và kiểm thử hiệu năng, chưa có màn hình cấu hình `loan_policy` (đổi hạn mức phải sửa CSDL trực tiếp), hậu kiểm chưa lưu ảnh minh chứng tình trạng sách, và bảng `document_author` có dữ liệu mẫu nhưng chưa có form nhập tác giả. Nêu rõ phần thiếu là để thấy giới hạn của kết quả, không phải để giảm nhẹ.
+**Trả lời.** Sáu điểm, đã ghi ở mục 7.2 của báo cáo: chưa gửi email thật (chỉ ghi `notification_log`), báo cáo chưa có biểu đồ và chưa lọc theo khoảng ngày tuỳ ý, chưa có kiểm thử giao diện và kiểm thử hiệu năng, chưa có màn hình cấu hình `loan_policy` (đổi hạn mức phải sửa CSDL trực tiếp), hậu kiểm chưa lưu ảnh minh chứng tình trạng sách, và chưa có màn hình CRUD riêng cho bảng `author` (tác giả chỉ được chọn từ danh sách có sẵn trong form tài liệu). Nêu rõ phần thiếu là để thấy giới hạn của kết quả, không phải để giảm nhẹ.
 
 ---
 
@@ -152,6 +152,6 @@ Tài liệu dự phòng cho buổi bảo vệ. Mỗi câu gồm câu trả lời
 
 **Trả lời.** Từ khoá khớp **một trong ba** trường: tên tài liệu, mã phân loại Dewey/LoC của thể loại, hoặc ISBN của sách — nhờ vậy tra cứu được theo cách thư viện thật dùng (nhập "005.133" ra các sách cùng chủ đề). Cả ba so sánh dùng `LIKE ? ESCAPE '\'` với tham số, không nối chuỗi; ký tự `%`, `_` và `\` trong từ khoá người dùng được escape trước khi đưa vào tham số, nên nhập `%` không thành ký tự đại diện. `COUNT(*)` dùng đúng mệnh đề lọc đó nên số trang và danh sách không lệch nhau.
 
-**Dẫn chứng.** `JdbcDocumentDao` (`SEARCH_FILTER`, `COUNT_SQL`, `bindSearchFilters` — 6 tham số theo đúng thứ tự); `DocumentSearchIT` (4 test trên MariaDB thật: theo Dewey, theo ISBN, theo tiêu đề, chỉ lọc thể loại); trang chi tiết in ISBN và mã Dewey để người đọc đối chiếu.
+**Dẫn chứng.** `JdbcDocumentDao` (`SEARCH_FILTER`, `COUNT_SQL`, `bindSearchFilters` — 6 tham số theo đúng thứ tự); `DocumentSearchIT` (5 test trên MariaDB thật: theo Dewey, theo ISBN, theo tiêu đề, chỉ lọc thể loại, và gộp nhiều tác giả mà vẫn một dòng); form tài liệu ghi `document_author` trong cùng transaction, trang chi tiết in ISBN, mã Dewey và tên tác giả để người đọc đối chiếu.
 
 **Hỏi sâu.** "`LIKE '%kw%'` có dùng được index không?" — Không, và đây là đánh đổi có ý thức: dữ liệu mẫu nhỏ, tìm chuỗi con là yêu cầu thật của người dùng. Nếu kho lớn, hướng đúng là full-text index của MariaDB hoặc cột `title_normalized` có index, không phải bỏ `LIKE`.

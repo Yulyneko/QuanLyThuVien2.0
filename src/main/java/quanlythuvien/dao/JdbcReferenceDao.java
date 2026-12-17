@@ -21,6 +21,9 @@ public final class JdbcReferenceDao implements ReferenceDao {
     private static final String SELECT_LOAN_POLICIES =
             "SELECT id, name FROM loan_policy ORDER BY name";
 
+    private static final String SELECT_AUTHORS =
+            "SELECT id, full_name AS name FROM author ORDER BY full_name";
+
     private final ConnectionProvider connectionProvider;
 
     /**
@@ -40,6 +43,11 @@ public final class JdbcReferenceDao implements ReferenceDao {
     @Override
     public List<OptionRef> loanPolicies() {
         return readOptions(SELECT_LOAN_POLICIES, "Không đọc được danh sách chính sách mượn");
+    }
+
+    @Override
+    public List<OptionRef> authors() {
+        return readOptions(SELECT_AUTHORS, "Không đọc được danh sách tác giả");
     }
 
     private List<OptionRef> readOptions(String sql, String failureMessage) {

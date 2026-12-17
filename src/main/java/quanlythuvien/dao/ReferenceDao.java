@@ -23,4 +23,11 @@ public interface ReferenceDao {
      * @return loan policies ordered by name
      */
     List<OptionRef> loanPolicies();
+
+    /**
+     * Lists authors for the document form.
+     *
+     * @return authors ordered by full name
+     */
+    List<OptionRef> authors();
 }

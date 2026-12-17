@@ -23,6 +23,7 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import java.io.IOException;
+import java.util.Arrays;
 
 /**
  * Librarian document management: list, create, edit and add physical copies.
@@ -59,12 +60,14 @@ public class DocumentFormServlet extends HttpServlet {
     private static final String PARAM_DOCUMENT_ID = "documentId";
     private static final String PARAM_BARCODE = "barcode";
     private static final String PARAM_SLOT = "slotId";
+    private static final String PARAM_AUTHOR_IDS = "authorIds";
 
     static final String ATTR_DOCUMENTS = "documents";
     static final String ATTR_FORM = "form";
     static final String ATTR_CATEGORIES = "categories";
     static final String ATTR_PUBLISHERS = "publishers";
     static final String ATTR_LOAN_POLICIES = "loanPolicies";
+    static final String ATTR_AUTHORS = "authors";
     static final String ATTR_DOCUMENT_TYPES = "documentTypes";
     static final String ATTR_SLOTS = "slots";
     static final String ATTR_FLASH = "flashMessage";
@@ -187,6 +190,7 @@ public class DocumentFormServlet extends HttpServlet {
         request.setAttribute(ATTR_CATEGORIES, adminService.categories());
         request.setAttribute(ATTR_PUBLISHERS, adminService.publishers());
         request.setAttribute(ATTR_LOAN_POLICIES, adminService.loanPolicies());
+        request.setAttribute(ATTR_AUTHORS, adminService.authors());
         request.setAttribute(ATTR_DOCUMENT_TYPES, adminService.documentTypes());
         request.setAttribute(ATTR_SLOTS, adminService.slots());
         Object flash = takeFlash(request);
@@ -209,6 +213,10 @@ public class DocumentFormServlet extends HttpServlet {
         form.setDescription(request.getParameter(PARAM_DESCRIPTION));
         form.setIsbn(request.getParameter(PARAM_ISBN));
         form.setPageCount(request.getParameter(PARAM_PAGE_COUNT));
+        String[] authorIds = request.getParameterValues(PARAM_AUTHOR_IDS);
+        if (authorIds != null) {
+            form.setAuthorIds(Arrays.asList(authorIds));
+        }
         return form;
     }
 

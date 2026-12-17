@@ -10,15 +10,18 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
 /**
  * JDBC implementation of {@link DocumentWriteDao}.
  * <p>
- * Creating or updating a book touches {@code document_item} and
- * {@code book_detail}, so both statements share one transaction. User values
- * are always bound through placeholders.
+ * Creating or updating a book touches {@code document_item},
+ * {@code book_detail} and {@code document_author}, so all statements share one
+ * transaction. User values are always bound through placeholders.
  * </p>
  */
 public final class JdbcDocumentWriteDao implements DocumentWriteDao {
@@ -43,6 +46,15 @@ public final class JdbcDocumentWriteDao implements DocumentWriteDao {
 
     private static final String DELETE_BOOK_DETAIL =
             "DELETE FROM book_detail WHERE document_id = ?";
+
+    private static final String DELETE_AUTHORS =
+            "DELETE FROM document_author WHERE document_id = ?";
+
+    private static final String INSERT_AUTHOR =
+            "INSERT INTO document_author (document_id, author_id) VALUES (?, ?)";
+
+    private static final String SELECT_AUTHOR_IDS =
+            "SELECT author_id FROM document_author WHERE document_id = ? ORDER BY author_id";
 
     private static final String FIND_FORM_SQL =
             "SELECT d.id, d.doc_type, d.title, d.category_id, d.publisher_id, d.publish_year, "
@@ -76,6 +88,7 @@ public final class JdbcDocumentWriteDao implements DocumentWriteDao {
                 statement.executeUpdate();
             }
             saveBookDetail(connection, documentId, form);
+            saveAuthors(connection, documentId, form);
             return documentId;
         });
     }
@@ -96,6 +109,7 @@ public final class JdbcDocumentWriteDao implements DocumentWriteDao {
             } else {
                 deleteBookDetail(connection, documentId);
             }
+            saveAuthors(connection, documentId, form);
             return null;
         });
     }
@@ -114,6 +128,26 @@ public final class JdbcDocumentWriteDao implements DocumentWriteDao {
         } catch (SQLException e) {
             throw new DataAccessException(READ_FAILED, e);
         }
+    }
+
+    @Override
+    public List<String> authorIdsOf(String documentId) {
+        if (documentId == null || documentId.isBlank()) {
+            return List.of();
+        }
+        List<String> ids = new ArrayList<>();
+        try (Connection connection = connectionProvider.getConnection();
+             PreparedStatement statement = connection.prepareStatement(SELECT_AUTHOR_IDS)) {
+            statement.setString(1, documentId);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    ids.add(resultSet.getString("author_id"));
+                }
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException(READ_FAILED, e);
+        }
+        return ids;
     }
 
     /**
@@ -153,6 +187,24 @@ public final class JdbcDocumentWriteDao implements DocumentWriteDao {
         try (PreparedStatement statement = connection.prepareStatement(DELETE_BOOK_DETAIL)) {
             statement.setString(1, documentId);
             statement.executeUpdate();
+        }
+    }
+
+    private static void saveAuthors(Connection connection, String documentId, DocumentForm form)
+            throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(DELETE_AUTHORS)) {
+            statement.setString(1, documentId);
+            statement.executeUpdate();
+        }
+        for (String authorId : new LinkedHashSet<>(form.getAuthorIds())) {
+            if (authorId == null || authorId.isBlank()) {
+                continue;
+            }
+            try (PreparedStatement statement = connection.prepareStatement(INSERT_AUTHOR)) {
+                statement.setString(1, documentId);
+                statement.setString(2, authorId.trim());
+                statement.executeUpdate();
+            }
         }
     }
 

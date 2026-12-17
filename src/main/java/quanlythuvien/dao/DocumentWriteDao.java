@@ -2,6 +2,7 @@ package quanlythuvien.dao;
 
 import quanlythuvien.model.DocumentForm;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -36,4 +37,12 @@ public interface DocumentWriteDao {
      * @return the form values, or empty when the document does not exist
      */
     Optional<DocumentForm> findForm(String documentId);
+
+    /**
+     * Lists the author ids currently linked to a document.
+     *
+     * @param documentId document primary key
+     * @return author ids ordered by id, empty when the document has none
+     */
+    List<String> authorIdsOf(String documentId);
 }

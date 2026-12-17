@@ -14,6 +14,7 @@ package quanlythuvien.model;
  * @param totalCopies        all physical copies of the document
  * @param ebookLink          download link when an {@code ebook_detail} row exists, may be {@code null}
  * @param docType            {@code document_item.doc_type}, e.g. {@code BOOK} or {@code EBOOK}
+ * @param authors            author names joined with {@code ", "}, may be {@code null}
  */
 public record Document(
         String id,
@@ -26,7 +27,8 @@ public record Document(
         int availableCopies,
         int totalCopies,
         String ebookLink,
-        String docType) {
+        String docType,
+        String authors) {
 
     // Bean-style getters: JSP EL 3.0 (Tomcat 8.5/9) resolves properties through
     // getX(), which record accessors do not provide.
@@ -64,6 +66,11 @@ public record Document(
     /** @return ISBN, {@code null} when the document is not a printed book */
     public String getIsbn() {
         return isbn;
+    }
+
+    /** @return author names joined with {@code ", "}, {@code null} when unset */
+    public String getAuthors() {
+        return authors;
     }
 
     /** @return available copy count */

@@ -48,14 +48,14 @@ Bạn nên tự đọc mục 11 và mục II–III trong tệp đó (khoảng 40
 
 | Hạng mục | Số lượng | Đo bằng |
 |---|---|---|
-| Tệp Java trong `src/main/java` | 122 | `Get-ChildItem src\main\java -Recurse -Filter *.java` |
-| Tệp nguồn test | 48 | `src\test\java` |
+| Tệp Java trong `src/main/java` | 136 | `Get-ChildItem src\main\java -Recurse -Filter *.java` |
+| Tệp nguồn test | 51 | `src\test\java` |
 | Trang JSP | 28 | 27 trong `WEB-INF/views` + `index.jsp` |
 | Servlet khai báo | 16 | `<servlet-class>` trong `web.xml` |
 | Ánh xạ servlet | 30 | `<servlet-mapping>` |
 | Filter | 4 | `web/filter` (Encoding → Auth → Role → Csrf) |
-| Lớp `Jdbc*Dao` | 14 | `dao/` |
-| Lớp service | 25 | 19 trong `service/` + 4 `service/policy` + 2 `service/fine` |
+| Lớp `Jdbc*Dao` | 15 | `dao/` |
+| Lớp service | 34 | 22 trong `service/` + 4 `service/policy` + 2 `service/fine` + 6 `service/doctype` |
 | Bảng / view / procedure / trigger | 27 / 2 / 3 / 12 | `schema.sql` (843 dòng) |
 | Ràng buộc `CHECK` / khoá ngoại | 22 / 35 | `schema.sql` |
 
@@ -144,9 +144,9 @@ Quy ước xuyên suốt: thứ tự khoá **bản sao → bạn đọc** ở m�
 .\mvnw.cmd -B clean verify
 ```
 
-Kỳ vọng theo lời khai: 426 test, 0 lỗi, BUILD SUCCESS, Checkstyle/SpotBugs/PMD sạch, JaCoCo đạt ngưỡng. `mvn` không có trên PATH — phải dùng wrapper.
+Kỳ vọng theo lời khai: 435 test, 0 lỗi, BUILD SUCCESS, Checkstyle/SpotBugs/PMD sạch, JaCoCo đạt ngưỡng. `mvn` không có trên PATH — phải dùng wrapper.
 
-Lần chạy gần nhất ghi trong báo cáo là 2026-12-16: `.\mvnw.cmd -B verify -Pit` cho 426 unit test + 14 IT, BUILD SUCCESS, phủ 59,3 % dòng và 47,7 % nhánh. Nếu bạn chạy lại mà con số lệch, con số của bạn mới là đúng — báo cáo chỉ ghi lại một lần chạy.
+Lần chạy gần nhất ghi trong báo cáo là 2026-12-17: `.\mvnw.cmd -B verify -Pit` cho 435 unit test + 15 IT, BUILD SUCCESS, phủ 59,7 % dòng và 48,3 % nhánh. Nếu bạn chạy lại mà con số lệch, con số của bạn mới là đúng — báo cáo chỉ ghi lại một lần chạy.
 
 ### 5.2. Đo lại độ phủ
 
@@ -182,7 +182,7 @@ $env:DB_IT_PASSWORD = ""
 
 Dùng một CSDL riêng (`thuvien_it`) để không lẫn dữ liệu demo; mỗi lớp IT tự tạo và xoá dữ liệu tiền tố `IT*`, nên chạy lại nhiều lần vẫn được. Nếu trỏ vào `thuvien` thì IT vẫn chạy nhưng dữ liệu demo bị thêm bớt trong lúc test.
 
-Nếu không đặt `DB_IT_URL`, bốn lớp IT **tự bỏ qua** và build vẫn xanh. Đây là điểm bạn phải kiểm tra: một build xanh không chứng minh IT đã chạy. Hãy đếm số test trong `target/failsafe-reports`.
+Nếu không đặt `DB_IT_URL`, năm lớp IT **tự bỏ qua** và build vẫn xanh. Đây là điểm bạn phải kiểm tra: một build xanh không chứng minh IT đã chạy. Hãy đếm số test trong `target/failsafe-reports`.
 
 ### 5.4. Nạp lại CSDL
 
@@ -219,11 +219,11 @@ Ngưỡng phủ nằm trong `pom.xml`: dòng ≥ 0,45, nhánh ≥ 0,35 (plugin `
 
 | Tuyên bố | Giá trị | Cách kiểm | Ghi chú |
 |---|---|---|---|
-| Unit test | 426, 0 lỗi, 0 bỏ qua | `target/surefire-reports` | 51 tệp báo cáo XML cho 51 tệp test (có lớp lồng nhau) |
-| Integration test | 10 trong 4 lớp | `verify -Pit` + `DB_IT_URL` | Bị bỏ qua im lặng nếu thiếu biến |
-| Phủ dòng | 2.739/4.796 = 57,1 % | `jacoco.csv` | Ngưỡng 45 % |
-| Phủ nhánh | 733/1.566 = 46,8 % | `jacoco.csv` | Ngưỡng 35 % |
-| Phủ khi có IT | 2.845/4.796 = 59,3 % dòng, 747/1.566 = 47,7 % nhánh | `jacoco.csv` sau `verify -Pit` | IT chạm thêm nhánh lỗi CSDL |
+| Unit test | 435, 0 lỗi, 0 bỏ qua | `target/surefire-reports` | 51 tệp báo cáo XML cho 51 tệp test (có lớp lồng nhau) |
+| Integration test | 15 trong 5 lớp | `verify -Pit` + `DB_IT_URL` | Bị bỏ qua im lặng nếu thiếu biến |
+| Phủ dòng | 2.790/4.853 = 57,5 % | `jacoco.csv` | Ngưỡng 45 % |
+| Phủ nhánh | 756/1.594 = 47,4 % | `jacoco.csv` | Ngưỡng 35 % |
+| Phủ khi có IT | 2.899/4.853 = 59,7 % dòng, 770/1.594 = 48,3 % nhánh | `jacoco.csv` sau `verify -Pit` | IT chạm thêm nhánh lỗi CSDL |
 | Servlet | 16 | `web.xml` | 30 mapping |
 | Trang JSP | 27 | `WEB-INF/views` (26 trang) + `index.jsp` | 3 mảnh layout dùng chung không tính |
 | Bảng CSDL | 27 | `schema.sql` | 2 view, 3 procedure, 12 trigger |
@@ -231,9 +231,9 @@ Ngưỡng phủ nằm trong `pom.xml`: dòng ≥ 0,45, nhánh ≥ 0,35 (plugin `
 | Kiểu trong biểu đồ | 29 (miền) + 22 (tầng service) | `class-diagram.png`, `class-diagram-service.png` | Không đối chiếu tự động với mã |
 | CI | 6 job | `.github/workflows/ci.yml` | **Chưa từng chạy trên GitHub thật** |
 
-**Vì sao con số phủ đổi từ 57,3 % xuống 57,1 %.** Con số cũ đo trên `target/` tích luỹ qua nhiều lần build (còn `.class` của lớp đã xoá hoặc đã sửa), lần này đo bằng `clean verify` nên chỉ còn lớp hiện có. Số đúng là số mới; muốn tự kiểm thì chạy `clean verify` rồi đọc `target/site/jacoco/jacoco.csv` như mục 5.2.
+**Vì sao con số phủ thay đổi giữa các lần.** Số 57,3 % từng ghi đo trên `target/` tích luỹ qua nhiều lần build; `clean verify` cho 57,1 % với mã trước đó. Sau khi thêm chức năng tác giả (4.2 mở rộng, 9 unit test mới và 1 IT mới), `clean verify` cho **57,5 %** (2.790/4.853 dòng) và `verify -Pit` cho **59,7 %** dòng. Số đúng là số của lần chạy mới nhất; tự kiểm bằng `clean verify` rồi đọc `target/site/jacoco/jacoco.csv` như mục 5.2.
 
-**Vì sao 435 chú thích mà chỉ 426 test.** 435 là số chú thích `@Test`/`@ParameterizedTest` trong toàn bộ `src/test/java`, gồm 14 chú thích của năm lớp `*IT` (chỉ chạy khi bật profile `it`) và 2 phương thức tham số hoá sinh thêm lượt chạy. 426 là số lượt chạy thật ghi trong `target/surefire-reports` của lần `clean verify` gần nhất, đã trừ phần IT.
+**Vì sao 445 chú thích mà chỉ 435 test.** 445 là số chú thích `@Test`/`@ParameterizedTest` trong toàn bộ `src/test/java`, gồm 15 chú thích của năm lớp `*IT` (chỉ chạy khi bật profile `it`) và các phương thức tham số hoá sinh thêm 5 lượt chạy. 435 là số lượt chạy thật ghi trong `target/surefire-reports` của lần `clean verify` gần nhất, đã trừ phần IT.
 
 ---
 
@@ -248,10 +248,10 @@ Danh sách này do chủ dự án tự khai, ghi trong báo cáo mục 6.6 và 7
 5. **Báo cáo không có biểu đồ, không lọc theo khoảng ngày.** Chỉ bảng số và xuất CSV.
 6. **Không có màn hình cấu hình `loan_policy`.** Đổi số ngày mượn hoặc số lần gia hạn phải sửa CSDL trực tiếp.
 7. **Hậu kiểm không lưu ảnh minh chứng** tình trạng sách; chỉ có mức hư hỏng do thủ thư chọn.
-8. **Độ phủ 57,1 % là mức khởi đầu.** Phần chưa phủ chủ yếu là servlet và nhánh lỗi hiếm.
-9. **Bảng `document_author` chưa có chức năng nhập.** Schema và dữ liệu mẫu có bảng này, nhưng form quản lý tài liệu chỉ ghi `document_item` và `book_detail`; không màn hình nào thêm hay sửa tác giả. Bảng được giữ cho phần mở rộng, không phải tính năng đã chạy.
-10. **JSP vẫn chỉ được kiểm bằng tay.** Lượt rà soát cuối phát hiện hai record thiếu getter (`DashboardDao.WorkQueue`, `model.CopyLocation`) khiến EL ném `PropertyNotFoundException`: dashboard và trang chi tiết tài liệu trả 500 dù 426 unit test vẫn xanh. Đã sửa và kiểm lại bằng trình duyệt, nhưng lỗi cùng loại vẫn có thể lọt.
-11. **Hai chỗ đã dọn trong vòng này, ghi lại để đối chiếu.** (a) `CatalogServletTest.dashboard_SetsStats` từng mở kết nối CSDL thật vì stub không ghi đè `dashboardService()`; nay stub trả `DashboardService` bọc `DashboardDao` mock, và có thêm test ca lỗi (`dashboard_WhenWorkQueueFails_SendsError`) — test chạy được khi không có MariaDB. (b) `DatabaseConnectionTest` (Testcontainers, `@Tag("integration")`) không bao giờ chạy trong `verify` lẫn `-Pit`, lại mâu thuẫn với câu "IT không dùng Testcontainers" trong báo cáo, nên đã xoá; nhờ đó số test 426 khớp đúng số lượt chạy.
+8. **Độ phủ 57,5 % là mức khởi đầu.** Phần chưa phủ chủ yếu là servlet và nhánh lỗi hiếm.
+9. **Tác giả chỉ chọn được từ danh sách có sẵn.** Form tài liệu đã ghi `document_author` trong cùng transaction và trang chi tiết hiển thị tên tác giả, nhưng chưa có màn hình CRUD cho bảng `author`: muốn thêm tác giả mới phải sửa CSDL/seed.
+10. **JSP vẫn chỉ được kiểm bằng tay.** Lượt rà soát cuối phát hiện hai record thiếu getter (`DashboardDao.WorkQueue`, `model.CopyLocation`) khiến EL ném `PropertyNotFoundException`: dashboard và trang chi tiết tài liệu trả 500 dù 435 unit test vẫn xanh. Đã sửa và kiểm lại bằng trình duyệt, nhưng lỗi cùng loại vẫn có thể lọt.
+11. **Hai chỗ đã dọn trong vòng này, ghi lại để đối chiếu.** (a) `CatalogServletTest.dashboard_SetsStats` từng mở kết nối CSDL thật vì stub không ghi đè `dashboardService()`; nay stub trả `DashboardService` bọc `DashboardDao` mock, và có thêm test ca lỗi (`dashboard_WhenWorkQueueFails_SendsError`) — test chạy được khi không có MariaDB. (b) `DatabaseConnectionTest` (Testcontainers, `@Tag("integration")`) không bao giờ chạy trong `verify` lẫn `-Pit`, lại mâu thuẫn với câu "IT không dùng Testcontainers" trong báo cáo, nên đã xoá; nhờ đó số test khớp đúng số lượt chạy.
 12. **Danh mục phụ không có màn hình quản trị.** Thể loại, nhà xuất bản, nhà cung cấp, ngân sách năm, khu–kệ–ô và đổi trạng thái bản sao thủ công đều không có trang CRUD; chúng chỉ có trong dữ liệu mẫu hoặc do luồng nghiệp vụ cập nhật. Báo cáo mục 7.2 đã ghi rõ.
 
 ---
@@ -267,8 +267,8 @@ Danh sách này do chủ dự án tự khai, ghi trong báo cáo mục 6.6 và 7
 5. **Thứ tự khoá chỉ là quy ước.** "Bản sao trước, bạn đọc sau" được ghi trong Javadoc, không được kiểm bằng kiểu dữ liệu hay test. Một luồng mới có thể vi phạm mà build vẫn xanh.
 6. **Bắt ngoại lệ quá rộng.** `catch (Exception e)` ở `AuthService.java:213`, `:245`, `QrTokenService.java:208`. Kiểm xem có nuốt lỗi thật không (ví dụ `NoSuchAlgorithmException` bị biến thành "sai mật khẩu").
 7. **Scriptlet trong JSP.** `index.jsp:2` dùng `<% response.sendRedirect(...) %>` trong khi báo cáo tuyên bố "không dùng scriptlet". Mức độ nhỏ, nhưng là mâu thuẫn giữa lời khai và mã.
-8. **Độ dư của ngưỡng phủ.** Thực tế 57,1 % so với ngưỡng 45 %: có 12,1 điểm dư, nghĩa là thêm một module mới gần như không thể làm build đỏ vì độ phủ. Cân nhắc ngưỡng có còn tác dụng chặn không.
-9. **IT bỏ qua im lặng.** Bốn lớp IT dùng điều kiện bỏ qua khi thiếu biến môi trường. CI có bước đếm để chống, nhưng trên máy cá nhân thì build xanh không có nghĩa là IT đã chạy.
+8. **Độ dư của ngưỡng phủ.** Thực tế 57,5 % so với ngưỡng 45 %: có 12,5 điểm dư, nghĩa là thêm một module mới gần như không thể làm build đỏ vì độ phủ. Cân nhắc ngưỡng có còn tác dụng chặn không.
+9. **IT bỏ qua im lặng.** Năm lớp IT dùng điều kiện bỏ qua khi thiếu biến môi trường. CI có bước đếm để chống, nhưng trên máy cá nhân thì build xanh không có nghĩa là IT đã chạy.
 10. **Không tái lập được quy trình sinh `.docx`.** Script chuyển Markdown → Word chạy bằng Word COM và nằm ngoài repo (`%TEMP%`). Người nhận bản clone không thể sinh lại đúng tệp. Nếu bạn coi "tái lập được" là tiêu chí, đây là điểm trừ.
 11. **Tệp nhị phân trong git.** `docs/bao-cao.docx` 2 MB, mỗi lần sinh lại tạo một diff nhị phân mới.
 12. **Hash mật khẩu mẫu yếu hơn.** `docs/seed-data.sql` dùng 210.000 vòng PBKDF2; tài khoản tạo mới dùng 600.000 (`AuthService.java:34`). Chấp nhận được cho dữ liệu demo, nhưng nên biết.
@@ -288,7 +288,7 @@ Báo cáo (`docs/bao-cao.md`) là tài liệu tự thuật. Các tuyên bố dư
 | "Thứ tự khoá cố định ở cả ba luồng" | `LoanService`, `QrTokenService`, `ReturnServlet`; đọc thứ tự gọi thật |
 | "Hai luồng mượn chỉ một thành công" | `LoanDaoIT.concurrentCheckout_OneWinsAndOneIsRejected` (`:147`) — chạy lại, và đọc xem test có thực sự song song hay chỉ tuần tự |
 | "Chỉ một dòng phạt dù tính hai lần" | `FineDaoIT`; kiểm tra ràng buộc UNIQUE/`insertOnce` tương ứng |
-| Số liệu 426/10/57,1 %/46,8 % | mục 5 và 6 ở trên |
+| Số liệu 435/15/57,5 %/47,4 % | mục 5 và 6 ở trên |
 | "28 use case" | đếm trong Bảng 3.4; không có công cụ kiểm |
 | "29 kiểu lớp (18 record, 9 enum, 2 lớp biểu mẫu)" | đối chiếu `class-diagram.png` với mã; không đối chiếu tự động |
 

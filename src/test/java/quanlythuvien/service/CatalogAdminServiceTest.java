@@ -329,12 +329,49 @@ class CatalogAdminServiceTest {
         when(categoryDao.findAll()).thenReturn(List.of(new CategoryRef("CNTT", "Công nghệ")));
         when(referenceDao.publishers()).thenReturn(List.of(new OptionRef("P1", "NXB Giáo dục")));
         when(referenceDao.loanPolicies()).thenReturn(List.of(new OptionRef("LP1", "Sinh viên")));
+        when(referenceDao.authors()).thenReturn(List.of(new OptionRef("AU1", "Nguyễn Nhật Ánh")));
         when(copyDao.slots()).thenReturn(List.of(new OptionRef(SLOT_ID, "Kệ A")));
 
         assertThat(service.categories()).extracting(CategoryRef::id).containsExactly("CNTT");
         assertThat(service.publishers()).extracting(OptionRef::id).containsExactly("P1");
         assertThat(service.loanPolicies()).extracting(OptionRef::id).containsExactly("LP1");
+        assertThat(service.authors()).extracting(OptionRef::id).containsExactly("AU1");
         assertThat(service.slots()).extracting(OptionRef::id).containsExactly(SLOT_ID);
+    }
+
+    @Test
+    @DisplayName("findDocument loads the linked author ids into the edit form")
+    void findDocument_WithKnownId_LoadsAuthorIds() {
+        DocumentForm form = validBook();
+        when(documentWriteDao.findForm(DOCUMENT_ID)).thenReturn(Optional.of(form));
+        when(documentWriteDao.authorIdsOf(DOCUMENT_ID)).thenReturn(List.of("AU1", "AU2"));
+
+        assertThat(service.findDocument(" " + DOCUMENT_ID + " ")).contains(form);
+        assertThat(form.getAuthorIds()).containsExactly("AU1", "AU2");
+    }
+
+    @Test
+    @DisplayName("author ids are trimmed, de-duplicated and blanks dropped")
+    void createDocument_NormalizesAuthorIds() {
+        DocumentForm form = validBook();
+        form.setAuthorIds(List.of(" AU1 ", "AU1", "  ", "AU2"));
+        when(documentWriteDao.create(any(DocumentForm.class))).thenReturn(DOCUMENT_ID);
+
+        service.createDocument(form);
+
+        assertThat(form.getAuthorIds()).containsExactly("AU1", "AU2");
+    }
+
+    @Test
+    @DisplayName("more than twenty authors are rejected")
+    void createDocument_WithTooManyAuthors_ThrowsLibraryException() {
+        DocumentForm form = validBook();
+        form.setAuthorIds(java.util.stream.IntStream.rangeClosed(1, 21)
+                .mapToObj(i -> "AU" + i).toList());
+
+        assertThatThrownBy(() -> service.createDocument(form))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Tối đa 20 tác giả");
     }
 
     @Test

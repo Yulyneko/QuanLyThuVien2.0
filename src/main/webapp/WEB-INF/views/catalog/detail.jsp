@@ -11,6 +11,9 @@
         <dt>Tên tài liệu</dt>
         <dd><c:out value="${document.title}"/></dd>
 
+        <dt>Tác giả</dt>
+        <dd><c:out value="${empty document.authors ? 'Chưa cập nhật' : document.authors}"/></dd>
+
         <dt>Loại tài liệu</dt>
         <dd><c:out value="${documentType.label}"/></dd>
 

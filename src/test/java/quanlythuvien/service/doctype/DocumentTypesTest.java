@@ -17,7 +17,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class DocumentTypesTest {
 
     private static final Document BOOK_ROW = new Document("DOC-1", "Java", "CNTT", "NXB GD",
-            2020, "005.133", "978-604-0-11111-1", 2, 4, null, "BOOK");
+            2020, "005.133", "978-604-0-11111-1", 2, 4, null, "BOOK", "Robert C. Martin");
 
     @Test
     @DisplayName("of maps every stored code, case-insensitively")

@@ -82,6 +82,10 @@ class DocumentSearchIT {
                     + "(id, doc_type, title, price, loan_policy_id) "
                     + "VALUES (?, 'MAGAZINE', ?, 50000.00, ?)",
                     MAGAZINE_ID, MAGAZINE_TITLE, POLICY_ID);
+            execute(connection, "INSERT IGNORE INTO author (id, full_name) VALUES (?, ?), (?, ?)",
+                    "ITSAU1", "ITS Author B", "ITSAU2", "ITS Author A");
+            execute(connection, "INSERT IGNORE INTO document_author (document_id, author_id) "
+                    + "VALUES (?, ?), (?, ?)", BOOK_ID, "ITSAU1", BOOK_ID, "ITSAU2");
         }
         dao = new JdbcDocumentDao(dataSource::getConnection);
     }
@@ -125,6 +129,16 @@ class DocumentSearchIT {
         assertThat(dao.count(null, CATEGORY_ID)).isEqualTo(1L);
     }
 
+    @Test
+    @DisplayName("nhieu tac gia duoc gop thanh mot dong va giu nguyen so ban sao")
+    void search_WithTwoAuthors_JoinsNamesAndKeepsOneRow() {
+        List<Document> rows = dao.search(ISBN, null, 1, PAGE_SIZE);
+
+        assertThat(rows).hasSize(1);
+        assertThat(rows.get(0).getAuthors()).isEqualTo("ITS Author A, ITS Author B");
+        assertThat(rows.get(0).getTotalCopies()).isZero();
+    }
+
     private static List<String> ids(List<Document> rows) {
         return rows.stream().map(Document::getId).toList();
     }
@@ -132,6 +146,7 @@ class DocumentSearchIT {
     private void clean() throws SQLException {
         try (Connection connection = dataSource.getConnection()) {
             execute(connection, "DELETE FROM document_item WHERE id LIKE 'ITS%'");
+            execute(connection, "DELETE FROM author WHERE id LIKE 'ITS%'");
             execute(connection, "DELETE FROM category WHERE id LIKE 'ITS%'");
             execute(connection, "DELETE FROM loan_policy WHERE id LIKE 'ITS%'");
         }

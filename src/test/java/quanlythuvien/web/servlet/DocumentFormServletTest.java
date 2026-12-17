@@ -3,6 +3,7 @@ package quanlythuvien.web.servlet;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import quanlythuvien.dao.CategoryDao;
 import quanlythuvien.dao.CopyDao;
 import quanlythuvien.dao.DataAccessException;
@@ -10,6 +11,7 @@ import quanlythuvien.dao.DocumentDao;
 import quanlythuvien.dao.DocumentWriteDao;
 import quanlythuvien.dao.ReferenceDao;
 import quanlythuvien.model.DocumentForm;
+import quanlythuvien.model.OptionRef;
 import quanlythuvien.model.Page;
 import quanlythuvien.service.CatalogAdminService;
 import quanlythuvien.service.CatalogService;
@@ -22,6 +24,7 @@ import java.sql.SQLIntegrityConstraintViolationException;
 import java.util.List;
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -101,6 +104,31 @@ class DocumentFormServletTest {
 
         verify(request).setAttribute("form", form);
         verify(dispatcher).forward(request, response);
+    }
+
+    @Test
+    @DisplayName("GET exposes author options to the form")
+    void get_ExposesAuthorOptions() throws Exception {
+        List<OptionRef> authors = List.of(new OptionRef("AU1", "Nguyễn Nhật Ánh"));
+        when(referenceDao.authors()).thenReturn(authors);
+
+        servlet().doGet(request, response);
+
+        verify(request).setAttribute("authors", authors);
+    }
+
+    @Test
+    @DisplayName("POST passes the selected author ids to the service")
+    void post_WithAuthors_PassesAuthorIds() throws Exception {
+        stubValidDocumentParams();
+        when(request.getParameterValues("authorIds")).thenReturn(new String[]{"AU1", "AU2"});
+        when(request.getSession(true)).thenReturn(session);
+        ArgumentCaptor<DocumentForm> captor = ArgumentCaptor.forClass(DocumentForm.class);
+        when(documentWriteDao.create(captor.capture())).thenReturn("DOC9");
+
+        servlet().doPost(request, response);
+
+        assertThat(captor.getValue().getAuthorIds()).containsExactly("AU1", "AU2");
     }
 
     @Test

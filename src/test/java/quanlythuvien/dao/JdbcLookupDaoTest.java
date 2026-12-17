@@ -57,6 +57,16 @@ class JdbcLookupDaoTest {
     }
 
     @Test
+    @DisplayName("authors are mapped in query order")
+    void authors_MapRows() throws Exception {
+        resultSet.sequence("next", true, false);
+        resultSet.sequence("getString", "AU001", "Nguyễn Nhật Ánh");
+
+        assertThat(new JdbcReferenceDao(provider()).authors())
+                .containsExactly(new OptionRef("AU001", "Nguyễn Nhật Ánh"));
+    }
+
+    @Test
     @DisplayName("SQL failures are wrapped")
     void lookupFailures_AreWrapped() {
         connection.failWith("prepareStatement", new SQLException("boom"));
@@ -66,6 +76,8 @@ class JdbcLookupDaoTest {
         assertThatThrownBy(() -> new JdbcReferenceDao(provider()).publishers())
                 .isInstanceOf(DataAccessException.class);
         assertThatThrownBy(() -> new JdbcReferenceDao(provider()).loanPolicies())
+                .isInstanceOf(DataAccessException.class);
+        assertThatThrownBy(() -> new JdbcReferenceDao(provider()).authors())
                 .isInstanceOf(DataAccessException.class);
     }
 

@@ -6,7 +6,7 @@
 
 | Module | Nội dung |
 |--------|----------|
-| TV1 — Danh mục và kho | Tài liệu (sách/tạp chí/ebook/báo cáo), nhà xuất bản, khu–kệ–ô, bản sao vật lý; bảng `document_author` có dữ liệu mẫu nhưng chưa có form nhập tác giả |
+| TV1 — Danh mục và kho | Tài liệu (sách/tạp chí/ebook/báo cáo) kèm tác giả nhiều-nhiều qua `document_author`, nhà xuất bản, khu–kệ–ô, bản sao vật lý; form thêm/sửa chọn nhiều tác giả, trang chi tiết hiển thị tên tác giả |
 | TV2 — Mượn trả | Mượn tại quầy, tự lấy sách bằng QR (TTL 120 s, dùng một lần), trả, hậu kiểm, đặt trước FIFO giữ 72 h |
 | TV3 — Bạn đọc | Đăng nhập PBKDF2, ba vai trò, hồ sơ, đổi mật khẩu, khoá tài khoản |
 | TV4 — Phạt và mua sắm | Phạt trễ (trần 100 %), hư hỏng 20/50/100 %, mất 110 %; thu phạt, miễn phạt có lý do, đơn mua, duyệt, nhận hàng, ngân sách |
@@ -137,9 +137,9 @@ $env:DB_IT_URL='jdbc:mysql://127.0.0.1:3307/thuvien?useSSL=false&allowPublicKeyR
 
 | Hạng mục | Kết quả hiện tại |
 |----------|------------------|
-| Unit test | 426 test / 51 tệp test — 0 lỗi |
-| Integration test | 14 test / 5 lớp (`PurchaseReceiveIT`, `LoanDaoIT`, `FineDaoIT`, `ReservationDaoIT`, `DocumentSearchIT`) |
-| Phủ dòng / nhánh | 57,1 % / 46,8 % (ngưỡng 45 % / 35 %) |
+| Unit test | 435 test / 51 tệp test — 0 lỗi |
+| Integration test | 15 test / 5 lớp (`PurchaseReceiveIT`, `LoanDaoIT`, `FineDaoIT`, `ReservationDaoIT`, `DocumentSearchIT`) |
+| Phủ dòng / nhánh | 57,5 % / 47,4 % (ngưỡng 45 % / 35 %) |
 | Checkstyle · SpotBugs · PMD | 0 vi phạm |
 
 IT tự bỏ qua khi thiếu `DB_IT_URL`; mỗi lớp IT tự tạo và xoá dữ liệu tiền tố `IT*`. CI (`.github/workflows/ci.yml`) chạy 6 job, có MariaDB service container và bước kiểm tra IT thật sự chạy (fail nếu báo cáo `tests="0"`).
@@ -151,7 +151,7 @@ IT tự bỏ qua khi thiếu `DB_IT_URL`; mỗi lớp IT tự tạo và xoá d�
 | `docs/bao-cao.docx` / `.md` | Báo cáo đồ án đủ 7 mục theo yêu cầu |
 | `docs/test-data.md` | 12 ca kiểm thử và cách chạy |
 | `docs/demo-script.md` | Kịch bản demo 7 bước |
-| `docs/cau-hoi-bao-ve.md` | 16 câu hỏi bảo vệ kèm câu trả lời và dẫn chứng `file:line` |
+| `docs/cau-hoi-bao-ve.md` | 18 câu hỏi bảo vệ kèm câu trả lời và dẫn chứng `file:line` |
 | `docs/handoff-review.md` | Bàn giao để một người đánh giá độc lập chấm dự án: bối cảnh, đề bài, lệnh kiểm chứng, điểm yếu đã biết |
 | `docs/diagrams/` | 11 biểu đồ UML/ERD: use case, lớp, hoạt động, tuần tự, 3 vòng đời, thành phần, triển khai, ERD |
 | `docs/seed-data.sql` | Dữ liệu mẫu 7 tài khoản, 27 bản sao, 10 phiếu mượn |

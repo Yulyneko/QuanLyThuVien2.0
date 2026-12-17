@@ -41,6 +41,18 @@
         </select>
     </p>
     <p>
+        <label for="authorIds">Tác giả</label><br>
+        <select id="authorIds" name="authorIds" multiple size="5">
+            <c:forEach var="author" items="${authors}">
+                <option value="<c:out value='${author.id}'/>"
+                    <c:if test="${form.authorIds.contains(author.id)}">selected</c:if>>
+                    <c:out value="${author.label}"/>
+                </option>
+            </c:forEach>
+        </select>
+        <span class="muted">Giữ Ctrl để chọn nhiều tác giả.</span>
+    </p>
+    <p>
         <label for="categoryId">Thể loại</label><br>
         <select id="categoryId" name="categoryId">
             <option value="">-- Chọn thể loại --</option>

@@ -59,7 +59,7 @@ class JdbcDocumentWriteDaoTest {
         assertThat(documentId).startsWith("DOC").hasSize(11);
         assertThat(connection.calls("setAutoCommit").get(0)).containsExactly(false);
         assertThat(connection.count("commit")).isEqualTo(1);
-        assertThat(statement.count("executeUpdate")).isEqualTo(2);
+        assertThat(statement.count("executeUpdate")).isEqualTo(3);
     }
 
     @Test
@@ -74,27 +74,63 @@ class JdbcDocumentWriteDaoTest {
     }
 
     @Test
-    @DisplayName("creating a magazine writes only document_item")
-    void create_WithMagazine_WritesOneTable() {
+    @DisplayName("creating a magazine writes document_item and clears any author links")
+    void create_WithMagazine_WritesNoBookDetail() {
         DocumentForm form = bookForm();
         form.setDocType("MAGAZINE");
         statement.sequence("executeUpdate", 1);
 
         dao.create(form);
 
-        assertThat(statement.count("executeUpdate")).isEqualTo(1);
+        assertThat(statement.count("executeUpdate")).isEqualTo(2);
+        assertThat(preparedSql()).noneMatch(sql -> sql.contains("book_detail"));
         assertThat(connection.count("commit")).isEqualTo(1);
     }
 
     @Test
-    @DisplayName("updating a book writes both tables")
+    @DisplayName("creating a document with authors inserts each distinct author")
+    void create_WithAuthors_WritesDocumentAuthorRows() {
+        DocumentForm form = bookForm();
+        form.setAuthorIds(List.of("AU1", " AU2 ", "AU1", " "));
+        statement.sequence("executeUpdate", 1);
+
+        dao.create(form);
+
+        assertThat(statement.count("executeUpdate")).isEqualTo(5);
+        assertThat(preparedSql()).anyMatch(sql -> sql.contains("INSERT INTO document_author"));
+        assertThat(statement.calls("setString")).anyMatch(args -> args.length == 2
+                && "AU1".equals(args[1]));
+        assertThat(statement.calls("setString")).anyMatch(args -> args.length == 2
+                && "AU2".equals(args[1]));
+    }
+
+    @Test
+    @DisplayName("updating a book writes both tables and refreshes author links")
     void update_WithBook_WritesBothTables() {
         statement.sequence("executeUpdate", 1);
 
         dao.update("DOC1", bookForm());
 
-        assertThat(statement.count("executeUpdate")).isEqualTo(2);
+        assertThat(statement.count("executeUpdate")).isEqualTo(3);
+        assertThat(preparedSql()).anyMatch(sql -> sql.contains("DELETE FROM document_author"));
         assertThat(connection.count("commit")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("authorIdsOf maps rows in query order")
+    void authorIdsOf_WithRows_ReturnsIds() {
+        resultSet.sequence("next", true, true, false);
+        resultSet.sequence("getString", "AU1", "AU2");
+
+        assertThat(dao.authorIdsOf("DOC1")).containsExactly("AU1", "AU2");
+        assertThat(statement.calls("setString").get(0)).containsExactly(1, "DOC1");
+    }
+
+    @Test
+    @DisplayName("authorIdsOf skips blank ids without touching the pool")
+    void authorIdsOf_WithBlankId_ReturnsEmpty() {
+        assertThat(dao.authorIdsOf("  ")).isEmpty();
+        assertThat(connection.count("prepareStatement")).isZero();
     }
 
     @Test

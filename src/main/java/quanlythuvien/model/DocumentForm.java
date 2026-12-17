@@ -1,6 +1,8 @@
 package quanlythuvien.model;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Mutable input model for the librarian document form.
@@ -25,6 +27,7 @@ public class DocumentForm {
     private String description;
     private String isbn;
     private String pageCount;
+    private List<String> authorIds = new ArrayList<>();
 
     /** @return document primary key; {@code null} while creating */
     public String getDocumentId() {
@@ -134,6 +137,24 @@ public class DocumentForm {
     /** @param pageCount page count for books as submitted */
     public void setPageCount(String pageCount) {
         this.pageCount = pageCount;
+    }
+
+    /**
+     * Author ids ticked in the form; empty when the document has no author.
+     *
+     * @return immutable copy, never {@code null}
+     */
+    public List<String> getAuthorIds() {
+        return List.copyOf(authorIds);
+    }
+
+    /**
+     * Replaces the selected authors.
+     *
+     * @param authorIds ids from {@code document_author}, {@code null} treated as empty
+     */
+    public void setAuthorIds(List<String> authorIds) {
+        this.authorIds = authorIds == null ? new ArrayList<>() : new ArrayList<>(authorIds);
     }
 
     /**

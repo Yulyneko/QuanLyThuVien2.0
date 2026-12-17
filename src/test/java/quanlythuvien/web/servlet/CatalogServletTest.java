@@ -110,7 +110,7 @@ class CatalogServletTest {
     @DisplayName("detail exposes the document and a safe ebook link")
     void detail_WithDocument_ForwardsWithSafeLink() throws Exception {
         Document document = new Document("DOC-001", "Java", "CNTT", "NXB GD", 2020,
-                "005.1", "978-604-0-11111-1", 2, 4, "https://example.com/ebook.pdf", "BOOK");
+                "005.1", "978-604-0-11111-1", 2, 4, "https://example.com/ebook.pdf", "BOOK", "Nguyễn Nhật Ánh");
         when(request.getParameter("id")).thenReturn("DOC-001");
         when(request.getRequestDispatcher(DETAIL_VIEW)).thenReturn(dispatcher);
         when(documentDao.find("DOC-001")).thenReturn(Optional.of(document));

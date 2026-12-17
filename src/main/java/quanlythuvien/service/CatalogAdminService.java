@@ -109,7 +109,11 @@ public final class CatalogAdminService {
         if (documentId == null || documentId.isBlank()) {
             return Optional.empty();
         }
-        return documentWriteDao.findForm(documentId.trim());
+        String id = documentId.trim();
+        return documentWriteDao.findForm(id).map(form -> {
+            form.setAuthorIds(documentWriteDao.authorIdsOf(id));
+            return form;
+        });
     }
 
     /**
@@ -183,6 +187,11 @@ public final class CatalogAdminService {
     /** @return loan-policy options ordered by name */
     public List<OptionRef> loanPolicies() {
         return referenceDao.loanPolicies();
+    }
+
+    /** @return author options ordered by full name */
+    public List<OptionRef> authors() {
+        return referenceDao.authors();
     }
 
     /** @return document kinds shown in the catalog form */

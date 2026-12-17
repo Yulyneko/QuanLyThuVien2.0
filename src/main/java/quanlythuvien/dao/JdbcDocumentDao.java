@@ -35,14 +35,17 @@ public final class JdbcDocumentDao implements DocumentDao {
     private static final String SELECT_DOCUMENT =
             "SELECT d.id, d.title, c.name AS category_name, p.name AS publisher_name, "
                     + "d.publish_year, c.classification_code, b.isbn, "
-                    + "COUNT(cp.id) AS total_copies, "
-                    + "COUNT(CASE WHEN cp.status = 'AVAILABLE' THEN 1 END) AS available_copies, "
+                    + "GROUP_CONCAT(DISTINCT a.full_name ORDER BY a.full_name SEPARATOR ', ') AS authors, "
+                    + "COUNT(DISTINCT cp.id) AS total_copies, "
+                    + "COUNT(DISTINCT CASE WHEN cp.status = 'AVAILABLE' THEN cp.id END) AS available_copies, "
                     + "e.download_link AS ebook_link, d.doc_type "
                     + "FROM document_item d "
                     + "LEFT JOIN category c ON c.id = d.category_id "
                     + "LEFT JOIN publisher p ON p.id = d.publisher_id "
                     + "LEFT JOIN ebook_detail e ON e.document_id = d.id "
                     + "LEFT JOIN book_detail b ON b.document_id = d.id "
+                    + "LEFT JOIN document_author da ON da.document_id = d.id "
+                    + "LEFT JOIN author a ON a.id = da.author_id "
                     + "LEFT JOIN document_copy cp ON cp.document_id = d.id ";
 
     private static final String GROUP_BY =
@@ -276,6 +279,7 @@ public final class JdbcDocumentDao implements DocumentDao {
                 resultSet.getInt("available_copies"),
                 resultSet.getInt("total_copies"),
                 resultSet.getString("ebook_link"),
-                resultSet.getString("doc_type"));
+                resultSet.getString("doc_type"),
+                resultSet.getString("authors"));
     }
 }
