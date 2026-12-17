@@ -221,9 +221,9 @@ Ngưỡng phủ nằm trong `pom.xml`: dòng ≥ 0,45, nhánh ≥ 0,35 (plugin `
 |---|---|---|---|
 | Unit test | 435, 0 lỗi, 0 bỏ qua | `target/surefire-reports` | 51 tệp báo cáo XML cho 51 tệp test (có lớp lồng nhau) |
 | Integration test | 15 trong 5 lớp | `verify -Pit` + `DB_IT_URL` | Bị bỏ qua im lặng nếu thiếu biến |
-| Phủ dòng | 2.790/4.853 = 57,5 % | `jacoco.csv` | Ngưỡng 45 % |
+| Phủ dòng | 2.789/4.852 = 57,5 % | `jacoco.csv` | Ngưỡng 45 % |
 | Phủ nhánh | 756/1.594 = 47,4 % | `jacoco.csv` | Ngưỡng 35 % |
-| Phủ khi có IT | 2.899/4.853 = 59,7 % dòng, 770/1.594 = 48,3 % nhánh | `jacoco.csv` sau `verify -Pit` | IT chạm thêm nhánh lỗi CSDL |
+| Phủ khi có IT | 2.898/4.852 = 59,7 % dòng, 770/1.594 = 48,3 % nhánh | `jacoco.csv` sau `verify -Pit` | IT chạm thêm nhánh lỗi CSDL |
 | Servlet | 16 | `web.xml` | 30 mapping |
 | Trang JSP | 27 | `WEB-INF/views` (26 trang) + `index.jsp` | 3 mảnh layout dùng chung không tính |
 | Bảng CSDL | 27 | `schema.sql` | 2 view, 3 procedure, 12 trigger |
@@ -231,7 +231,7 @@ Ngưỡng phủ nằm trong `pom.xml`: dòng ≥ 0,45, nhánh ≥ 0,35 (plugin `
 | Kiểu trong biểu đồ | 29 (miền) + 22 (tầng service) | `class-diagram.png`, `class-diagram-service.png` | Không đối chiếu tự động với mã |
 | CI | 6 job | `.github/workflows/ci.yml` | **Chưa từng chạy trên GitHub thật** |
 
-**Vì sao con số phủ thay đổi giữa các lần.** Số 57,3 % từng ghi đo trên `target/` tích luỹ qua nhiều lần build; `clean verify` cho 57,1 % với mã trước đó. Sau khi thêm chức năng tác giả (4.2 mở rộng, 9 unit test mới và 1 IT mới), `clean verify` cho **57,5 %** (2.790/4.853 dòng) và `verify -Pit` cho **59,7 %** dòng. Số đúng là số của lần chạy mới nhất; tự kiểm bằng `clean verify` rồi đọc `target/site/jacoco/jacoco.csv` như mục 5.2.
+**Vì sao con số phủ thay đổi giữa các lần.** Số 57,3 % từng ghi đo trên `target/` tích luỹ qua nhiều lần build; `clean verify` cho 57,1 % với mã trước đó. Sau khi thêm chức năng tác giả (4.2 mở rộng, 9 unit test mới và 1 IT mới), `clean verify` cho **57,5 %** (2.789/4.852 dòng) và `verify -Pit` cho **59,7 %** dòng. Số đúng là số của lần chạy mới nhất; tự kiểm bằng `clean verify` rồi đọc `target/site/jacoco/jacoco.csv` như mục 5.2.
 
 **Vì sao 445 chú thích mà chỉ 435 test.** 445 là số chú thích `@Test`/`@ParameterizedTest` trong toàn bộ `src/test/java`, gồm 15 chú thích của năm lớp `*IT` (chỉ chạy khi bật profile `it`) và các phương thức tham số hoá sinh thêm 5 lượt chạy. 435 là số lượt chạy thật ghi trong `target/surefire-reports` của lần `clean verify` gần nhất, đã trừ phần IT.
 
@@ -253,6 +253,7 @@ Danh sách này do chủ dự án tự khai, ghi trong báo cáo mục 6.6 và 7
 10. **JSP vẫn chỉ được kiểm bằng tay.** Lượt rà soát cuối phát hiện hai record thiếu getter (`DashboardDao.WorkQueue`, `model.CopyLocation`) khiến EL ném `PropertyNotFoundException`: dashboard và trang chi tiết tài liệu trả 500 dù 435 unit test vẫn xanh. Đã sửa và kiểm lại bằng trình duyệt, nhưng lỗi cùng loại vẫn có thể lọt.
 11. **Hai chỗ đã dọn trong vòng này, ghi lại để đối chiếu.** (a) `CatalogServletTest.dashboard_SetsStats` từng mở kết nối CSDL thật vì stub không ghi đè `dashboardService()`; nay stub trả `DashboardService` bọc `DashboardDao` mock, và có thêm test ca lỗi (`dashboard_WhenWorkQueueFails_SendsError`) — test chạy được khi không có MariaDB. (b) `DatabaseConnectionTest` (Testcontainers, `@Tag("integration")`) không bao giờ chạy trong `verify` lẫn `-Pit`, lại mâu thuẫn với câu "IT không dùng Testcontainers" trong báo cáo, nên đã xoá; nhờ đó số test khớp đúng số lượt chạy.
 12. **Danh mục phụ không có màn hình quản trị.** Thể loại, nhà xuất bản, nhà cung cấp, ngân sách năm, khu–kệ–ô và đổi trạng thái bản sao thủ công đều không có trang CRUD; chúng chỉ có trong dữ liệu mẫu hoặc do luồng nghiệp vụ cập nhật. Báo cáo mục 7.2 đã ghi rõ.
+13. **Cây `DocumentType` đa hình mỏng.** Bốn lớp con mới khác nhau ở mã/nhãn/mô tả và cờ khả năng (`allowsPhysicalCopies()`, `storesBookDetails()`), chưa có thuật toán riêng; `MagazineType` và `ResearchReportType` hiện cùng luật vật lý. Đã bỏ override `isReservable()` thừa ở `EbookType` và ghi rõ giới hạn ở báo cáo mục 4.1.1, 7.2 và câu hỏi 19. Đa hình tính toán thật nằm ở `BorrowPolicy`, `FineStrategy`, `LibraryObserver`.
 
 ---
 

@@ -86,7 +86,7 @@ Tài liệu dự phòng cho buổi bảo vệ. Mỗi câu gồm câu trả lời
 
 **Trả lời.** Ngưỡng trong build là 45 % dòng và 35 % nhánh, đặt ở mức khởi đầu có thể tăng dần; phần không được tính là JSP, mà JSP chiếm phần lớn mã giao diện. Điều quan trọng hơn con số là cách chặn hạ gate: ngưỡng nằm trong `pom.xml` và CI chạy cùng lệnh `verify`, nên muốn hạ phải sửa cấu hình và việc đó hiện trong diff. Phần chưa phủ chủ yếu là servlet và nhánh lỗi hiếm.
 
-**Dẫn chứng.** `pom.xml` (cấu hình JaCoCo `check`); `.github/workflows/ci.yml`; kết quả `mvn verify`: 435 test, phủ 2.790/4.853 dòng (57,5 %), 756/1.594 nhánh (47,4 %); chạy kèm IT (`verify -Pit`): 59,7 % dòng, 48,3 % nhánh.
+**Dẫn chứng.** `pom.xml` (cấu hình JaCoCo `check`); `.github/workflows/ci.yml`; kết quả `mvn verify`: 435 test, phủ 2.789/4.852 dòng (57,5 %), 756/1.594 nhánh (47,4 %); chạy kèm IT (`verify -Pit`): 59,7 % dòng, 48,3 % nhánh.
 
 **Hỏi sâu.** "Vậy làm sao biết servlet chạy đúng?" — Bằng 11 bước smoke test thủ công trên Tomcat (Bảng 6.5 trong báo cáo) và 15 integration test trên CSDL thật; phần giao diện tự động là việc còn thiếu, đã ghi ở mục 6.6.
 
@@ -155,3 +155,13 @@ Tài liệu dự phòng cho buổi bảo vệ. Mỗi câu gồm câu trả lời
 **Dẫn chứng.** `JdbcDocumentDao` (`SEARCH_FILTER`, `COUNT_SQL`, `bindSearchFilters` — 6 tham số theo đúng thứ tự); `DocumentSearchIT` (5 test trên MariaDB thật: theo Dewey, theo ISBN, theo tiêu đề, chỉ lọc thể loại, và gộp nhiều tác giả mà vẫn một dòng); form tài liệu ghi `document_author` trong cùng transaction, trang chi tiết in ISBN, mã Dewey và tên tác giả để người đọc đối chiếu.
 
 **Hỏi sâu.** "`LIKE '%kw%'` có dùng được index không?" — Không, và đây là đánh đổi có ý thức: dữ liệu mẫu nhỏ, tìm chuỗi con là yêu cầu thật của người dùng. Nếu kho lớn, hướng đúng là full-text index của MariaDB hoặc cột `title_normalized` có index, không phải bỏ `LIKE`.
+
+---
+
+## Câu 19. Cây `DocumentType` có "đa hình mỏng" không? `MagazineType` và `ResearchReportType` khác gì nhau?
+
+**Trả lời.** Có, nếu chỉ nhìn riêng cây `DocumentType`: bốn lớp con chủ yếu trả cờ boolean và một câu mô tả, chưa có bốn thuật toán khác nhau. Nhóm phân loại loại tài liệu này nhận một giới hạn có chủ đích: đa hình **về khả năng và mô tả** (ebook không có bản sao, chỉ sách in dùng `book_detail`), còn đa hình **về hành vi tính toán** nằm ở `BorrowPolicy` (ba chính sách khác số sách/thời hạn), `FineStrategy` (công thức phạt) và `LibraryObserver` (kênh thông báo). `MagazineType` và `ResearchReportType` hiện cùng luật vật lý nên hành vi giống nhau; chúng khác mã CSDL, nhãn hiển thị, mô tả và bảng chi tiết (`magazine_detail` so với `research_report_detail`). Nếu gộp hai lớp sẽ phải đưa cờ phân biệt vào một lớp, tức quay lại `if` theo loại và mất tên lớp trong factory; khi tạp chí có số/kỳ hay báo cáo có mã dự án, mỗi lớp sẽ có thêm hành vi riêng. `EbookType` trả `false` cho `allowsPhysicalCopies()`/`storesBookDetails()` và kế thừa `isReservable()` mặc định (`= allowsPhysicalCopies()`), nên đã bỏ override `isReservable()` thừa.
+
+**Dẫn chứng.** `service/doctype/DocumentType.java:58` (`allowsPhysicalCopies`), `:65` (`storesBookDetails`), `:73` (`isReservable` mặc định), `:84` (`describe` final); `service/doctype/DocumentTypes.java:34` (`of`); `service/doctype/EbookType.java` (không còn override `isReservable`); `service/policy/*Policy.java`; `service/fine/PerDayFineStrategy.java`; `service/NotificationCenter.java`; `web/servlet/DocumentDetailServlet.java:74`.
+
+**Hỏi sâu.** "Thêm loại tài liệu thứ năm thì được gì?" — Lớp con mới khai báo `code`, `label`, `usageNote` và các khả năng; `DocumentTypes.of` thêm một nhánh, form tự có lựa chọn vì đọc `DocumentTypes.all()`, caller không phải sửa. Còn nếu nghiệp vụ cần thuật toán riêng theo loại (ví dụ tạp chí chỉ cho mượn số mới nhất), lớp đó override thêm phương thức hành vi thay vì thêm cờ vào lớp khác.

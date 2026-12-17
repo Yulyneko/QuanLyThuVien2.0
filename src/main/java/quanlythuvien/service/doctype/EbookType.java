@@ -23,11 +23,6 @@ public final class EbookType extends DocumentType {
     }
 
     @Override
-    public boolean isReservable() {
-        return false;
-    }
-
-    @Override
     protected String usageNote() {
         return "đọc trực tuyến qua liên kết tải, không có bản sao để mượn hoặc đặt trước.";
     }

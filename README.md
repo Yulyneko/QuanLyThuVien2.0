@@ -151,7 +151,7 @@ IT tự bỏ qua khi thiếu `DB_IT_URL`; mỗi lớp IT tự tạo và xoá d�
 | `docs/bao-cao.docx` / `.md` | Báo cáo đồ án đủ 7 mục theo yêu cầu |
 | `docs/test-data.md` | 12 ca kiểm thử và cách chạy |
 | `docs/demo-script.md` | Kịch bản demo 7 bước |
-| `docs/cau-hoi-bao-ve.md` | 18 câu hỏi bảo vệ kèm câu trả lời và dẫn chứng `file:line` |
+| `docs/cau-hoi-bao-ve.md` | 19 câu hỏi bảo vệ kèm câu trả lời và dẫn chứng `file:line` |
 | `docs/handoff-review.md` | Bàn giao để một người đánh giá độc lập chấm dự án: bối cảnh, đề bài, lệnh kiểm chứng, điểm yếu đã biết |
 | `docs/diagrams/` | 11 biểu đồ UML/ERD: use case, lớp, hoạt động, tuần tự, 3 vòng đời, thành phần, triển khai, ERD |
 | `docs/seed-data.sql` | Dữ liệu mẫu 7 tài khoản, 27 bản sao, 10 phiếu mượn |

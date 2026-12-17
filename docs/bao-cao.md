@@ -38,16 +38,16 @@ Thư viện của một trường đại học hiện quản lý sổ mượn gi
 # DANH MỤC HÌNH
 
 - Hình 3.1. Bản đồ use case — 28 use case gom thành sáu chặng
-- Hình 4.1. Kiến trúc thành phần của hệ thống
-- Hình 4.2. Biểu đồ lớp miền
-- Hình 4.2a. Biểu đồ lớp tầng nghiệp vụ
+- Hình 4.1. Biểu đồ lớp miền
+- Hình 4.2. Biểu đồ lớp tầng nghiệp vụ
 - Hình 4.3. Biểu đồ tuần tự của một lần mượn sách thành công
 - Hình 4.4. Biểu đồ hoạt động của nghiệp vụ mượn sách tại quầy
 - Hình 4.5. Vòng đời bản sao tài liệu
 - Hình 4.6. Vòng đời phiếu mượn
 - Hình 4.7. Vòng đời mã QR tự lấy sách
-- Hình 4.8. Biểu đồ triển khai
-- Hình 4.9. Sơ đồ quan hệ thực thể của 27 bảng
+- Hình 4.8. Kiến trúc thành phần của hệ thống
+- Hình 4.9. Biểu đồ triển khai
+- Hình 4.10. Sơ đồ quan hệ thực thể của 27 bảng
 - Hình 5.1. Trang đăng nhập
 - Hình 5.2. Bảng điều khiển của thủ thư
 - Hình 5.3. Tra cứu tài liệu
@@ -78,8 +78,8 @@ Thư viện của một trường đại học hiện quản lý sổ mượn gi
 - Bảng 3.9. Đặc tả UC-05 — Thu phạt
 - Bảng 3.10. Đặc tả UC-06 — Miễn phạt
 - Bảng 3.11. Đặc tả UC-07 — Nhận hàng từ nhà cung cấp
-- Bảng 4.1. Trách nhiệm của bốn tầng
-- Bảng 4.2. Các bước của một lần mượn sách thành công
+- Bảng 4.1. Các bước của một lần mượn sách thành công
+- Bảng 4.2. Trách nhiệm của bốn tầng
 - Bảng 4.3. Nhóm bảng dữ liệu theo module
 - Bảng 4.4. Mô tả bảng `loan`
 - Bảng 4.5. Mô tả bảng `fine_record`
@@ -403,32 +403,15 @@ Các đặc tả trên cho thấy phần lớn độ phức tạp nằm ở đi�
 
 # Chương 4. Phân tích và thiết kế
 
-Chương này gồm hai nửa, đặt tên theo đúng yêu cầu của đề. **Phân tích** gồm biểu đồ use case (mục 3.4), biểu đồ lớp (4.2), biểu đồ hoạt động và biểu đồ tuần tự của luồng mượn (4.3), biểu đồ trạng thái (4.4). **Thiết kế** gồm kiến trúc thành phần (4.1), biểu đồ triển khai (4.5), thiết kế CSDL (4.6), mẫu thiết kế (4.7), transaction và khoá (4.8) và quy ước giao diện (4.9). Với mỗi quyết định, báo cáo nêu lý do thay vì chỉ liệt kê thành phần.
+Chương này gồm hai phần rõ rệt, theo đúng yêu cầu của đề (Y6). **Phần phân tích** gồm biểu đồ use case (mục 3.4), biểu đồ lớp (4.1), biểu đồ tuần tự và biểu đồ hoạt động của luồng mượn (4.2), biểu đồ trạng thái (4.3) — các sơ đồ UML phân tích đều đứng trước phần thiết kế. **Phần thiết kế** gồm kiến trúc thành phần (4.4), biểu đồ triển khai (4.5), thiết kế CSDL (4.6), mẫu thiết kế (4.7), transaction và khoá (4.8) và quy ước giao diện (4.9). Với mỗi quyết định, báo cáo nêu lý do thay vì chỉ liệt kê thành phần.
 
-## 4.1. Kiến trúc tổng thể
+**Phần phân tích — UML: Use case, Class, Activity, Sequence.**
 
-Ứng dụng theo kiến trúc N-Tier gồm bốn tầng và một chuỗi bốn filter đứng trước tất cả (Hình 4.1). Tầng trên chỉ gọi tầng dưới liền kề, không có lời gọi tắt từ servlet xuống DAO.
+## 4.1. Phân tích lớp (class diagram)
 
-![Hình 4.1. Kiến trúc thành phần của hệ thống](diagrams/component.png)
+Gói `quanlythuvien.model` có 29 kiểu: 18 record bất biến, 9 enum và 2 lớp biểu mẫu cho form JSP; không có lớp trừu tượng hay interface nào trong gói này (Hình 4.1). Interface của tầng DAO và service nằm ngoài biểu đồ miền.
 
-**Bảng 4.1. Trách nhiệm của bốn tầng**
-
-| Tầng | Thành phần | Trách nhiệm | Không được làm |
-|------|-----------|-------------|----------------|
-| Trình bày | 27 trang JSP trong `WEB-INF/views` + `index.jsp` | Hiển thị, định dạng, escape dữ liệu | Không gọi DAO, không chứa nghiệp vụ |
-| Điều khiển | 16 servlet khai báo trong `web.xml` | Đọc và kiểm tra dữ liệu form, gọi service, chọn view, đặt thông báo | Không viết SQL, không tự quyết định luật nghiệp vụ |
-| Nghiệp vụ | 22 lớp trong gói `service` | Kiểm tra luật, phối hợp nhiều DAO, quyết định commit/rollback | Không biết gì về `HttpServletRequest` |
-| Dữ liệu | 15 lớp `Jdbc*Dao` + 16 interface | SQL, ánh xạ `ResultSet` sang record, quản lý transaction | Không ném ngoại lệ servlet, không định dạng hiển thị |
-
-Chuỗi filter gồm `EncodingFilter` (UTF-8 cho request và response), `AuthFilter` (chặn người chưa đăng nhập), `RoleFilter` (chặn theo vai trò và tiền tố đường dẫn) và `CsrfFilter` (kiểm tra token trên mọi POST). Đặt ở filter giúp ba kiểm tra an toàn không thể bị một servlet mới quên.
-
-Lý do chọn kiến trúc này: đồ án có năm module nhưng chỉ một số ít luồng cần transaction phức tạp. Tách tầng cho phép viết kiểm thử đơn vị cho nghiệp vụ mà không cần Tomcat, đồng thời giữ SQL tập trung ở 15 lớp DAO để dễ soát.
-
-## 4.2. Phân tích lớp (class diagram)
-
-Gói `quanlythuvien.model` có 29 kiểu: 18 record bất biến, 9 enum và 2 lớp biểu mẫu cho form JSP; không có lớp trừu tượng hay interface nào trong gói này (Hình 4.2). Interface của tầng DAO và service nằm ngoài biểu đồ miền.
-
-![Hình 4.2. Biểu đồ lớp miền](diagrams/class-diagram.png)
+![Hình 4.1. Biểu đồ lớp miền](diagrams/class-diagram.png)
 
 Bốn quyết định thiết kế đáng chú ý:
 
@@ -439,28 +422,28 @@ Bốn quyết định thiết kế đáng chú ý:
 
 Các quan hệ nhiều-nhiều được chuẩn hoá thành bảng trung gian có ngữ nghĩa: `document_author` (form tài liệu ghi và trang chi tiết đọc tên tác giả) và `purchase_order_item`.
 
-### 4.2.1. Tầng nghiệp vụ
+### 4.1.1. Tầng nghiệp vụ
 
-Gói `quanlythuvien.service` gồm 13 lớp nghiệp vụ, 9 lớp/interface hỗ trợ (validator, luật mượn, observer, dịch lỗi SQL), bốn lớp `policy`, hai lớp `fine` và sáu lớp `doctype` (Hình 4.2a). Bốn điểm đáng chú ý:
+Gói `quanlythuvien.service` gồm 13 lớp nghiệp vụ, 9 lớp/interface hỗ trợ (validator, luật mượn, observer, dịch lỗi SQL), bốn lớp `policy`, hai lớp `fine` và sáu lớp `doctype` (Hình 4.2). Bốn điểm đáng chú ý:
 
 - **Chính sách mượn là đa hình thật, không phải chuỗi `if`.** `BorrowPolicy` có ba cài đặt `StudentPolicy`, `LecturerPolicy`, `StaffPolicy`; mỗi lớp trả `maxBooks()`, `loanDays()`, `maxRenewals()`. `ReaderService.quotaOf` lấy hạn mức từ đây, còn thời hạn mượn lấy theo chính sách của **tài liệu** (`document_item.loan_policy_id` → `loan_policy.loan_days`); trần gia hạn là `min` của hai chính sách.
 - **Cách tính phạt tách khỏi `FineService`.** `FineService` chỉ biết `FineStrategy`; cài đặt duy nhất hiện tại là `PerDayFineStrategy` (0,5 %/ngày, trần 100 % giá bìa). Đổi công thức chỉ cần thêm một lớp cài đặt.
 - **Thông báo đi qua observer.** `NotificationCenter` giữ danh sách `LibraryObserver`; `NotificationLogObserver` ghi `notification_log`. Một observer hỏng không làm rollback giao dịch nghiệp vụ.
-- **Loại tài liệu là cây kế thừa + factory.** Lớp trừu tượng `DocumentType` giữ `code`/`label` và ba câu hỏi nghiệp vụ: `allowsPhysicalCopies()`, `storesBookDetails()`, `isReservable()`. Bốn lớp con chỉ trả lời khác nhau, còn `describe(document)` là phương thức `final` dùng chung. `DocumentTypes.of(code)` là điểm duy nhất ánh xạ chuỗi trong CSDL sang đối tượng, nên thêm loại mới chỉ cần thêm lớp con và một nhánh `case`, không phải sửa mọi caller; chuỗi rỗng hoặc mã lạ bị từ chối với cùng một thông báo.
+- **Loại tài liệu là cây kế thừa + factory.** Lớp trừu tượng `DocumentType` giữ `code`/`label` và ba câu hỏi nghiệp vụ: `allowsPhysicalCopies()`, `storesBookDetails()`, `isReservable()`. Bốn lớp con chỉ trả lời khác nhau, còn `describe(document)` là phương thức `final` dùng chung. `DocumentTypes.of(code)` là điểm duy nhất ánh xạ chuỗi trong CSDL sang đối tượng, nên thêm loại mới chỉ cần thêm lớp con và một nhánh `case`, không phải sửa mọi caller; **Giới hạn của cây `DocumentType` (khai báo rõ):** đa hình ở đây là đa hình về *khả năng và mô tả loại tài liệu*, không phải bốn thuật toán khác nhau. `MagazineType` và `ResearchReportType` hiện có cùng luật vật lý (có bản sao, không dùng `book_detail`) nên chỉ khác mã, nhãn, mô tả và bảng chi tiết; gộp chúng sẽ phải thêm cờ phân biệt và làm mất tên loại trong factory. `EbookType` trả `false` cho `allowsPhysicalCopies()` và `storesBookDetails()`, đồng thời kế thừa `isReservable()` mặc định (`= allowsPhysicalCopies()`), nên không còn override thừa. Đa hình thật về hành vi tính toán nằm ở `BorrowPolicy`, `FineStrategy` và `LibraryObserver`; cây `DocumentType` giữ vai trò tách luật theo loại khỏi caller và là điểm mở rộng khi thêm loại tài liệu mới.
 
 Mỗi lớp service nhận **interface DAO** qua constructor (`LoanDao`, `FineDao`, `PurchaseOrderDao`…), không nhận lớp `Jdbc*Dao` cụ thể; đó là điều kiện để 435 kiểm thử đơn vị chạy được mà không cần MariaDB.
 
-![Hình 4.2a. Biểu đồ lớp tầng nghiệp vụ](diagrams/class-diagram-service.png)
+![Hình 4.2. Biểu đồ lớp tầng nghiệp vụ](diagrams/class-diagram-service.png)
 
 **Tác giả trong form và trang chi tiết:** form thêm/sửa tài liệu có ô chọn nhiều tác giả, sinh từ `ReferenceDao.authors()`; `JdbcDocumentWriteDao` ghi lại `document_author` trong cùng transaction với `document_item`/`book_detail`; `JdbcDocumentDao` gộp tên tác giả bằng `GROUP_CONCAT(DISTINCT ...)` nên danh sách và trang chi tiết vẫn một dòng cho mỗi tài liệu. Hạn chế còn lại là chưa có màn hình CRUD riêng cho bảng `author` (xem mục 7.2).
 
-## 4.3. Phân tích động: biểu đồ tuần tự và biểu đồ hoạt động của luồng mượn
+## 4.2. Phân tích động: biểu đồ tuần tự và biểu đồ hoạt động của luồng mượn
 
 Luồng mượn là luồng duy nhất cần transaction ghi trên ba bảng, nên được mô tả bằng cả biểu đồ tuần tự và biểu đồ hoạt động.
 
 ![Hình 4.3. Biểu đồ tuần tự của một lần mượn sách thành công](diagrams/sequence-checkout.png)
 
-**Bảng 4.2. Các bước của một lần mượn sách thành công**
+**Bảng 4.1. Các bước của một lần mượn sách thành công**
 
 | Bước | Thông điệp | Ghi chú |
 |------|-----------|---------|
@@ -479,7 +462,7 @@ Hoạt động gồm tám bước. Nhánh từ chối nằm ở bước kiểm t
 
 Thứ tự khoá **bản sao trước, bạn đọc sau** được giữ nhất quán ở cả ba luồng mượn, trả và tự lấy QR. Đây là quyết định phòng deadlock, đánh đổi bằng việc mọi luồng mới phải tuân theo cùng thứ tự.
 
-## 4.4. Phân tích trạng thái (state diagram)
+## 4.3. Phân tích trạng thái (state diagram)
 
 Ba thực thể có vòng đời phức tạp được mô tả bằng biểu đồ trạng thái.
 
@@ -495,17 +478,38 @@ Phiếu mượn đi từ `BORROWED` sang `OVERDUE` khi quá hạn — trạng th
 
 Mã QR chỉ tồn tại 120 giây, dùng một lần, và chỉ lưu hash SHA-256 trong CSDL. Trạng thái `REVOKED` dự phòng cho trường hợp thủ thư huỷ yêu cầu giữ chỗ trước khi mã được dùng.
 
+**Phần thiết kế — Component, Deployment, CSDL và triển khai.**
+
+## 4.4. Thiết kế kiến trúc tổng thể
+
+Ứng dụng theo kiến trúc N-Tier gồm bốn tầng và một chuỗi bốn filter đứng trước tất cả (Hình 4.8). Tầng trên chỉ gọi tầng dưới liền kề, không có lời gọi tắt từ servlet xuống DAO.
+
+![Hình 4.8. Kiến trúc thành phần của hệ thống](diagrams/component.png)
+
+**Bảng 4.2. Trách nhiệm của bốn tầng**
+
+| Tầng | Thành phần | Trách nhiệm | Không được làm |
+|------|-----------|-------------|----------------|
+| Trình bày | 27 trang JSP trong `WEB-INF/views` + `index.jsp` | Hiển thị, định dạng, escape dữ liệu | Không gọi DAO, không chứa nghiệp vụ |
+| Điều khiển | 16 servlet khai báo trong `web.xml` | Đọc và kiểm tra dữ liệu form, gọi service, chọn view, đặt thông báo | Không viết SQL, không tự quyết định luật nghiệp vụ |
+| Nghiệp vụ | 22 lớp trong gói `service` | Kiểm tra luật, phối hợp nhiều DAO, quyết định commit/rollback | Không biết gì về `HttpServletRequest` |
+| Dữ liệu | 15 lớp `Jdbc*Dao` + 16 interface | SQL, ánh xạ `ResultSet` sang record, quản lý transaction | Không ném ngoại lệ servlet, không định dạng hiển thị |
+
+Chuỗi filter gồm `EncodingFilter` (UTF-8 cho request và response), `AuthFilter` (chặn người chưa đăng nhập), `RoleFilter` (chặn theo vai trò và tiền tố đường dẫn) và `CsrfFilter` (kiểm tra token trên mọi POST). Đặt ở filter giúp ba kiểm tra an toàn không thể bị một servlet mới quên.
+
+Lý do chọn kiến trúc này: đồ án có năm module nhưng chỉ một số ít luồng cần transaction phức tạp. Tách tầng cho phép viết kiểm thử đơn vị cho nghiệp vụ mà không cần Tomcat, đồng thời giữ SQL tập trung ở 15 lớp DAO để dễ soát.
+
 ## 4.5. Thiết kế triển khai (biểu đồ thành phần và triển khai)
 
-![Hình 4.8. Biểu đồ triển khai](diagrams/deployment.png)
+![Hình 4.9. Biểu đồ triển khai](diagrams/deployment.png)
 
 Hệ thống chạy trên ba nút: máy khách là trình duyệt; máy chủ ứng dụng là Tomcat 8.5/9 với JDK 17 chứa `quanlythuvien.war`; máy chủ CSDL là MariaDB 10.x. Thông tin kết nối lấy từ biến môi trường nên cùng một WAR chạy được ở nhiều môi trường. Ngoài môi trường chạy thật, biểu đồ còn ghi nhánh CI: GitHub Actions dựng container MariaDB rồi chạy `mvn verify -Pit` trên CSDL thật.
 
 ## 4.6. Thiết kế cơ sở dữ liệu
 
-Schema gồm 27 bảng, 2 view, 3 procedure và 12 trigger (Hình 4.9). Các bảng được chia theo module (Bảng 4.3).
+Schema gồm 27 bảng, 2 view, 3 procedure và 12 trigger (Hình 4.10). Các bảng được chia theo module (Bảng 4.3).
 
-![Hình 4.9. Sơ đồ quan hệ thực thể của 27 bảng](diagrams/erd.png)
+![Hình 4.10. Sơ đồ quan hệ thực thể của 27 bảng](diagrams/erd.png)
 
 **Bảng 4.3. Nhóm bảng dữ liệu theo module**
 
@@ -811,9 +815,9 @@ Mọi IT tự tạo dữ liệu với tiền tố riêng (`ITL*`, `ITF*`, `ITR*`
 |----------|---------|
 | `mvn clean verify` (unit) | 435 test, 0 lỗi, 0 bỏ qua — BUILD SUCCESS |
 | `mvn verify -Pit` (unit + IT) | 435 test + 15 IT, 0 lỗi — BUILD SUCCESS |
-| Phủ dòng (JaCoCo) | 57,5 % (2.790/4.853 dòng) — ngưỡng yêu cầu 45 % |
+| Phủ dòng (JaCoCo) | 57,5 % (2.789/4.852 dòng) — ngưỡng yêu cầu 45 % |
 | Phủ nhánh | 47,4 % (756/1.594 nhánh) — ngưỡng yêu cầu 35 % |
-| Phủ khi chạy kèm IT (`verify -Pit`) | 59,7 % dòng (2.899/4.853), 48,3 % nhánh (770/1.594) |
+| Phủ khi chạy kèm IT (`verify -Pit`) | 59,7 % dòng (2.898/4.852), 48,3 % nhánh (770/1.594) |
 | Checkstyle | 0 vi phạm |
 | SpotBugs (effort Max) | 0 cảnh báo |
 | PMD | 0 vi phạm |
@@ -908,6 +912,7 @@ Ngoài kiểm thử tự động, đồ án có một lượt smoke test trên T
 - Ngoài tài liệu và bản sao, các danh mục phụ **không có màn hình quản trị**: thể loại, nhà xuất bản, nhà cung cấp, ngân sách năm, khu–kệ–ô và việc đổi trạng thái bản sao thủ công đều chỉ đọc từ dữ liệu mẫu hoặc do luồng nghiệp vụ tự cập nhật. Báo cáo ghi rõ điều này để không ai kỳ vọng một trang CRUD không tồn tại.
 - Luật gia hạn đọc hạn mức từ bảng `loan_policy`, nhưng chưa có màn hình cấu hình chính sách; muốn đổi hạn mức phải sửa dữ liệu trực tiếp.
 - Quy trình hậu kiểm chưa lưu ảnh minh chứng tình trạng sách; chỉ có mức hư hỏng do thủ thư chọn.
+- Cây `DocumentType` hiện mới đa hình về khả năng và mô tả loại tài liệu (`allowsPhysicalCopies()`, `storesBookDetails()`, `describe()`), chưa có thuật toán riêng khác nhau cho từng lớp con; phần đa hình tính toán tập trung ở `BorrowPolicy`, `FineStrategy` và `LibraryObserver`.
 
 ## 7.3. Hướng phát triển
 
