@@ -88,7 +88,7 @@ docs/                            báo cáo, sơ đồ, ảnh UI, dữ liệu m�
 - `QuanLyThuVien/` là cây NetBeans cũ, **không được track trong git, không được build**. Đừng đánh giá nó như mã nguồn chính.
 - `target/`, `logs/`, `.preview/`, `.context/`, `.superpowers/`, `.archify/`, `dependency-reduced-pom.xml` đều bị gitignore và không có trong bản clone sạch.
 
-Tổng số tệp được track: 279. Trong đó `docs/` 43 tệp (23 tệp sơ đồ: 11 PNG + 11 nguồn `.puml` + README; 8 ảnh UI; 3 tệp design-system; 7 tệp gốc), `src/main/webapp/assets` 5 tệp. Bản zip có 280 tệp vì thêm `docs/git-history.txt` sinh lúc đóng gói (không track trong git).
+Tổng số tệp được track: 308. Trong đó `docs/` 48 tệp (23 tệp sơ đồ: 11 PNG + 11 nguồn `.puml` + README; 13 tệp UI: 12 ảnh + CREDITS; 3 tệp design-system; 2 tệp superpowers; 7 tệp gốc còn lại), `src/main/webapp/assets` 5 tệp. Bản zip có 309 tệp vì thêm `docs/git-history.txt` sinh lúc đóng gói (không track trong git).
 
 ---
 
@@ -98,7 +98,7 @@ Bản zip gửi kèm **không có thư mục `.git/`** (để vừa giới hạn
 
 - Không chạy được `git log`, `git diff`, `git show`. Đừng kết luận "repo không có lịch sử".
 - Lịch sử đầy đủ nằm ở **`docs/git-history.txt`**: mọi commit kèm `--stat`, danh sách tác giả, sinh ngay trước khi đóng gói. Tệp này chỉ có trong bản zip, không có trong git.
-- Mã nguồn trong zip là ảnh chụp tại commit cuối trên `main` (2026-12-16). Nếu cần so sánh phiên bản, dựa vào nội dung `git-history.txt`, không phải git.
+- Mã nguồn trong zip là ảnh chụp tại commit cuối trên `main` (2026-12-18). Nếu cần so sánh phiên bản, dựa vào nội dung `git-history.txt`, không phải git.
 
 Nếu bạn nhận được bản có `.git/` (bản đầy đủ 42 MB), các lệnh sau dùng được:
 
