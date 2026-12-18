@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import quanlythuvien.dao.PersonDao;
+import quanlythuvien.dao.ReaderCodeDao;
 import quanlythuvien.dao.ReaderDao;
 import quanlythuvien.model.LoanHistory;
 import quanlythuvien.model.LoanStatus;
@@ -14,8 +15,9 @@ import quanlythuvien.model.Role;
 import quanlythuvien.model.SessionUser;
 import quanlythuvien.service.AuthService;
 import quanlythuvien.service.ClockProvider;
+import quanlythuvien.service.LibraryException;
 import quanlythuvien.service.PasswordService;
-import quanlythuvien.service.QrTokenService;
+import quanlythuvien.service.ReaderCodeService;
 import quanlythuvien.service.ReaderService;
 import quanlythuvien.web.SessionKeys;
 
@@ -24,7 +26,6 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -40,16 +41,18 @@ import static org.mockito.Mockito.when;
 
 /**
  * Self-service profile routing: session gate first, then the shared
- * {@link ProfileView} attributes.
+ * {@link ProfileView} attributes and the persistent reader code.
  */
 @DisplayName("ProfileServlet - reader self profile")
 class ProfileServletTest {
 
     private static final String VIEW = ProfileServlet.VIEW;
+    private static final String CODE = "ABCD2345";
 
     private PersonDao personDao;
     private ReaderDao readerDao;
     private ReaderService readerService;
+    private ReaderProfile reader;
 
     private HttpServletRequest request;
     private HttpServletResponse response;
@@ -61,6 +64,9 @@ class ProfileServletTest {
         personDao = mock(PersonDao.class);
         readerDao = mock(ReaderDao.class);
         readerService = new ReaderService(personDao, readerDao, ClockProvider.system());
+        reader = new ReaderProfile("PSN1", "sv01", "Nguyễn Văn A",
+                "a@example.com", "0901234567", "Hà Nội", "CARD-001", ReaderType.STUDENT,
+                LocalDate.of(2024, 9, 1), true, null, 3);
 
         request = mock(HttpServletRequest.class);
         response = mock(HttpServletResponse.class);
@@ -97,11 +103,8 @@ class ProfileServletTest {
     }
 
     @Test
-    @DisplayName("GET with a signed-in reader forwards the shared profile model")
+    @DisplayName("GET with a signed-in reader forwards the profile model and code")
     void get_WithSessionUser_ForwardsProfileModel() throws Exception {
-        ReaderProfile reader = new ReaderProfile("PSN1", "sv01", "Nguyễn Văn A",
-                "a@example.com", "0901234567", "Hà Nội", "CARD-001", ReaderType.STUDENT,
-                LocalDate.of(2024, 9, 1), true, null, 3);
         when(request.getSession(false)).thenReturn(session);
         when(session.getAttribute(SessionKeys.USER))
                 .thenReturn(new SessionUser("PSN1", "Nguyễn Văn A", Role.READER));
@@ -119,6 +122,7 @@ class ProfileServletTest {
                         new LoanHistory("L-1", "Lập trình Java", LocalDate.of(2026, 1, 1),
                                 LocalDate.of(2026, 1, 15), null, LoanStatus.BORROWED)),
                         1, ReaderService.DEFAULT_PAGE_SIZE, 1L));
+        verify(request).setAttribute("readerCode", CODE);
         verify(request).setAttribute("profilePath", ProfileServlet.PATH);
         verify(request).setAttribute("profileIdParam", Boolean.FALSE);
         verify(dispatcher).forward(request, response);
@@ -126,40 +130,57 @@ class ProfileServletTest {
     }
 
     @Test
-    @DisplayName("POST issueQr gives the signed-in reader a single-use token")
-    void post_IssueQr_SetsTokenAttributes() throws Exception {
-        ReaderProfile reader = new ReaderProfile("PSN1", "sv01", "Nguyễn Văn A",
-                "a@example.com", "0901234567", "Hà Nội", "CARD-001", ReaderType.STUDENT,
-                LocalDate.of(2024, 9, 1), true, null, 3);
+    @DisplayName("POST changeCode replaces the code once and reports success")
+    void post_ChangeCode_ReplacesCode() throws Exception {
         when(request.getSession(false)).thenReturn(session);
         when(session.getAttribute(SessionKeys.USER))
                 .thenReturn(new SessionUser("PSN1", "Nguyễn Văn A", Role.READER));
-        when(request.getParameter("action")).thenReturn("issueQr");
+        when(request.getParameter("action")).thenReturn("changeCode");
         when(personDao.find("PSN1")).thenReturn(Optional.of(reader));
+        FakeReaderCodeService codes = new FakeReaderCodeService(CODE);
 
-        FakeQrTokenService tokens = new FakeQrTokenService(
-                new QrTokenService.IssuedToken("ABCD2345", LocalDateTime.of(2026, 12, 6, 12, 2)));
-        new StubProfileServlet(readerService, tokens).doPost(request, response);
+        new StubProfileServlet(readerService, codes).doPost(request, response);
 
-        verify(request).setAttribute("qrToken", "ABCD2345");
-        verify(request).setAttribute("qrExpiresAt", "12:02:00");
-        verify(request).setAttribute("showQr", Boolean.TRUE);
+        assertThat(codes.changed()).containsExactly("PSN1");
+        verify(request).setAttribute("flashMessage", "Đã đổi mã độc giả");
+        verify(request).setAttribute("readerCode", CODE);
         verify(dispatcher).forward(request, response);
         verify(response, never()).sendError(anyInt());
     }
 
     @Test
-    @DisplayName("POST with an unknown action answers 400 and issues nothing")
+    @DisplayName("POST changeCode a second time in one day shows the daily limit error")
+    void post_ChangeCodeTwice_ShowsError() throws Exception {
+        when(request.getSession(false)).thenReturn(session);
+        when(session.getAttribute(SessionKeys.USER))
+                .thenReturn(new SessionUser("PSN1", "Nguyễn Văn A", Role.READER));
+        when(request.getParameter("action")).thenReturn("changeCode");
+        when(personDao.find("PSN1")).thenReturn(Optional.of(reader));
+        FakeReaderCodeService codes = new FakeReaderCodeService(CODE);
+        codes.reject = "Hôm nay bạn đã đổi mã độc giả rồi, ngày mai có thể đổi tiếp";
+
+        new StubProfileServlet(readerService, codes).doPost(request, response);
+
+        verify(request).setAttribute("codeError", codes.reject);
+        verify(request).setAttribute("readerCode", CODE);
+        verify(request, never()).setAttribute("flashMessage", "Đã đổi mã độc giả");
+        verify(dispatcher).forward(request, response);
+    }
+
+    @Test
+    @DisplayName("POST with an unknown action answers 400 and changes nothing")
     void post_UnknownAction_SendsBadRequest() throws Exception {
         when(request.getSession(false)).thenReturn(session);
         when(session.getAttribute(SessionKeys.USER))
                 .thenReturn(new SessionUser("PSN1", "Nguyễn Văn A", Role.READER));
         when(request.getParameter("action")).thenReturn("xoaHet");
+        FakeReaderCodeService codes = new FakeReaderCodeService(CODE);
 
-        new StubProfileServlet(readerService).doPost(request, response);
+        new StubProfileServlet(readerService, codes).doPost(request, response);
 
         verify(response).sendError(HttpServletResponse.SC_BAD_REQUEST);
-        verify(request, never()).setAttribute(eq("qrToken"), anyString());
+        assertThat(codes.changed()).isEmpty();
+        verify(request, never()).setAttribute(eq("readerCode"), anyString());
     }
 
     @Test
@@ -172,12 +193,10 @@ class ProfileServletTest {
         when(request.getParameter("currentPassword")).thenReturn("old-secret");
         when(request.getParameter("newPassword")).thenReturn("new-secret-1");
         when(request.getParameter("confirmPassword")).thenReturn("new-secret-1");
-        when(personDao.find("PSN1")).thenReturn(Optional.of(new ReaderProfile("PSN1", "sv01",
-                "Nguyễn Văn A", "a@example.com", "0901234567", "Hà Nội", "CARD-001",
-                ReaderType.STUDENT, LocalDate.of(2024, 9, 1), true, null, 3)));
+        when(personDao.find("PSN1")).thenReturn(Optional.of(reader));
 
         FakePasswordService passwords = new FakePasswordService();
-        new StubProfileServlet(readerService, new QrTokenService(), passwords)
+        new StubProfileServlet(readerService, new FakeReaderCodeService(CODE), passwords)
                 .doPost(request, response);
 
         assertThat(passwords.calls()).containsExactly("PSN1:old-secret:new-secret-1");
@@ -196,7 +215,7 @@ class ProfileServletTest {
         when(request.getParameter("confirmPassword")).thenReturn("new-secret-2");
 
         FakePasswordService passwords = new FakePasswordService();
-        new StubProfileServlet(readerService, new QrTokenService(), passwords)
+        new StubProfileServlet(readerService, new FakeReaderCodeService(CODE), passwords)
                 .doPost(request, response);
 
         assertThat(passwords.calls()).isEmpty();
@@ -206,20 +225,21 @@ class ProfileServletTest {
     private static final class StubProfileServlet extends ProfileServlet {
         private static final long serialVersionUID = 1L;
         private final transient ReaderService service;
-        private final transient QrTokenService tokens;
+        private final transient ReaderCodeService codes;
         private final transient PasswordService passwords;
 
         StubProfileServlet(ReaderService service) {
-            this(service, new QrTokenService(), new FakePasswordService());
+            this(service, new FakeReaderCodeService(CODE), new FakePasswordService());
         }
 
-        StubProfileServlet(ReaderService service, QrTokenService tokens) {
-            this(service, tokens, new FakePasswordService());
+        StubProfileServlet(ReaderService service, ReaderCodeService codes) {
+            this(service, codes, new FakePasswordService());
         }
 
-        StubProfileServlet(ReaderService service, QrTokenService tokens, PasswordService passwords) {
+        StubProfileServlet(ReaderService service, ReaderCodeService codes,
+                           PasswordService passwords) {
             this.service = service;
-            this.tokens = tokens;
+            this.codes = codes;
             this.passwords = passwords;
         }
 
@@ -229,13 +249,42 @@ class ProfileServletTest {
         }
 
         @Override
-        protected QrTokenService qrTokenService() {
-            return tokens;
+        protected ReaderCodeService readerCodeService() {
+            return codes;
         }
 
         @Override
         protected PasswordService passwordService() {
             return passwords;
+        }
+    }
+
+    private static final class FakeReaderCodeService extends ReaderCodeService {
+        private final String code;
+        private final List<String> changed = new ArrayList<>();
+        private String reject;
+
+        FakeReaderCodeService(String code) {
+            super(mock(ReaderCodeDao.class), ClockProvider.system());
+            this.code = code;
+        }
+
+        @Override
+        public String getOrCreate(String personId) {
+            return code;
+        }
+
+        @Override
+        public String change(String personId) {
+            if (reject != null) {
+                throw new LibraryException(reject);
+            }
+            changed.add(personId);
+            return code;
+        }
+
+        List<String> changed() {
+            return changed;
         }
     }
 
@@ -254,19 +303,6 @@ class ProfileServletTest {
 
         List<String> calls() {
             return calls;
-        }
-    }
-
-    private static final class FakeQrTokenService extends QrTokenService {
-        private final IssuedToken issued;
-
-        FakeQrTokenService(IssuedToken issued) {
-            this.issued = issued;
-        }
-
-        @Override
-        public IssuedToken issue(String personId, String purpose, String copyId) {
-            return issued;
         }
     }
 }

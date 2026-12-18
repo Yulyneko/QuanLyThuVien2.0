@@ -8,7 +8,7 @@ Tài liệu dự phòng cho buổi bảo vệ. Mỗi câu gồm câu trả lời
 
 **Trả lời.** Vì kiểm tra rồi ghi là hai bước rời nhau: hai thủ thư có thể cùng đọc bản sao ở trạng thái `AVAILABLE` rồi cùng ghi. Khoá bi quan đọc và khoá dòng trong cùng một câu lệnh `SELECT ... FOR UPDATE`, nên giao dịch thứ hai phải chờ tới khi giao dịch thứ nhất commit hoặc rollback, và khi nó đọc được thì trạng thái đã là `ON_LOAN` nên bị từ chối. Đánh đổi là có thể phải chờ, nhưng nghiệp vụ thư viện tranh chấp ít nên chờ ngắn.
 
-**Dẫn chứng.** `src/main/java/quanlythuvien/dao/JdbcLoanDao.java:38` (`LOCK_COPY`), `:134` (`lockCopy`), `:101` (`inTransaction`); `LoanService.java:96` (`checkout`).
+**Dẫn chứng.** `src/main/java/quanlythuvien/service/DeskService.java:121` (`handoverReserved`), `:203` (`handOver`); `dao/JdbcDeskDao.java` (`lockReservation`); `dao/JdbcLoanDao.java` (`inTransaction`).
 
 **Hỏi sâu.** "Sao không dùng khoá lạc quan bằng cột `version`?" — Vì luồng mượn đã phải đọc nhiều bảng trong một transaction; thêm cột version cho ba bảng và xử lý retry phức tạp hơn, trong khi xung đột thực tế rất thấp.
 
@@ -16,9 +16,9 @@ Tài liệu dự phòng cho buổi bảo vệ. Mỗi câu gồm câu trả lời
 
 ## Câu 2. Khoá nhiều bảng thì làm sao tránh deadlock?
 
-**Trả lời.** Cố định thứ tự khoá **bản sao trước, bạn đọc sau** ở mọi luồng có khoá cả hai: mượn tại quầy, tự lấy bằng QR, trả và hậu kiểm. Nếu luồng A khoá bản sao rồi tới bạn đọc còn luồng B làm ngược lại thì mới có chu trình chờ. Quy ước này ghi trong Javadoc của DAO để người viết luồng mới không phá.
+**Trả lời.** Mỗi luồng khoá theo một chiều cố định. Luồng giao sách khoá **bạn đọc → đặt trước (theo id tăng dần) → bản sao**; luồng nhận trả khoá **phiếu → bản sao**. Vì không luồng nào khoá ngược chiều trong cùng một đường đi nên không hình thành chu trình chờ. Quy ước ghi trong Javadoc của DAO để người viết luồng mới không phá.
 
-**Dẫn chứng.** `JdbcLoanDao.java:38` và `:41`; thứ tự gọi trong `LoanService.checkout` là `lockCopy` rồi mới `lockReader`.
+**Dẫn chứng.** `DeskService.java:121` (`handoverReserved`) và `:203` (`handOver`); `DeskService.returnAtDesk`; `JdbcDeskDao.lockReservation`, `JdbcLoanDao.lockReader`.
 
 ---
 
@@ -34,7 +34,7 @@ Tài liệu dự phòng cho buổi bảo vệ. Mỗi câu gồm câu trả lời
 
 **Trả lời.** Vì kiểm tra ở service chỉ đúng khi mọi thay đổi đều đi qua ứng dụng. Nếu ai đó dùng công cụ quản trị CSDL sửa trực tiếp thì logic Java bị bỏ qua. Trigger là lớp bảo vệ cuối, bảo đảm dữ liệu không thể sai kể cả khi ứng dụng có lỗi. Trigger không thay thông báo lỗi thân thiện của service, nên hai lớp cùng tồn tại.
 
-**Dẫn chứng.** `src/main/resources/schema.sql:495` (`trg_qr_checkout`), `:765` (`trg_slot_capacity_ins`), `:739` (`trg_copy_state_guard`).
+**Dẫn chứng.** `src/main/resources/schema.sql:506` (`trg_qr_checkout`), `:778` (`trg_slot_capacity_ins`), `:751` (`trg_copy_state_guard`).
 
 **Hỏi sâu.** "Cho một trigger không thể thay bằng `CHECK`." — `trg_slot_capacity_ins`: điều kiện phụ thuộc số dòng hiện có trong bảng khác (`document_copy` đếm theo `slot_id`), `CHECK` chỉ thấy dòng đang ghi nên không đếm được.
 
@@ -44,7 +44,7 @@ Tài liệu dự phòng cho buổi bảo vệ. Mỗi câu gồm câu trả lời
 
 **Trả lời.** Vì lúc bạn đọc gửi yêu cầu trả, hệ thống chưa biết sách còn tốt hay không. Nếu đưa thẳng về `AVAILABLE` thì cuốn sách hỏng có thể được mượn tiếp ngay cho người khác. Trạng thái trung gian buộc thủ thư chọn tình trạng, và chính bước đó mới sinh phạt hư hỏng hoặc mất.
 
-**Dẫn chứng.** `LoanService.java:183` (`inspect`), `:350` (`requireCopyTransition`); `model/DamageLevel.java` (tỉ lệ 0,20 / 0,50 / 1,00 / 1,10).
+**Dẫn chứng.** `LoanService.java:184` (`inspect`); `model/DamageLevel.java` (tỉ lệ 0,20 / 0,50 / 1,00 / 1,10); `DeskService.returnAtDesk` (`markPendingInspection` rồi `completeInspection`).
 
 ---
 
@@ -56,13 +56,13 @@ Tài liệu dự phòng cho buổi bảo vệ. Mỗi câu gồm câu trả lời
 
 ---
 
-## Câu 7. Vì sao lưu hash mã QR chứ không lưu mã?
+## Câu 7. Vì sao mã độc giả lưu thẳng mà không băm, và vì sao chỉ đổi một lần mỗi ngày?
 
-**Trả lời.** Mã QR là thứ có quyền mượn sách, giống mật khẩu dùng một lần. Nếu lưu mã thô, bất kỳ ai đọc được bảng `qr_token` đều dùng được mã còn hạn. Hệ thống chỉ lưu SHA-256, so sánh trên hash, và mã chỉ sống 120 giây để giảm cửa sổ tấn công.
+**Trả lời.** Mã độc giả chỉ dùng để thủ thư tra đúng tài khoản tại quầy, không phải mật khẩu và không cấp quyền tự mượn. Hệ thống phải tra theo giá trị mã, nên lưu thẳng `CHAR(8)` có ràng buộc `UNIQUE` là đủ và tra được bằng index; băm sẽ buộc quét toàn bảng. Giới hạn đổi một lần mỗi ngày qua cột `changed_on` đủ để người dùng xử lý khi lộ mã mà không biến việc đổi mã thành thao tác liên tục. Khi đổi, dòng bị ghi đè nên mã cũ mất hiệu lực ngay; mã không ghi vào log.
 
-**Dẫn chứng.** `src/main/java/quanlythuvien/service/QrTokenService.java:37` (`TTL_SECONDS = 120`), `:201` (`MessageDigest` SHA-256); `schema.sql:495` (`trg_qr_checkout`).
+**Dẫn chứng.** `src/main/java/quanlythuvien/service/ReaderCodeService.java` (`getOrCreate`, `change`, `resolve`), `dao/JdbcReaderCodeDao.java` (câu `UPDATE ... WHERE person_id = ? AND (changed_on IS NULL OR changed_on < ?)`), `schema.sql` bảng `reader_code`.
 
-**Hỏi sâu.** "SHA-256 không muối có bị dò ngược không?" — Mã sinh từ `SecureRandom` với không gian đủ lớn và chỉ sống 120 giây, nên dò ngược không thực tế; muối chỉ cần cho mật khẩu do người dùng chọn.
+**Hỏi sâu.** "Vì sao không dùng QR như trước?" — QR cần thiết bị quét và mã sống ngắn, trong khi quầy chỉ có bàn phím; mã 8 ký tự gắn tài khoản dùng lại được nhiều lần, còn giới hạn đổi mỗi ngày thay cho hạn 120 giây.
 
 ---
 
@@ -82,21 +82,21 @@ Tài liệu dự phòng cho buổi bảo vệ. Mỗi câu gồm câu trả lời
 
 ---
 
-## Câu 10. Độ phủ chỉ 57,5 %, sao coi là đạt chất lượng?
+## Câu 10. Độ phủ chỉ 60,7 %, sao coi là đạt chất lượng?
 
 **Trả lời.** Ngưỡng trong build là 45 % dòng và 35 % nhánh, đặt ở mức khởi đầu có thể tăng dần; phần không được tính là JSP, mà JSP chiếm phần lớn mã giao diện. Điều quan trọng hơn con số là cách chặn hạ gate: ngưỡng nằm trong `pom.xml` và CI chạy cùng lệnh `verify`, nên muốn hạ phải sửa cấu hình và việc đó hiện trong diff. Phần chưa phủ chủ yếu là servlet và nhánh lỗi hiếm.
 
-**Dẫn chứng.** `pom.xml` (cấu hình JaCoCo `check`); `.github/workflows/ci.yml`; kết quả `mvn verify`: 435 test, phủ 2.789/4.852 dòng (57,5 %), 756/1.594 nhánh (47,4 %); chạy kèm IT (`verify -Pit`): 59,7 % dòng, 48,3 % nhánh.
+**Dẫn chứng.** `pom.xml` (cấu hình JaCoCo `check`); `.github/workflows/ci.yml`; kết quả `mvn verify`: 498 test, phủ 3.185/5.248 dòng (60,7 %), 903/1.774 nhánh (50,9 %); chạy kèm IT (`verify -Pit`): 64,0 % dòng, 52,6 % nhánh.
 
-**Hỏi sâu.** "Vậy làm sao biết servlet chạy đúng?" — Bằng 11 bước smoke test thủ công trên Tomcat (Bảng 6.5 trong báo cáo) và 15 integration test trên CSDL thật; phần giao diện tự động là việc còn thiếu, đã ghi ở mục 6.6.
+**Hỏi sâu.** "Vậy làm sao biết servlet chạy đúng?" — Bằng 11 bước smoke test thủ công trên Tomcat (Bảng 6.5 trong báo cáo) và 22 integration test trên CSDL thật; phần giao diện tự động là việc còn thiếu, đã ghi ở mục 6.6.
 
 ---
 
 ## Câu 11. Vì sao không dùng Spring hay ORM?
 
-**Trả lời.** Quy mô đồ án là 27 bảng và các truy vấn cần khoá bi quan và thứ tự khoá tường minh. Viết JDBC thuần giúp thấy đúng câu SQL, đúng thời điểm commit, và giải thích được từng bước khi bảo vệ. Đánh đổi là phải tự viết ánh xạ `ResultSet`, và phần đó được cô lập trong 15 lớp `Jdbc*Dao`.
+**Trả lời.** Quy mô đồ án là 28 bảng và các truy vấn cần khoá bi quan và thứ tự khoá tường minh. Viết JDBC thuần giúp thấy đúng câu SQL, đúng thời điểm commit, và giải thích được từng bước khi bảo vệ. Đánh đổi là phải tự viết ánh xạ `ResultSet`, và phần đó được cô lập trong 17 lớp `Jdbc*Dao`.
 
-**Dẫn chứng.** `src/main/java/quanlythuvien/dao/` (15 lớp `Jdbc*Dao` trên 16 interface); `pom.xml` chỉ có Servlet API, JSTL, HikariCP, SLF4J.
+**Dẫn chứng.** `src/main/java/quanlythuvien/dao/` (17 lớp `Jdbc*Dao` trên 18 interface); `pom.xml` chỉ có Servlet API, JSTL, HikariCP, SLF4J.
 
 ---
 
@@ -104,7 +104,7 @@ Tài liệu dự phòng cho buổi bảo vệ. Mỗi câu gồm câu trả lời
 
 **Trả lời.** Không xảy ra trạng thái nửa vời, vì việc đóng phiếu, tính phạt và ghi `audit_log` nằm trong cùng một transaction trên cùng một `Connection`. Nếu bước ghi nhật ký ném lỗi thì toàn bộ rollback, phiếu vẫn ở trạng thái cũ. Riêng việc phát thông báo được đẩy ra **sau** commit để không báo "mượn thành công" cho một giao dịch đã huỷ.
 
-**Dẫn chứng.** `JdbcLoanDao.java:101` (`inTransaction`), `LoanService.java:96`; `schema.sql:821` (`trg_audit_fine_waive`).
+**Dẫn chứng.** `DeskService.java:121` (`handoverReserved` — phát thông báo sau khi `run` trả về), `DeskService.returnAtDesk`; `FineService.waive`; `schema.sql:834` (`trg_audit_fine_waive`).
 
 ---
 
@@ -165,3 +165,11 @@ Tài liệu dự phòng cho buổi bảo vệ. Mỗi câu gồm câu trả lời
 **Dẫn chứng.** `service/doctype/DocumentType.java:58` (`allowsPhysicalCopies`), `:65` (`storesBookDetails`), `:73` (`isReservable` mặc định), `:84` (`describe` final); `service/doctype/DocumentTypes.java:34` (`of`); `service/doctype/EbookType.java` (không còn override `isReservable`); `service/policy/*Policy.java`; `service/fine/PerDayFineStrategy.java`; `service/NotificationCenter.java`; `web/servlet/DocumentDetailServlet.java:74`.
 
 **Hỏi sâu.** "Thêm loại tài liệu thứ năm thì được gì?" — Lớp con mới khai báo `code`, `label`, `usageNote` và các khả năng; `DocumentTypes.of` thêm một nhánh, form tự có lựa chọn vì đọc `DocumentTypes.all()`, caller không phải sửa. Còn nếu nghiệp vụ cần thuật toán riêng theo loại (ví dụ tạp chí chỉ cho mượn số mới nhất), lớp đó override thêm phương thức hành vi thay vì thêm cờ vào lớp khác.
+
+---
+
+## Câu 20. Vì sao tách `DeskService` khỏi `LoanService`?
+
+**Trả lời.** `LoanService` đã gần chạm giới hạn 500 dòng của Checkstyle và gánh ba việc: mượn theo mã vạch, trả/hậu kiểm, gia hạn. Luồng quầy mới có thêm tra mã độc giả, chọn bản sao cho đặt trước và nhận trả kèm tính phạt ngay, nên tách thành `DeskService` giữ một trách nhiệm. Hai service dùng chung `LoanDao`/`DeskDao` và `FineService`, không nhân đôi SQL; `LoanService` giữ nguyên constructor cũ để không phá test và tương thích.
+
+**Dẫn chứng.** `service/DeskService.java` (`deskLookup`, `handoverReserved`, `returnAtDesk`), `dao/DeskDao.java` + `JdbcDeskDao.java`, `web/servlet/CheckoutServlet.java`; `LoanService.java` vẫn giữ `checkout` cũ.

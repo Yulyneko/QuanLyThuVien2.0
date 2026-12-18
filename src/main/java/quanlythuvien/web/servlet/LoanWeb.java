@@ -1,10 +1,13 @@
 package quanlythuvien.web.servlet;
 
 import quanlythuvien.dao.ConnectionProvider;
+import quanlythuvien.dao.DeskDao;
 import quanlythuvien.dao.JdbcAuditDao;
+import quanlythuvien.dao.JdbcDeskDao;
 import quanlythuvien.dao.JdbcFineDao;
 import quanlythuvien.dao.JdbcLoanDao;
 import quanlythuvien.dao.JdbcPersonDao;
+import quanlythuvien.dao.JdbcReaderCodeDao;
 import quanlythuvien.dao.JdbcReaderDao;
 import quanlythuvien.dao.JdbcReservationDao;
 import quanlythuvien.model.LoanStatus;
@@ -12,10 +15,12 @@ import quanlythuvien.model.OptionRef;
 import quanlythuvien.model.SessionUser;
 import quanlythuvien.service.AuditService;
 import quanlythuvien.service.ClockProvider;
+import quanlythuvien.service.DeskService;
 import quanlythuvien.service.FineService;
 import quanlythuvien.service.LoanService;
 import quanlythuvien.service.NotificationCenter;
 import quanlythuvien.service.QrTokenService;
+import quanlythuvien.service.ReaderCodeService;
 import quanlythuvien.service.ReaderService;
 import quanlythuvien.service.fine.PerDayFineStrategy;
 import quanlythuvien.util.DatabaseConnection;
@@ -48,11 +53,29 @@ final class LoanWeb {
      */
     static LoanService service() {
         ConnectionProvider provider = () -> DatabaseConnection.getInstance().getConnection();
+        ClockProvider clock = ClockProvider.system();
         ReaderService readerService = new ReaderService(new JdbcPersonDao(provider),
-                new JdbcReaderDao(provider), ClockProvider.system());
+                new JdbcReaderDao(provider), clock);
         return new LoanService(new QrTokenService(), readerService,
                 new JdbcLoanDao(provider, new JdbcReservationDao(provider)),
-                ClockProvider.system(), fineService(), NotificationCenter.shared());
+                clock, fineService(), NotificationCenter.shared());
+    }
+
+    /**
+     * Builds the service desk service backed by the pooled database.
+     *
+     * @return production desk service
+     */
+    static DeskService deskService() {
+        ConnectionProvider provider = () -> DatabaseConnection.getInstance().getConnection();
+        ClockProvider clock = ClockProvider.system();
+        ReaderService readerService = new ReaderService(new JdbcPersonDao(provider),
+                new JdbcReaderDao(provider), clock);
+        ReaderCodeService readerCodes = new ReaderCodeService(
+                new JdbcReaderCodeDao(provider), clock);
+        DeskDao loanDao = new JdbcDeskDao(provider, new JdbcReservationDao(provider));
+        return new DeskService(readerCodes, readerService, loanDao, clock,
+                fineService(), NotificationCenter.shared());
     }
 
     /**

@@ -30,36 +30,35 @@ Tài khoản: `admin` / `librarian1` / `reader1` — mật khẩu chung `123456`
 ## Bước 2 — Đăng nhập và xem dữ liệu cá nhân (TV3 + TV2)
 
 1. Đăng nhập `reader1 / 123456` ở cửa sổ thứ hai.
-2. Xem `/reader/loans` (phiếu đang mượn), `/reader/fines` (các khoản phạt), `/reader/profile`.
+2. Xem `/reader/loans` (phiếu đang mượn), `/reader/fines` (các khoản phạt), `/reader/profile` — ghi lại mã độc giả 8 ký tự hiển thị ở khối "Mã độc giả tại quầy" (đổi được một lần mỗi ngày).
 3. Thử đổi mật khẩu sang mật khẩu ngắn 3 ký tự.
 
 **Nói:** "Đổi mật khẩu bị từ chối kèm lý do, form giữ nguyên dữ liệu đã nhập. Mật khẩu lưu dạng PBKDF2, không lưu thô."
 
-## Bước 3 — Mượn sách tại quầy: nhánh thành công (TV2)
+## Bước 3 — Giao sách đặt trước tại quầy bằng mã độc giả (TV2)
 
-1. Cửa sổ thủ thư: đăng nhập `librarian1 / 123456`, mở `/librarian/loans/checkout`.
-2. Nhập mã bạn đọc `P001` và mã bản sao `CP002` (bản sao đang `AVAILABLE` trong dữ liệu mẫu).
-3. Gửi form.
+1. Cửa sổ bạn đọc: đăng nhập `reader4 / 123456`, mở `/reader/profile`, đọc **mã độc giả 8 ký tự** (tài khoản này có đặt trước `R001` cho `DOC008` đang chờ giao).
+2. Cửa sổ thủ thư: đăng nhập `librarian1 / 123456`, mở `/librarian/loans/checkout`.
+3. Nhập mã vừa đọc, gửi form. Màn hình hiện thẻ độc giả, khối **Sách đã đặt trước** và khối **Sách đang mượn**.
+4. Tick đặt trước đang sẵn sàng, bấm **Xác nhận giao sách**.
 
-**Nói:** "Hệ thống khoá bản sao rồi khoá bạn đọc trong cùng một transaction, nên hai thủ thư bấm cùng lúc chỉ một người thành công — điều này có bài kiểm thử hai luồng chứng minh."
+**Nói:** "Mã gắn tài khoản và dùng lại được nhiều lần; mỗi ngày bạn đọc đổi được một lần, mã cũ mất hiệu lực ngay. Hệ thống khoá bạn đọc rồi khoá từng đặt trước trong một transaction, nên hai quầy không thể giao cùng một bản."
 
-## Bước 4 — Mượn sách: nhánh bị từ chối (TV2 + TV4)
+## Bước 4 — Nhánh bị từ chối (TV2)
 
-1. Vẫn ở form mượn, nhập **cùng** bản sao `CP002` vừa mượn ở bước 3.
+1. Ở màn hình quầy, nhập một mã sai, ví dụ `ZZZZZZZZ`.
 2. Gửi form.
 
-**Nói:** "Bản sao đã `ON_LOAN` nên bị từ chối ngay ở bước kiểm tra trạng thái, không tạo phiếu dở. Thông báo nêu đúng lý do, không phải lỗi 500."
+**Nói:** "Mã không tồn tại bị chặn ngay, không lộ thông tin tài khoản. Nếu đặt trước đã hết hạn giữ hoặc chưa có bản sao, ô chọn bị vô hiệu hoá kèm lý do; gửi lại một đặt trước vừa giao cũng bị từ chối vì trạng thái không còn `PENDING`."
 
-Tuỳ chọn: mượn tiếp cho `P001` cho tới khi vượt hạn mức để thấy thông báo hạn mức; hoặc dùng `P007` (`reader5`) — tài khoản đang bị vô hiệu hoá — để thấy nhánh từ chối thẻ.
+## Bước 5 — Nhận trả tại quầy và tính phạt ngay (TV2 + TV4)
 
-## Bước 5 — Trả sách và hậu kiểm: sinh phạt (TV2 + TV4)
+1. Vẫn ở màn hình quầy, tra lại mã độc giả; khối **Sách đang mượn** hiện các phiếu.
+2. Chọn tình trạng **Hỏng nặng (50 %)** cho một phiếu quá hạn, bấm **Xác nhận nhận trả**.
+3. Màn hình hiện số tiền phạt vừa tính; mở `/librarian/fines` để đối chiếu.
+4. Mở `/librarian/loans`, bấm mã một phiếu để xem trang chi tiết (bạn đọc mở `/reader/loans/detail?loanId=...`, phiếu người khác trả 403).
 
-1. Mở `/librarian/loans`, chọn một phiếu quá hạn và bấm trả (hoặc dùng form `/librarian/loans/return`).
-2. Mở `/librarian/loans/inspect`, đánh giá bản sao vừa trả là **hư hỏng nhẹ** (chọn **Mất sách** ở lượt khác để thấy phạt đền 110%).
-
-**Nói:** "Trả sách chưa đưa bản sao về ngay trạng thái sẵn sàng; nó sang `PENDING_INSPECTION` để thủ thư đánh giá. Phạt trễ tính theo số ngày và phần trăm giá bìa, có trần 100 % giá trị."
-
-3. Mở `/librarian/fines` để thấy khoản phạt vừa sinh.
+**Nói:** "Trả sách đi qua `PENDING_INSPECTION` rồi hoàn tất ngay tại quầy: phạt trễ 0,5 %/ngày có trần 100 %, phạt hỏng theo mức 20/50/100 %, mất 110 %. Bản sao về `DAMAGED` hoặc `AVAILABLE` tuỳ tình trạng và hàng đợi đặt trước.
 
 ## Bước 6 — Miễn phạt và mua sắm (TV4)
 
@@ -84,4 +83,4 @@ Tuỳ chọn: mượn tiếp cho `P001` cho tới khi vượt hạn mức để 
 | Tomcat chưa lên | `C:\xampp\tomcat\bin\startup.bat`, đợi 10–15 giây, kiểm tra `logs\catalina.*.log` |
 | Sai mật khẩu liên tục | Tài khoản bị khoá tạm sau vài lần; dùng tài khoản khác hoặc nạp lại seed |
 | Dữ liệu demo bị lệch do đã thao tác nhiều | Nạp lại `schema.sql` + `seed-data.sql` (mất khoảng 5 giây) |
-| Muốn chứng minh kiểm thử thay vì bấm tay | `.\mvnw.cmd -B clean verify` (435 unit test) rồi `$env:DB_IT_URL=...; .\mvnw.cmd -B verify -Pit` (thêm 15 IT) |
+| Muốn chứng minh kiểm thử thay vì bấm tay | `.\mvnw.cmd -B clean verify` (498 unit test) rồi `$env:DB_IT_URL=...; .\mvnw.cmd -B verify -Pit` (thêm 22 IT) |

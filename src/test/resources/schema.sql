@@ -228,6 +228,17 @@ CREATE TABLE reader_detail (
     CONSTRAINT ck_reader_quota CHECK (max_books_allowed > 0)
 );
 
+-- Ma doc gia 8 ky tu gan voi tai khoan (thay QR dung mot lan).
+-- Doc gia xem trong ho so, doi toi da 1 lan/ngay (changed_on).
+CREATE TABLE reader_code (
+    person_id   VARCHAR(20) PRIMARY KEY,
+    code        CHAR(8)     NOT NULL,
+    changed_on  DATE        NULL,
+    created_at  TIMESTAMP   DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_reader_code UNIQUE (code),
+    CONSTRAINT fk_reader_code_person FOREIGN KEY (person_id) REFERENCES person(id) ON DELETE CASCADE
+);
+
 CREATE TABLE librarian_detail (
     person_id VARCHAR(20) PRIMARY KEY,
     staff_id  VARCHAR(20) UNIQUE,

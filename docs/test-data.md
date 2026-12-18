@@ -1,6 +1,6 @@
 # Bộ dữ liệu kiểm thử
 
-Tài liệu này liệt kê 12 ca kiểm thử chính của đồ án, dữ liệu đầu vào, kết quả
+Tài liệu này liệt kê 13 ca kiểm thử chính của đồ án, dữ liệu đầu vào, kết quả
 kỳ vọng và kết quả thực tế. Các ca `TC-IT-*` chạy trên MariaDB thật qua
 `DB_IT_URL`; hai ca cuối là unit test thuần.
 
@@ -32,6 +32,7 @@ không đụng `LIB1`, `DOC1`, `CP1`, `CP2`.
 | TC-IT-08 | `FineDaoIT.waive_RequiresAdminAndReason` | Miễn phạt với lý do rỗng, với LIBRARIAN, rồi ADMIN có lý do | Hai lần đầu bị từ chối; lần ADMIN ghi `waived_by/waived_at/waived_reason` và đúng 1 dòng audit `FINE_WAIVED` | PASS |
 | TC-IT-09 | `ReservationDaoIT.place_OnEbook_IsRejected` | Đặt trước tài liệu `ITREDOC1` loại `EBOOK` | `LibraryException` chứa "điện tử"; không có dòng `reservation` nào | PASS |
 | TC-IT-10 | `ReservationDaoIT.expiredHold_ExpiresAndNextReaderGetsTheCopy` | Hold của độc giả 1 hết hạn, độc giả 2 chờ sau; chạy `expireHolds()` rồi checkout độc giả 2 | Hold 1 `EXPIRED`, hold 2 được cấp hạn mới, checkout thành công, đặt trước 2 `FULFILLED`, bản sao `ON_LOAN` | PASS |
+| TC-IT-13 | `DeskServiceIT.handoverReserved_CreatesLoanAndFulfilsReservation` và `returnAtDesk_HeavilyDamaged_RecordsDamageFine` | Đặt trước `PENDING`, bản sao `RESERVED`; sau đó trả với hỏng nặng | Tạo phiếu, đặt trước `FULFILLED`, bản sao `ON_LOAN`; trả sinh phạt 50 % | PASS |
 | TC-UT-11 | `ProcurementServiceTest.createDraft_PriceAboveCap_Rejected` và `createDraft_QuantityAboveCap_Rejected` | Đơn giá 100.000.000đ; số lượng 10.000 | Cả hai bị `LibraryException`; không gọi `insertOrder` | PASS |
 | TC-UT-12 | `PurchaseWebTest.readItems_AtCap_IsAccepted` và `readItems_OverCap_IsRejected` | Form 50 dòng và 51 dòng | 50 dòng được nhận; 51 dòng bị `LibraryException` chứa "50" | PASS |
 

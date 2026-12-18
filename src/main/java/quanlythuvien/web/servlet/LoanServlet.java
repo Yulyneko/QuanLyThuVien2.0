@@ -3,6 +3,7 @@ package quanlythuvien.web.servlet;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import quanlythuvien.dao.DataAccessException;
+import quanlythuvien.model.FineSummary;
 import quanlythuvien.model.LoanStatus;
 import quanlythuvien.model.LoanSummary;
 import quanlythuvien.model.Page;
@@ -15,7 +16,9 @@ import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 /**
  * Loan lists: the librarian view at {@code /librarian/loans} with a status
@@ -29,8 +32,11 @@ public class LoanServlet extends HttpServlet {
     private static final Logger log = LoggerFactory.getLogger(LoanServlet.class);
 
     static final String VIEW = "/WEB-INF/views/loan/list.jsp";
+    static final String DETAIL_VIEW = "/WEB-INF/views/loan/detail.jsp";
     static final String LIBRARIAN_PATH = "/librarian/loans";
     static final String READER_PATH = "/reader/loans";
+    static final String LIBRARIAN_DETAIL_PATH = "/librarian/loans/detail";
+    static final String READER_DETAIL_PATH = "/reader/loans/detail";
 
     private static final String PARAM_PAGE = "page";
     private static final String PARAM_STATUS = "status";
@@ -45,6 +51,26 @@ public class LoanServlet extends HttpServlet {
      */
     protected LoanService loanService() {
         return LoanWeb.service();
+    }
+
+    /**
+     * Looks up one loan for the detail page; tests override it.
+     *
+     * @param loanId loan primary key
+     * @return loan summary when it exists
+     */
+    protected Optional<LoanSummary> findLoan(String loanId) {
+        return loanService().find(loanId);
+    }
+
+    /**
+     * Lists the fines of one loan for the detail page; tests override it.
+     *
+     * @param loanId loan primary key
+     * @return fines assessed for the loan
+     */
+    protected List<FineSummary> finesForLoan(String loanId) {
+        return loanService().finesForLoan(loanId);
     }
 
     @Override
@@ -83,11 +109,49 @@ public class LoanServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        if (READER_PATH.equals(request.getServletPath())) {
+        String path = request.getServletPath();
+        if (LIBRARIAN_DETAIL_PATH.equals(path) || READER_DETAIL_PATH.equals(path)) {
+            renderDetail(request, response, READER_DETAIL_PATH.equals(path));
+            return;
+        }
+        if (READER_PATH.equals(path)) {
             renderReader(request, response);
             return;
         }
         renderLibrarian(request, response);
+    }
+
+    private void renderDetail(HttpServletRequest request, HttpServletResponse response,
+                              boolean readerView) throws ServletException, IOException {
+        SessionUser user = LoanWeb.currentUser(request);
+        if (user == null) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN);
+            return;
+        }
+        String loanId = LoanWeb.text(request.getParameter(PARAM_LOAN_ID));
+        if (loanId == null) {
+            response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+            return;
+        }
+        try {
+            LoanSummary loan = findLoan(loanId).orElse(null);
+            if (loan == null) {
+                response.sendError(HttpServletResponse.SC_NOT_FOUND);
+                return;
+            }
+            if (readerView && !user.getPersonId().equals(loan.readerId())) {
+                response.sendError(HttpServletResponse.SC_FORBIDDEN);
+                return;
+            }
+            request.setAttribute("loan", loan);
+            request.setAttribute("fines", finesForLoan(loanId));
+            request.setAttribute("readerView", readerView);
+            LoanWeb.moveFlash(request);
+            request.getRequestDispatcher(DETAIL_VIEW).forward(request, response);
+        } catch (DataAccessException e) {
+            log.error("Loan detail failed", e);
+            response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+        }
     }
 
     private void renderLibrarian(HttpServletRequest request, HttpServletResponse response)

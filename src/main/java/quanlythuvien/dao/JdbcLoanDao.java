@@ -1,7 +1,5 @@
 package quanlythuvien.dao;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import quanlythuvien.model.CopyStatus;
 import quanlythuvien.model.LoanStatus;
 import quanlythuvien.model.LoanSummary;
@@ -27,9 +25,7 @@ import java.util.Optional;
  * {@code trg_copy_state_guard} remain the last line of defence.
  * </p>
  */
-public final class JdbcLoanDao implements LoanDao {
-
-    private static final Logger log = LoggerFactory.getLogger(JdbcLoanDao.class);
+public class JdbcLoanDao implements LoanDao {
 
     private static final String TRANSACTION_FAILED = "Không hoàn tất được giao dịch mượn trả";
     private static final String READ_FAILED = "Không đọc được danh sách phiếu mượn";
@@ -121,19 +117,19 @@ public final class JdbcLoanDao implements LoanDao {
                     committed = true;
                     return result;
                 } catch (SQLException e) {
-                    rollback(connection, e);
+                    TransactionSupport.rollback(connection, e);
                     rolledBack = true;
                     throw new DataAccessException(TRANSACTION_FAILED, e);
                 } catch (RuntimeException e) {
-                    rollback(connection, e);
+                    TransactionSupport.rollback(connection, e);
                     rolledBack = true;
                     throw e;
                 }
             } finally {
                 if (!committed && !rolledBack) {
-                    rollbackQuietly(connection);
+                    TransactionSupport.rollbackQuietly(connection);
                 }
-                resetAutoCommit(connection);
+                TransactionSupport.resetAutoCommit(connection);
             }
         } catch (SQLException e) {
             throw new DataAccessException(TRANSACTION_FAILED, e);
@@ -389,28 +385,4 @@ public final class JdbcLoanDao implements LoanDao {
         }
     }
 
-    private static void rollback(Connection connection, Throwable failure) {
-        try {
-            connection.rollback();
-        } catch (SQLException rollbackFailure) {
-            failure.addSuppressed(rollbackFailure);
-            log.warn("Rollback failed during a loan transaction", rollbackFailure);
-        }
-    }
-
-    private static void rollbackQuietly(Connection connection) {
-        try {
-            connection.rollback();
-        } catch (SQLException e) {
-            log.warn("Could not roll back an unfinished loan transaction", e);
-        }
-    }
-
-    private static void resetAutoCommit(Connection connection) {
-        try {
-            connection.setAutoCommit(true);
-        } catch (SQLException e) {
-            log.warn("Could not restore auto-commit after a loan transaction", e);
-        }
-    }
 }

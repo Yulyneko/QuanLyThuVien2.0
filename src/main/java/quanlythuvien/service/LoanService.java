@@ -188,15 +188,21 @@ public final class LoanService {
             LoanDao.LoanSnapshot loan = loanDao.lockLoan(connection, id)
                     .orElseThrow(() -> new LibraryException("Không tìm thấy phiếu mượn"));
             requirePendingInspection(loan.status());
-            LocalDate returnDate = returnDateOf(loan);
-            CopyStatus target = inspectedCopyStatus(connection, loan, damageLevel);
-            requireCopyTransition(target);
-            loanDao.completeInspection(connection, new LoanDao.Inspection(id, loan.copyId(),
-                    target, inspector, returnDate, clock.localDateTime()));
-            fineService.assess(connection, id, returnDate, damageLevel);
+            closePendingInspection(connection, loan, id, damageLevel, inspector,
+                    returnDateOf(loan));
             return null;
         });
         log.info("Loan {} inspected by {} (condition={})", id, inspector, damageLevel);
+    }
+
+    private void closePendingInspection(Connection connection, LoanDao.LoanSnapshot loan,
+                                        String loanId, DamageLevel damageLevel, String inspector,
+                                        LocalDate returnDate) throws SQLException {
+        CopyStatus target = inspectedCopyStatus(connection, loan, damageLevel);
+        requireCopyTransition(target);
+        loanDao.completeInspection(connection, new LoanDao.Inspection(loanId, loan.copyId(),
+                target, inspector, returnDate, clock.localDateTime()));
+        fineService.assess(connection, loanId, returnDate, damageLevel);
     }
 
     /**

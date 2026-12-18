@@ -39,8 +39,11 @@
                     <c:forEach var="loan" items="${loans}">
                         <c:url var="returnAction" value="/reader/loans/return"/>
                         <c:url var="renewAction" value="/reader/loans"/>
+                        <c:url var="detailUrl" value="/reader/loans/detail">
+                            <c:param name="loanId" value="${loan.loanId}"/>
+                        </c:url>
                         <tr>
-                            <td><c:out value="${loan.loanId}"/></td>
+                            <td><a href="<c:out value='${detailUrl}'/>"><c:out value="${loan.loanId}"/></a></td>
                             <td><c:out value="${loan.documentTitle}"/></td>
                             <td><c:out value="${loan.barcode}"/></td>
                             <td><c:out value="${loan.borrowDate}"/></td>
@@ -109,7 +112,7 @@
                 </c:forEach>
             </select>
             <button type="submit">Lọc</button>
-            <a href="<c:out value='${checkoutUrl}'/>">Cho mượn bằng QR</a>
+            <a href="<c:out value='${checkoutUrl}'/>">Quầy giao nhận sách</a>
             <a href="<c:out value='${inspectQueueUrl}'/>">Hàng chờ kiểm tra</a>
             <a href="<c:out value='${finesUrl}'/>">Quản lý phạt</a>
         </form>
@@ -137,8 +140,11 @@
                         <c:url var="returnAction" value="/librarian/loans/return"/>
                         <c:url var="inspectAction" value="/librarian/loans/inspect"/>
                         <c:url var="renewAction" value="/librarian/loans"/>
+                        <c:url var="detailUrl" value="/librarian/loans/detail">
+                            <c:param name="loanId" value="${loan.loanId}"/>
+                        </c:url>
                         <tr>
-                            <td><c:out value="${loan.loanId}"/></td>
+                            <td><a href="<c:out value='${detailUrl}'/>"><c:out value="${loan.loanId}"/></a></td>
                             <td>
                                 <c:out value="${loan.readerName}"/>
                                 <span class="muted">(<c:out value="${loan.cardNumber}"/>)</span>

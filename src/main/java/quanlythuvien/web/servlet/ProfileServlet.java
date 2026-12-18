@@ -5,13 +5,14 @@ import org.slf4j.LoggerFactory;
 import quanlythuvien.dao.ConnectionProvider;
 import quanlythuvien.dao.DataAccessException;
 import quanlythuvien.dao.JdbcPersonDao;
+import quanlythuvien.dao.JdbcReaderCodeDao;
 import quanlythuvien.dao.JdbcReaderDao;
 import quanlythuvien.model.SessionUser;
-import quanlythuvien.service.ClockProvider;
 import quanlythuvien.service.AuthService;
+import quanlythuvien.service.ClockProvider;
 import quanlythuvien.service.LibraryException;
 import quanlythuvien.service.PasswordService;
-import quanlythuvien.service.QrTokenService;
+import quanlythuvien.service.ReaderCodeService;
 import quanlythuvien.service.ReaderService;
 import quanlythuvien.util.DatabaseConnection;
 import quanlythuvien.web.SessionKeys;
@@ -22,12 +23,12 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import java.io.IOException;
-import java.time.format.DateTimeFormatter;
 
 /**
- * Self-service profile for a signed-in reader: card details, quota and one
- * page of loan history. The reader id comes from the session, never from the
- * query string, so a reader cannot open another reader's page.
+ * Self-service profile for a signed-in reader: card details, quota, the
+ * persistent 8-character reader code, one daily code change and one page of
+ * loan history. The reader id comes from the session, never from the query
+ * string, so a reader cannot open another reader's page.
  */
 public class ProfileServlet extends HttpServlet {
 
@@ -37,21 +38,17 @@ public class ProfileServlet extends HttpServlet {
 
     static final String PATH = "/reader/profile";
     static final String VIEW = ProfileView.VIEW;
+    static final String ATTR_CODE = "readerCode";
+    static final String ATTR_CODE_ERROR = "codeError";
 
     private static final String PARAM_ACTION = "action";
-    private static final String ACTION_ISSUE_QR = "issueQr";
+    private static final String ACTION_CHANGE_CODE = "changeCode";
     private static final String ACTION_CHANGE_PASSWORD = "changePassword";
     private static final String PARAM_CURRENT_PASSWORD = "currentPassword";
     private static final String PARAM_NEW_PASSWORD = "newPassword";
     private static final String PARAM_CONFIRM_PASSWORD = "confirmPassword";
     private static final String ATTR_PASSWORD_ERROR = "passwordError";
     private static final String ATTR_FLASH = "flashMessage";
-    private static final String PURPOSE_CHECKOUT = "CHECKOUT";
-    private static final String ATTR_SHOW_QR = "showQr";
-    private static final String ATTR_QR_TOKEN = "qrToken";
-    private static final String ATTR_QR_EXPIRES = "qrExpiresAt";
-    private static final String ATTR_QR_ERROR = "qrError";
-    private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss");
 
     /**
      * Reader service for this request. Created per request so the servlet
@@ -66,12 +63,13 @@ public class ProfileServlet extends HttpServlet {
     }
 
     /**
-     * Token issuer for this request; tests override it.
+     * Reader code service for this request; tests override it.
      *
-     * @return QR token service backed by the pooled database
+     * @return reader code service backed by the pooled database
      */
-    protected QrTokenService qrTokenService() {
-        return new QrTokenService();
+    protected ReaderCodeService readerCodeService() {
+        ConnectionProvider provider = () -> DatabaseConnection.getInstance().getConnection();
+        return new ReaderCodeService(new JdbcReaderCodeDao(provider), ClockProvider.system());
     }
 
     /**
@@ -92,20 +90,9 @@ public class ProfileServlet extends HttpServlet {
             response.sendError(HttpServletResponse.SC_FORBIDDEN);
             return;
         }
-        request.setAttribute(ATTR_SHOW_QR, Boolean.TRUE);
         forwardProfile(request, response, user);
     }
 
-    /**
-     * Issues a single-use checkout token for the signed-in reader. The reader
-     * shows the eight characters to the librarian at the desk; the checker
-     * screen consumes it.
-     *
-     * @param request  current request carrying the action parameter
-     * @param response current response
-     * @throws ServletException when forwarding fails
-     * @throws IOException      when writing fails
-     */
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
@@ -114,16 +101,36 @@ public class ProfileServlet extends HttpServlet {
             response.sendError(HttpServletResponse.SC_FORBIDDEN);
             return;
         }
-        if (ACTION_ISSUE_QR.equals(request.getParameter(PARAM_ACTION))) {
-            issueCheckoutToken(request, user);
-            request.setAttribute(ATTR_SHOW_QR, Boolean.TRUE);
-        } else if (ACTION_CHANGE_PASSWORD.equals(request.getParameter(PARAM_ACTION))) {
+        String action = request.getParameter(PARAM_ACTION);
+        if (ACTION_CHANGE_CODE.equals(action)) {
+            changeCode(request, user);
+        } else if (ACTION_CHANGE_PASSWORD.equals(action)) {
             changePassword(request, user);
         } else {
             response.sendError(HttpServletResponse.SC_BAD_REQUEST);
             return;
         }
         forwardProfile(request, response, user);
+    }
+
+    /**
+     * Replaces the reader's code once per calendar day; the old code stops
+     * working immediately.
+     *
+     * @param request current request
+     * @param user    signed-in reader
+     */
+    private void changeCode(HttpServletRequest request, SessionUser user) {
+        try {
+            readerCodeService().change(user.getPersonId());
+            request.setAttribute(ATTR_FLASH, "Đã đổi mã độc giả");
+        } catch (LibraryException e) {
+            request.setAttribute(ATTR_CODE_ERROR, e.getMessage());
+        } catch (DataAccessException e) {
+            log.error("Reader code change failed for {}", user.getPersonId(), e);
+            request.setAttribute(ATTR_CODE_ERROR,
+                    "Không đổi được mã độc giả, vui lòng thử lại");
+        }
     }
 
     /**
@@ -153,24 +160,6 @@ public class ProfileServlet extends HttpServlet {
         }
     }
 
-    private void issueCheckoutToken(HttpServletRequest request, SessionUser user) {
-        try {
-            QrTokenService.IssuedToken issued =
-                    qrTokenService().issue(user.getPersonId(), PURPOSE_CHECKOUT, null);
-            if (issued == null) {
-                request.setAttribute(ATTR_QR_ERROR, "Không tạo được mã mượn, vui lòng thử lại");
-                return;
-            }
-            request.setAttribute(ATTR_QR_TOKEN, issued.token());
-            request.setAttribute(ATTR_QR_EXPIRES, TIME_FORMAT.format(issued.expiresAt()));
-        } catch (IllegalArgumentException e) {
-            request.setAttribute(ATTR_QR_ERROR, e.getMessage());
-        } catch (DataAccessException e) {
-            log.error("Cannot issue a checkout token for {}", user.getPersonId(), e);
-            request.setAttribute(ATTR_QR_ERROR, "Không tạo được mã mượn, vui lòng thử lại");
-        }
-    }
-
     private void forwardProfile(HttpServletRequest request, HttpServletResponse response,
                                 SessionUser user)
             throws ServletException, IOException {
@@ -181,9 +170,14 @@ public class ProfileServlet extends HttpServlet {
                 response.sendError(HttpServletResponse.SC_NOT_FOUND);
                 return;
             }
+            request.setAttribute(ATTR_CODE,
+                    readerCodeService().getOrCreate(user.getPersonId()));
             request.getRequestDispatcher(VIEW).forward(request, response);
         } catch (DataAccessException e) {
             log.error("Reader profile failed for {}", user.getPersonId(), e);
+            response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+        } catch (LibraryException e) {
+            log.error("Reader code failed for {}", user.getPersonId(), e);
             response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
         }
     }

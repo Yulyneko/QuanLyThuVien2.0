@@ -164,6 +164,14 @@
         <url-pattern>/reader/loans</url-pattern>
     </servlet-mapping>
     <servlet-mapping>
+        <servlet-name>loanServlet</servlet-name>
+        <url-pattern>/librarian/loans/detail</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>loanServlet</servlet-name>
+        <url-pattern>/reader/loans/detail</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
         <servlet-name>checkoutServlet</servlet-name>
         <url-pattern>/librarian/loans/checkout</url-pattern>
     </servlet-mapping>

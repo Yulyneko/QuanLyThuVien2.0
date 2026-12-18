@@ -82,25 +82,23 @@
             <button type="submit">Đổi mật khẩu</button>
         </form>
 
-        <c:if test="${showQr}">
-            <h2>Mã mượn sách</h2>
-            <p class="muted">Mã dùng một lần, hết hạn sau 120 giây. Đọc mã này cho thủ thư ở quầy
-                để tạo phiếu mượn.</p>
-            <c:if test="${not empty qrToken}">
-                <p class="qr-token"><strong><c:out value="${qrToken}"/></strong>
-                    <span class="muted">hết hạn lúc <c:out value="${qrExpiresAt}"/></span></p>
-            </c:if>
-            <c:if test="${not empty qrError}">
-                <p class="badge out"><c:out value="${qrError}"/></p>
-            </c:if>
-            <c:url var="qrAction" value="/reader/profile"/>
-            <form method="post" action="<c:out value='${qrAction}'/>" class="inline-form">
-                <input type="hidden" name="csrfToken"
-                       value="<c:out value='${sessionScope.csrfToken}'/>">
-                <input type="hidden" name="action" value="issueQr">
-                <button type="submit">Tạo mã mượn</button>
-            </form>
+        <h2>Mã độc giả tại quầy</h2>
+        <p class="muted">Đưa mã 8 ký tự này cho thủ thư khi giao nhận sách. Mã gắn với tài khoản,
+            dùng được nhiều lần. Mỗi ngày bạn được đổi mã một lần; mã cũ mất hiệu lực ngay
+            sau khi đổi.</p>
+        <c:if test="${not empty readerCode}">
+            <p class="qr-token"><strong><c:out value="${readerCode}"/></strong></p>
         </c:if>
+        <c:if test="${not empty codeError}">
+            <p class="badge out"><c:out value="${codeError}"/></p>
+        </c:if>
+        <c:url var="codeAction" value="/reader/profile"/>
+        <form method="post" action="<c:out value='${codeAction}'/>" class="inline-form">
+            <input type="hidden" name="csrfToken"
+                   value="<c:out value='${sessionScope.csrfToken}'/>">
+            <input type="hidden" name="action" value="changeCode">
+            <button type="submit">Đổi mã</button>
+        </form>
 
         <c:if test="${showLock}">
             <c:url var="lockAction" value="/librarian/readers/lock"/>

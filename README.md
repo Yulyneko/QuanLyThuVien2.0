@@ -7,14 +7,14 @@
 | Module | Nội dung |
 |--------|----------|
 | TV1 — Danh mục và kho | Tài liệu (sách/tạp chí/ebook/báo cáo) kèm tác giả nhiều-nhiều qua `document_author`, nhà xuất bản, khu–kệ–ô, bản sao vật lý; form thêm/sửa chọn nhiều tác giả, trang chi tiết hiển thị tên tác giả |
-| TV2 — Mượn trả | Mượn tại quầy, tự lấy sách bằng QR (TTL 120 s, dùng một lần), trả, hậu kiểm, đặt trước FIFO giữ 72 h |
+| TV2 — Mượn trả | Giao sách đặt trước và nhận trả tại quầy bằng mã độc giả 8 ký tự (cố định theo tài khoản, đổi tối đa 1 lần/ngày), hậu kiểm và tính phạt ngay, đặt trước FIFO giữ 72 h |
 | TV3 — Bạn đọc | Đăng nhập PBKDF2, ba vai trò, hồ sơ, đổi mật khẩu, khoá tài khoản |
 | TV4 — Phạt và mua sắm | Phạt trễ (trần 100 %), hư hỏng 20/50/100 %, mất 110 %; thu phạt, miễn phạt có lý do, đơn mua, duyệt, nhận hàng, ngân sách |
 | TV5 — Báo cáo | Bốn báo cáo tổng hợp, xuất CSV (giới hạn 100 dòng, chống formula injection), nhật ký và thông báo |
 
 ## Kiến trúc
 
-N-Tier: `web/filter` (Encoding → Auth → Role → Csrf) → `web/servlet` (16 servlet) → `service` (22 lớp) → `dao` (15 lớp `Jdbc*Dao` trên 16 interface) → MariaDB.
+N-Tier: `web/filter` (Encoding → Auth → Role → Csrf) → `web/servlet` (16 servlet) → `service` (24 lớp) → `dao` (17 lớp `Jdbc*Dao` trên 18 interface) → MariaDB.
 
 ```
 src/main/java/quanlythuvien/
@@ -23,15 +23,15 @@ src/main/java/quanlythuvien/
 ├── service/   AuthService, LoanService, FineService, ReservationService, ...
 ├── util/      DatabaseConnection (HikariCP), Barcodes
 └── web/       filter/, servlet/, AppContextListener
-src/main/webapp/WEB-INF/views/   27 trang JSP, không truy cập trực tiếp được
-src/main/resources/schema.sql    27 bảng, 2 view, 3 procedure, 12 trigger
+src/main/webapp/WEB-INF/views/   30 trang JSP, không truy cập trực tiếp được
+src/main/resources/schema.sql    28 bảng, 2 view, 3 procedure, 12 trigger
 docs/seed-data.sql               dữ liệu mẫu cho demo
 docs/diagrams/                   11 sơ đồ UML/ERD (PNG + nguồn .puml/.html)
 ```
 
 ## Giao diện
 
-Một tệp `src/main/webapp/assets/css/theme.css` cho toàn bộ 27 trang giao diện: nền giấy ngà, mahogany + đồng thau, tiêu đề serif Cormorant Garamond, nội dung Crimson Pro. Bảng màu đạt WCAG AA, có `focus-visible`, skip link, `aria-current` cho mục điều hướng đang mở, và breakpoint 960/760/560px (dưới 960px điều hướng thành thanh ngang, bảng cuộn trong vùng nội dung); giao diện được kiểm tra ở 1440/768/390px.
+Một tệp `src/main/webapp/assets/css/theme.css` cho toàn bộ 30 trang giao diện: nền giấy ngà, mahogany + đồng thau, tiêu đề serif Cormorant Garamond, nội dung Crimson Pro. Bảng màu đạt WCAG AA, có `focus-visible`, skip link, `aria-current` cho mục điều hướng đang mở, và breakpoint 960/760/560px (dưới 960px điều hướng thành thanh ngang, bảng cuộn trong vùng nội dung); giao diện được kiểm tra ở 1440/768/390px.
 
 Nền là bốn ảnh chụp thật của các thư viện (public domain / CC) trong `src/main/webapp/assets/img/`; nguồn và giấy phép ghi ở `docs/ui/CREDITS.md`. Số tiền hiển thị theo kiểu Việt Nam: không thập phân, nhóm ba chữ số bằng khoảng trắng (`1 200 000 đ`) qua `util/Money`.
 
@@ -137,9 +137,9 @@ $env:DB_IT_URL='jdbc:mysql://127.0.0.1:3307/thuvien?useSSL=false&allowPublicKeyR
 
 | Hạng mục | Kết quả hiện tại |
 |----------|------------------|
-| Unit test | 435 test / 51 tệp test — 0 lỗi |
-| Integration test | 15 test / 5 lớp (`PurchaseReceiveIT`, `LoanDaoIT`, `FineDaoIT`, `ReservationDaoIT`, `DocumentSearchIT`) |
-| Phủ dòng / nhánh | 57,5 % / 47,4 % (ngưỡng 45 % / 35 %) |
+| Unit test | 498 test / 58 tệp test — 0 lỗi |
+| Integration test | 22 test / 6 lớp (`PurchaseReceiveIT`, `LoanDaoIT`, `FineDaoIT`, `ReservationDaoIT`, `DocumentSearchIT`, `DeskServiceIT`) |
+| Phủ dòng / nhánh | 60,7 % / 50,9 % (unit); 64,0 % / 52,6 % khi chạy kèm IT (ngưỡng 45 % / 35 %) |
 | Checkstyle · SpotBugs · PMD | 0 vi phạm |
 
 IT tự bỏ qua khi thiếu `DB_IT_URL`; mỗi lớp IT tự tạo và xoá dữ liệu tiền tố `IT*`. CI (`.github/workflows/ci.yml`) chạy 6 job, có MariaDB service container và bước kiểm tra IT thật sự chạy (fail nếu báo cáo `tests="0"`).
@@ -151,7 +151,7 @@ IT tự bỏ qua khi thiếu `DB_IT_URL`; mỗi lớp IT tự tạo và xoá d�
 | `docs/bao-cao.docx` / `.md` | Báo cáo đồ án đủ 7 mục theo yêu cầu |
 | `docs/test-data.md` | 12 ca kiểm thử và cách chạy |
 | `docs/demo-script.md` | Kịch bản demo 7 bước |
-| `docs/cau-hoi-bao-ve.md` | 19 câu hỏi bảo vệ kèm câu trả lời và dẫn chứng `file:line` |
+| `docs/cau-hoi-bao-ve.md` | 20 câu hỏi bảo vệ kèm câu trả lời và dẫn chứng `file:line` |
 | `docs/handoff-review.md` | Bàn giao để một người đánh giá độc lập chấm dự án: bối cảnh, đề bài, lệnh kiểm chứng, điểm yếu đã biết |
 | `docs/diagrams/` | 11 biểu đồ UML/ERD: use case, lớp, hoạt động, tuần tự, 3 vòng đời, thành phần, triển khai, ERD |
 | `docs/seed-data.sql` | Dữ liệu mẫu 7 tài khoản, 27 bản sao, 10 phiếu mượn |
