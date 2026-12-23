@@ -6,7 +6,6 @@ import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.util.function.BooleanSupplier;
 
 /**
  * Readiness probe for the container health check.
@@ -20,26 +19,13 @@ public class HealthServlet extends HttpServlet {
 
     private static final long serialVersionUID = 1L;
 
-    private final transient BooleanSupplier healthSupplier;
-
-    /**
-     * Creates the probe backed by the pooled database.
-     */
-    public HealthServlet() {
-        this(() -> DatabaseConnection.getInstance().isHealthy());
-    }
-
-    HealthServlet(BooleanSupplier healthSupplier) {
-        this.healthSupplier = healthSupplier;
-    }
-
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws IOException {
         response.setContentType("text/plain;charset=UTF-8");
         boolean healthy;
         try {
-            healthy = healthSupplier.getAsBoolean();
+            healthy = isHealthy();
         } catch (RuntimeException e) {
             healthy = false;
         }
@@ -50,5 +36,14 @@ public class HealthServlet extends HttpServlet {
             response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
             response.getWriter().write("DOWN");
         }
+    }
+
+    /**
+     * Checks whether the pooled database is reachable; tests override this.
+     *
+     * @return true when the pool answers
+     */
+    protected boolean isHealthy() {
+        return DatabaseConnection.getInstance().isHealthy();
     }
 }

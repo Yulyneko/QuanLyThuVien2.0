@@ -23,7 +23,12 @@ class HealthServletTest {
 
     private String call(BooleanSupplier supplier) throws Exception {
         when(response.getWriter()).thenReturn(new PrintWriter(body));
-        new HealthServlet(supplier).doGet(request, response);
+        new HealthServlet() {
+            @Override
+            protected boolean isHealthy() {
+                return supplier.getAsBoolean();
+            }
+        }.doGet(request, response);
         return body.toString();
     }
 
