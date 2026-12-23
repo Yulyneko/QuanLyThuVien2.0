@@ -13,14 +13,13 @@ import quanlythuvien.service.AuditService;
 import quanlythuvien.service.ClockProvider;
 import quanlythuvien.service.FineService;
 import quanlythuvien.service.LibraryException;
-import quanlythuvien.service.LoanService;
-import quanlythuvien.service.QrTokenService;
+import quanlythuvien.service.DeskService;
+import quanlythuvien.service.NotificationCenter;
+import quanlythuvien.service.ReaderCodeService;
 import quanlythuvien.service.ReaderService;
 import quanlythuvien.service.ReservationService;
 import quanlythuvien.service.fine.PerDayFineStrategy;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -30,6 +29,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -59,7 +59,6 @@ class ReservationDaoIT {
     private static final String LIBRARIAN = "ITRLIB1";
     private static final String HELD_RESERVATION = "ITRRES1";
     private static final String NEXT_RESERVATION = "ITRRES2";
-    private static final String TOKEN = "ITRTOKEN2";
     private static final String READER_USER_ONE = "itrreader1";
     private static final String READER_USER_TWO = "itrreader2";
     private static final String LIB_USER = "itrlibrarian";
@@ -75,7 +74,8 @@ class ReservationDaoIT {
 
     private static HikariDataSource dataSource;
     private ReservationService reservations;
-    private LoanService loans;
+    private ReaderCodeService codes;
+    private DeskService desk;
 
     @BeforeAll
     static void openPool() {
@@ -124,7 +124,9 @@ class ReservationDaoIT {
         }
         reservations = new ReservationService(new JdbcReservationDao(dataSource::getConnection),
                 ClockProvider.of(FIXED_CLOCK));
-        loans = newLoanService();
+        codes = new ReaderCodeService(new JdbcReaderCodeDao(dataSource::getConnection),
+                ClockProvider.of(FIXED_CLOCK));
+        desk = newDesk();
     }
 
     @AfterEach
@@ -150,13 +152,13 @@ class ReservationDaoIT {
         try (Connection connection = dataSource.getConnection()) {
             execute(connection, "INSERT INTO reservation "
                             + "(id, reader_id, document_id, reservation_date, hold_expires_at, status) "
-                            + "VALUES (?, ?, ?, DATE_SUB(NOW(), INTERVAL 2 HOUR), "
-                            + "DATE_SUB(NOW(), INTERVAL 1 HOUR), 'PENDING')",
-                    HELD_RESERVATION, READER_ONE, BOOK_ID);
+                            + "VALUES (?, ?, ?, ?, ?, 'PENDING')",
+                    HELD_RESERVATION, READER_ONE, BOOK_ID,
+                    TODAY.minusDays(1).atTime(7, 0), TODAY.minusDays(1).atTime(8, 0));
             execute(connection, "INSERT INTO reservation "
                             + "(id, reader_id, document_id, reservation_date, hold_expires_at, status) "
-                            + "VALUES (?, ?, ?, DATE_SUB(NOW(), INTERVAL 1 HOUR), NULL, 'PENDING')",
-                    NEXT_RESERVATION, READER_TWO, BOOK_ID);
+                            + "VALUES (?, ?, ?, ?, NULL, 'PENDING')",
+                    NEXT_RESERVATION, READER_TWO, BOOK_ID, TODAY.minusDays(1).atTime(8, 0));
         }
 
         assumeTrue(foreignReservationCount() == 0,
@@ -171,8 +173,8 @@ class ReservationDaoIT {
             assertThat(copyStatus(connection)).isEqualTo("AVAILABLE");
         }
 
-        insertToken(READER_TWO, COPY_ID, TOKEN);
-        loans.checkout(READER_TWO, COPY_ID, TOKEN, LIBRARIAN);
+        String code = codes.getOrCreate(READER_TWO);
+        desk.handoverReserved(code, List.of(NEXT_RESERVATION), LIBRARIAN);
 
         try (Connection connection = dataSource.getConnection()) {
             assertThat(reservationStatus(connection, NEXT_RESERVATION)).isEqualTo("FULFILLED");
@@ -180,15 +182,121 @@ class ReservationDaoIT {
         }
     }
 
-    private static LoanService newLoanService() {
+    @Test
+    @DisplayName("tra sach khi co nguoi dat: ban RESERVED -> quet cap han -> giao thanh cong")
+    void returnedCopy_ReservedThenSweepAndHandover() throws Exception {
+        String codeOne = codes.getOrCreate(READER_ONE);
+        String loanId = desk.borrowAtDesk(codeOne, COPY_ID, LIBRARIAN);
+        reservations.place(READER_TWO, BOOK_ID);
+        String reservationId = pendingReservationId(READER_TWO);
+        String codeTwo = codes.getOrCreate(READER_TWO);
+
+        desk.returnAtDesk(codeOne, loanId, null, LIBRARIAN);
+        try (Connection connection = dataSource.getConnection()) {
+            assertThat(copyStatus(connection)).isEqualTo("RESERVED");
+        }
+        assumeTrue(foreignReservationCount() == 0,
+                "dev DB has real reservations; skipping the global hold sweep");
+
+        reservations.expireHolds();
+
+        try (Connection connection = dataSource.getConnection()) {
+            assertThat(reservationStatus(connection, reservationId)).isEqualTo("PENDING");
+            assertThat(holdOf(connection, reservationId)).isNotNull();
+            assertThat(copyStatus(connection)).isEqualTo("RESERVED");
+        }
+
+        List<String> loans = desk.handoverReserved(codeTwo, List.of(reservationId), LIBRARIAN);
+
+        assertThat(loans).hasSize(1);
+        try (Connection connection = dataSource.getConnection()) {
+            assertThat(reservationStatus(connection, reservationId)).isEqualTo("FULFILLED");
+            assertThat(copyStatus(connection)).isEqualTo("ON_LOAN");
+        }
+    }
+
+    @Test
+    @DisplayName("tra sach khi co nguoi dat roi huy: ban RESERVED tro lai AVAILABLE")
+    void returnedCopy_ThenCancel_ReleasesReservedCopy() throws Exception {
+        String codeOne = codes.getOrCreate(READER_ONE);
+        String loanId = desk.borrowAtDesk(codeOne, COPY_ID, LIBRARIAN);
+        reservations.place(READER_TWO, BOOK_ID);
+        String reservationId = pendingReservationId(READER_TWO);
+
+        desk.returnAtDesk(codeOne, loanId, null, LIBRARIAN);
+        try (Connection connection = dataSource.getConnection()) {
+            assertThat(copyStatus(connection)).isEqualTo("RESERVED");
+        }
+
+        reservations.cancel(reservationId, READER_TWO);
+
+        try (Connection connection = dataSource.getConnection()) {
+            assertThat(reservationStatus(connection, reservationId)).isEqualTo("CANCELLED");
+            assertThat(copyStatus(connection)).isEqualTo("AVAILABLE");
+        }
+    }
+
+    @Test
+    @DisplayName("hai nguoi dat, nguoi dau het han: nguoi sau nhan han, ban van RESERVED")
+    void expiredHold_WithReservedCopy_NextReaderGetsHold() throws Exception {
+        try (Connection connection = dataSource.getConnection()) {
+            execute(connection, "UPDATE document_copy SET status = 'RESERVED' WHERE id = ?",
+                    COPY_ID);
+            execute(connection, "INSERT INTO reservation "
+                            + "(id, reader_id, document_id, reservation_date, hold_expires_at, status) "
+                            + "VALUES (?, ?, ?, ?, ?, 'PENDING')",
+                    HELD_RESERVATION, READER_ONE, BOOK_ID,
+                    TODAY.atTime(8, 0), TODAY.atTime(8, 30));
+            execute(connection, "INSERT INTO reservation "
+                            + "(id, reader_id, document_id, reservation_date, hold_expires_at, status) "
+                            + "VALUES (?, ?, ?, ?, NULL, 'PENDING')",
+                    NEXT_RESERVATION, READER_TWO, BOOK_ID, TODAY.atTime(8, 45));
+        }
+        assumeTrue(foreignReservationCount() == 0,
+                "dev DB has real reservations; skipping the global hold sweep");
+
+        reservations.expireHolds();
+
+        try (Connection connection = dataSource.getConnection()) {
+            assertThat(reservationStatus(connection, HELD_RESERVATION)).isEqualTo("EXPIRED");
+            assertThat(reservationStatus(connection, NEXT_RESERVATION)).isEqualTo("PENDING");
+            assertThat(holdOf(connection, NEXT_RESERVATION)).isNotNull();
+            assertThat(copyStatus(connection)).isEqualTo("RESERVED");
+        }
+
+        String code = codes.getOrCreate(READER_TWO);
+        desk.handoverReserved(code, List.of(NEXT_RESERVATION), LIBRARIAN);
+
+        try (Connection connection = dataSource.getConnection()) {
+            assertThat(reservationStatus(connection, NEXT_RESERVATION)).isEqualTo("FULFILLED");
+            assertThat(copyStatus(connection)).isEqualTo("ON_LOAN");
+        }
+    }
+
+    private String pendingReservationId(String readerId) throws SQLException {
+        try (Connection connection = dataSource.getConnection();
+             PreparedStatement statement = connection.prepareStatement(
+                     "SELECT id FROM reservation WHERE reader_id = ? AND document_id = ? "
+                             + "AND status = 'PENDING'")) {
+            statement.setString(1, readerId);
+            statement.setString(2, BOOK_ID);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                assertThat(resultSet.next()).isTrue();
+                return resultSet.getString(1);
+            }
+        }
+    }
+
+    private static DeskService newDesk() {
         ConnectionProvider provider = dataSource::getConnection;
         ClockProvider clock = ClockProvider.of(FIXED_CLOCK);
         ReaderService readers = new ReaderService(new JdbcPersonDao(provider),
                 new JdbcReaderDao(provider), clock);
-        LoanDao loanDao = new JdbcLoanDao(provider, new JdbcReservationDao(provider));
+        DeskDao deskDao = new JdbcDeskDao(provider, new JdbcReservationDao(provider));
         FineService fines = new FineService(new JdbcFineDao(provider),
                 new PerDayFineStrategy(), clock, new AuditService(new JdbcAuditDao()));
-        return new LoanService(new QrTokenService(), readers, loanDao, clock, fines);
+        return new DeskService(new ReaderCodeService(new JdbcReaderCodeDao(provider), clock),
+                readers, deskDao, clock, fines, NotificationCenter.create());
     }
 
     private static void insertReader(Connection connection, String id, String username,
@@ -203,24 +311,11 @@ class ReservationDaoIT {
                 id, card, TODAY.minusYears(1), QUOTA);
     }
 
-    private static void insertToken(String readerId, String copyId, String rawToken)
-            throws Exception {
-        try (Connection connection = dataSource.getConnection()) {
-            execute(connection, "INSERT INTO qr_token "
-                            + "(token_hash, person_id, purpose, copy_id, expires_at) "
-                            + "VALUES (?, ?, 'CHECKOUT', ?, ?)",
-                    sha256(rawToken), readerId, copyId,
-                    Timestamp.valueOf(LocalDateTime.now().plusMinutes(30)));
-        }
-    }
-
     private static void clean() throws SQLException {
         try (Connection connection = dataSource.getConnection()) {
             execute(connection, "DELETE FROM fine_record WHERE loan_id IN "
                     + "(SELECT id FROM loan WHERE copy_id = ?)", COPY_ID);
             execute(connection, "DELETE FROM notification_log WHERE target_person_id IN (?, ?)",
-                    READER_ONE, READER_TWO);
-            execute(connection, "DELETE FROM qr_token WHERE person_id IN (?, ?)",
                     READER_ONE, READER_TWO);
             execute(connection, "DELETE FROM loan WHERE copy_id = ?", COPY_ID);
             execute(connection, "DELETE FROM reservation WHERE reader_id IN (?, ?)",
@@ -298,16 +393,6 @@ class ReservationDaoIT {
                 return resultSet.getString(1);
             }
         }
-    }
-
-    private static String sha256(String raw) throws Exception {
-        byte[] digest = MessageDigest.getInstance("SHA-256")
-                .digest(raw.getBytes(StandardCharsets.UTF_8));
-        StringBuilder hex = new StringBuilder(digest.length * 2);
-        for (byte value : digest) {
-            hex.append(String.format("%02x", value));
-        }
-        return hex.toString();
     }
 
     private static void execute(Connection connection, String sql, Object... parameters)

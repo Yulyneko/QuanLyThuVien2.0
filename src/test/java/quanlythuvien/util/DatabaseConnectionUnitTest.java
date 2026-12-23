@@ -6,6 +6,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
+import java.util.Properties;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -61,6 +62,15 @@ class DatabaseConnectionUnitTest {
         assertThatThrownBy(DatabaseConnection::getInstance)
                 .isInstanceOf(RuntimeException.class)
                 .hasMessageContaining("Failed to initialize pool");
+    }
+
+    @Test
+    @DisplayName("connectionInitSql resets @audit_actor and @skip_loan_triggers on every connection")
+    void poolPropertiesSetConnectionInitSql() {
+        Properties props = DatabaseConnection.poolProperties();
+
+        assertThat(props.getProperty("connectionInitSql"))
+                .isEqualTo("SET @audit_actor = NULL, @skip_loan_triggers = 0");
     }
 
     @Test

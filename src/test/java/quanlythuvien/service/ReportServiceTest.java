@@ -20,6 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -50,13 +51,29 @@ class ReportServiceTest {
         List<TopBook> rows = java.util.stream.IntStream.rangeClosed(1, 25)
                 .mapToObj(index -> new TopBook("D" + index, "T" + index, "BOOK", index))
                 .toList();
-        when(reportDao.topBooks(ReportService.MAX_LIMIT)).thenReturn(rows);
+        List<TopBook> lastPage = rows.subList(20, 25);
+        when(reportDao.countTopBooks()).thenReturn(25L);
+        when(reportDao.topBooksPage(20, 20)).thenReturn(lastPage);
 
         Page<TopBook> page = service.topBooksPage(999, 20);
 
         assertThat(page.page()).isEqualTo(2);
-        assertThat(page.items()).hasSize(5);
+        assertThat(page.items()).containsExactlyElementsOf(lastPage);
         assertThat(page.total()).isEqualTo(25);
+        verify(reportDao).topBooksPage(20, 20);
+    }
+
+    @Test
+    @DisplayName("bao cao rong khong goi truy van trang")
+    void topBooksPage_EmptyReport_SkipsPageQuery() {
+        when(reportDao.countTopBooks()).thenReturn(0L);
+
+        Page<TopBook> page = service.topBooksPage(3, 10);
+
+        assertThat(page.page()).isEqualTo(1);
+        assertThat(page.total()).isZero();
+        assertThat(page.items()).isEmpty();
+        verify(reportDao, never()).topBooksPage(anyInt(), anyInt());
     }
 
     @Test
@@ -102,13 +119,14 @@ class ReportServiceTest {
     }
 
     @Test
-    @DisplayName("topBooksPage cat dung trang va giu thu tu")
+    @DisplayName("topBooksPage lay trang tu DAO theo offset va giu thu tu")
     void topBooksPage_SlicesInOrder() {
         List<TopBook> rows = List.of(
                 new TopBook("D1", "A", "BOOK", 4L),
                 new TopBook("D2", "B", "BOOK", 3L),
                 new TopBook("D3", "C", "BOOK", 2L));
-        when(reportDao.topBooks(ReportService.MAX_LIMIT)).thenReturn(rows);
+        when(reportDao.countTopBooks()).thenReturn(3L);
+        when(reportDao.topBooksPage(2, 2)).thenReturn(List.of(rows.get(2)));
 
         Page<TopBook> page = service.topBooksPage(2, 2);
 
@@ -119,18 +137,21 @@ class ReportServiceTest {
     }
 
     @Test
-    @DisplayName("overduePage dem tong va cat dung trang")
+    @DisplayName("overduePage dem tong va lay trang tu DAO theo offset")
     void overduePage_SlicesWithTotal() {
         OverdueLoan first = new OverdueLoan("L1", "R1", "An", "C001", "Java", "B001",
                 TODAY.minusDays(4), LoanStatus.BORROWED, 4);
         OverdueLoan second = new OverdueLoan("L2", "R2", "Bình", "C002", "SQL", "B002",
                 TODAY.minusDays(3), LoanStatus.BORROWED, 3);
-        when(reportDao.overdue(TODAY)).thenReturn(List.of(first, second));
+        when(reportDao.countOverdue(TODAY)).thenReturn(2L);
+        when(reportDao.overduePage(TODAY, 1, 0)).thenReturn(List.of(first));
 
         Page<OverdueLoan> page = service.overduePage(1, 1);
 
         assertThat(page.total()).isEqualTo(2);
         assertThat(page.items()).containsExactly(first);
+        verify(reportDao).overduePage(TODAY, 1, 0);
+        verify(reportDao, never()).overdue(TODAY);
     }
 
     @Test

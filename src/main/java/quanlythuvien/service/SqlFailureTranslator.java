@@ -97,10 +97,10 @@ final class SqlFailureTranslator {
         if (message.contains("uq_reader_card") || message.contains("card_number")) {
             return Optional.of(new LibraryException("Mã thẻ đã tồn tại", failure));
         }
-        if (message.contains("uq_person_username") || message.contains("username")) {
+        if (message.contains("uq_person_username")) {
             return Optional.of(new LibraryException("Tên đăng nhập đã tồn tại", failure));
         }
-        if (message.contains("uq_person_email") || message.contains("email")) {
+        if (message.contains("uq_person_email")) {
             return Optional.of(new LibraryException("Email đã tồn tại", failure));
         }
         if (message.contains("fk_reader_person")) {

@@ -25,33 +25,43 @@ Tài khoản: `admin` / `librarian1` / `reader1` — mật khẩu chung `123456`
 2. Gõ một phần nhan đề vào ô tìm kiếm, ví dụ `Java`.
 3. Mở chi tiết một tài liệu.
 
-**Nói:** "Khách chưa đăng nhập vẫn tra cứu được. Trang chi tiết hiển thị số bản sao sẵn sàng, vị trí kệ và ô kệ — lấy từ view `v_document_availability` và `v_copy_location`, không đếm ở tầng Java."
+**Nói:** "Khách chưa đăng nhập vẫn tra cứu được. Trang chi tiết hiển thị số bản sao sẵn sàng đếm trực tiếp trên `document_copy`, còn vị trí kệ và ô kệ lấy từ view `v_copy_location`."
 
 ## Bước 2 — Đăng nhập và xem dữ liệu cá nhân (TV3 + TV2)
 
 1. Đăng nhập `reader1 / 123456` ở cửa sổ thứ hai.
-2. Xem `/reader/loans` (phiếu đang mượn), `/reader/fines` (các khoản phạt), `/reader/profile` — ghi lại mã độc giả 8 ký tự hiển thị ở khối "Mã độc giả tại quầy" (đổi được một lần mỗi ngày).
+2. Xem `/reader/loans` (phiếu đang mượn), `/reader/fines` (các khoản phạt), `/reader/profile` — ghi lại mã độc giả 8 ký tự hiển thị ở khối "Mã độc giả tại quầy" (đổi được một lần mỗi ngày). Mở thêm **Thông báo của tôi** (`/notifications`) để xem thông báo gửi riêng cho tài khoản đang đăng nhập.
 3. Thử đổi mật khẩu sang mật khẩu ngắn 3 ký tự.
 
 **Nói:** "Đổi mật khẩu bị từ chối kèm lý do, form giữ nguyên dữ liệu đã nhập. Mật khẩu lưu dạng PBKDF2, không lưu thô."
 
 ## Bước 3 — Giao sách đặt trước tại quầy bằng mã độc giả (TV2)
 
-1. Cửa sổ bạn đọc: đăng nhập `reader4 / 123456`, mở `/reader/profile`, đọc **mã độc giả 8 ký tự** (tài khoản này có đặt trước `R001` cho `DOC008` đang chờ giao).
+1. Cửa sổ bạn đọc: đăng nhập `reader2 / 123456`, mở `/reader/profile`, đọc **mã độc giả 8 ký tự** (tài khoản này có đặt trước `R001` cho `DOC009` đang chờ giao).
 2. Cửa sổ thủ thư: đăng nhập `librarian1 / 123456`, mở `/librarian/loans/checkout`.
 3. Nhập mã vừa đọc, gửi form. Màn hình hiện thẻ độc giả, khối **Sách đã đặt trước** và khối **Sách đang mượn**.
 4. Tick đặt trước đang sẵn sàng, bấm **Xác nhận giao sách**.
 
 **Nói:** "Mã gắn tài khoản và dùng lại được nhiều lần; mỗi ngày bạn đọc đổi được một lần, mã cũ mất hiệu lực ngay. Hệ thống khoá bạn đọc rồi khoá từng đặt trước trong một transaction, nên hai quầy không thể giao cùng một bản."
 
-## Bước 4 — Nhánh bị từ chối (TV2)
+**Ghi chú dữ liệu `R001`.** `R001` được dựng sẵn trong `docs/seed-data.sql` (`P002`/`DOC009`, trạng thái `PENDING`, `hold_expires_at = NULL`) vì không tạo được qua giao diện: `ReservationService.place` từ chối khi tài liệu còn bản sẵn ("Còn bản, không cần đặt"), mà `DOC009` có `CP023` và `CP024` đều `AVAILABLE`. Đây là dữ liệu dựng sẵn cho demo, không phải luồng đặt trước thật. `DeskService.borrowAtDesk` không kiểm tra hàng chờ đặt trước, nên hãy giao `R001` ở Bước 3 trước khi cho mượn `CP024` ở Bước 4.
+
+## Bước 4 — Cho mượn sách có bản sẵn tại quầy (TV2)
+
+1. Vẫn ở màn hình quầy của `reader2` (mã đang lưu trong phiên sau Bước 3), nhập mã bản sao `CP024` vào ô **Mã bản sao** (sách *Giáo trình Lập trình Java*, đang `AVAILABLE`) và bấm **Cho mượn**.
+2. Màn hình báo đã tạo phiếu mượn; khối **Sách đang mượn** có thêm phiếu cho `DOC009`, bản sao `CP024`.
+
+**Nói:** "Sách còn trên kệ được cho mượn trực tiếp bằng mã độc giả và mã bản sao. Hệ thống khoá bạn đọc rồi khoá bản sao, kiểm tra thẻ, hạn mức và trạng thái `AVAILABLE`, rồi ghi phiếu; bản sao đang giữ cho người khác (`RESERVED`) hoặc đang cho mượn bị từ chối."
+
+## Bước 5 — Nhánh bị từ chối (TV2)
 
 1. Ở màn hình quầy, nhập một mã sai, ví dụ `ZZZZZZZZ`.
 2. Gửi form.
+3. Tra lại mã độc giả và thử cho mượn lại `CP024` (đã `ON_LOAN`) → bị từ chối, không tạo phiếu.
 
-**Nói:** "Mã không tồn tại bị chặn ngay, không lộ thông tin tài khoản. Nếu đặt trước đã hết hạn giữ hoặc chưa có bản sao, ô chọn bị vô hiệu hoá kèm lý do; gửi lại một đặt trước vừa giao cũng bị từ chối vì trạng thái không còn `PENDING`."
+**Nói:** "Mã không tồn tại bị chặn ngay, không lộ thông tin tài khoản. Bản sao không `AVAILABLE` bị từ chối kể cả khi gọi thẳng service. Nếu đặt trước đã hết hạn giữ hoặc chưa có bản sao, ô chọn bị vô hiệu hoá kèm lý do; gửi lại một đặt trước vừa giao cũng bị từ chối vì trạng thái không còn `PENDING`."
 
-## Bước 5 — Nhận trả tại quầy và tính phạt ngay (TV2 + TV4)
+## Bước 6 — Nhận trả tại quầy và tính phạt ngay (TV2 + TV4)
 
 1. Vẫn ở màn hình quầy, tra lại mã độc giả; khối **Sách đang mượn** hiện các phiếu.
 2. Chọn tình trạng **Hỏng nặng (50 %)** cho một phiếu quá hạn, bấm **Xác nhận nhận trả**.
@@ -60,15 +70,15 @@ Tài khoản: `admin` / `librarian1` / `reader1` — mật khẩu chung `123456`
 
 **Nói:** "Trả sách đi qua `PENDING_INSPECTION` rồi hoàn tất ngay tại quầy: phạt trễ 0,5 %/ngày có trần 100 %, phạt hỏng theo mức 20/50/100 %, mất 110 %. Bản sao về `DAMAGED` hoặc `AVAILABLE` tuỳ tình trạng và hàng đợi đặt trước.
 
-## Bước 6 — Miễn phạt và mua sắm (TV4)
+## Bước 7 — Miễn phạt và mua sắm (TV4)
 
 1. Đăng nhập `admin / 123456`, mở `/admin/fines/waive`, miễn một khoản phạt **không** nhập lý do → bị từ chối.
 2. Nhập lý do → thành công; mở nhật ký để thấy dòng `FINE_WAIVED`.
 3. Mở `/admin/purchases`, duyệt đơn `PO004` (đang `SUBMITTED`; đơn `DRAFT` không duyệt được), rồi nhận hàng ở `/librarian/purchases`.
 
-**Nói:** "Miễn phạt bắt buộc quyền ADMIN và bắt buộc có lý do; hành động được ghi audit. Duyệt đơn phải tính cả tiền các đơn đã duyệt mà chưa nhận, nên hai đơn duyệt liên tiếp không thể vượt ngân sách. Nhận hàng sinh bản sao mới đúng chính sách của tài liệu, trừ ngân sách, và rollback toàn bộ nếu ô kệ không đủ chỗ."
+**Nói:** "Miễn phạt bắt buộc quyền ADMIN và bắt buộc có lý do; hành động được ghi audit. Duyệt đơn cũng kiểm tra lại quyền ADMIN ở tầng service và phải tính cả tiền các đơn đã duyệt mà chưa nhận, nên hai đơn duyệt liên tiếp không thể vượt ngân sách. Nhận hàng sinh bản sao mới đúng chính sách của tài liệu, trừ ngân sách, và rollback toàn bộ nếu ô kệ không đủ chỗ."
 
-## Bước 7 — Báo cáo và xuất CSV (TV5)
+## Bước 8 — Báo cáo và xuất CSV (TV5)
 
 1. Mở `/librarian/reports`.
 2. Bấm tải CSV của báo cáo sách quá hạn.
@@ -83,4 +93,4 @@ Tài khoản: `admin` / `librarian1` / `reader1` — mật khẩu chung `123456`
 | Tomcat chưa lên | `C:\xampp\tomcat\bin\startup.bat`, đợi 10–15 giây, kiểm tra `logs\catalina.*.log` |
 | Sai mật khẩu liên tục | Tài khoản bị khoá tạm sau vài lần; dùng tài khoản khác hoặc nạp lại seed |
 | Dữ liệu demo bị lệch do đã thao tác nhiều | Nạp lại `schema.sql` + `seed-data.sql` (mất khoảng 5 giây) |
-| Muốn chứng minh kiểm thử thay vì bấm tay | `.\mvnw.cmd -B clean verify` (498 unit test) rồi `$env:DB_IT_URL=...; .\mvnw.cmd -B verify -Pit` (thêm 22 IT) |
+| Muốn chứng minh kiểm thử thay vì bấm tay | `.\mvnw.cmd -B clean verify` (538 unit test) rồi `$env:DB_IT_URL=...; .\mvnw.cmd -B verify -Pit` (thêm 27 IT) |

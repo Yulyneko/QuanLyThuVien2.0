@@ -11,6 +11,7 @@ import quanlythuvien.model.Page;
 import quanlythuvien.model.SessionUser;
 import quanlythuvien.service.LibraryException;
 import quanlythuvien.service.LoanService;
+import quanlythuvien.util.Money;
 
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServlet;
@@ -18,6 +19,7 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -65,7 +67,7 @@ public class InspectionServlet extends HttpServlet {
         try {
             DamageLevel damageLevel = damageLevel(request);
             service.inspect(loanId, damageLevel, actorId(request));
-            LoanWeb.flash(request, message(service, loanId, damageLevel));
+            LoanWeb.flash(request, message(loanId, damageLevel, service.finesForLoan(loanId)));
             LoanWeb.redirect(request, response, PATH);
         } catch (LibraryException e) {
             log.warn("Inspection rejected: {}", e.getMessage(), e.getCause());
@@ -77,8 +79,8 @@ public class InspectionServlet extends HttpServlet {
         }
     }
 
-    private static String message(LoanService service, String loanId, DamageLevel damageLevel) {
-        BigDecimal total = service.finesForLoan(loanId).stream()
+    static String message(String loanId, DamageLevel damageLevel, List<FineSummary> fines) {
+        BigDecimal total = fines.stream()
                 .map(FineSummary::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         String head;
@@ -90,7 +92,7 @@ public class InspectionServlet extends HttpServlet {
             head = "Đã ghi nhận bản sao hỏng cho phiếu " + loanId;
         }
         return total.signum() > 0
-                ? head + ", phát sinh phạt " + total + " đ"
+                ? head + ", phát sinh phạt " + Money.format(total) + " đ"
                 : head + ", không phát sinh phạt";
     }
 

@@ -181,6 +181,7 @@ class FineDaoIT {
             assertThat(waivedBy(connection, fineId)).isEqualTo(ADMIN);
             assertThat(waivedReason(connection, fineId)).isEqualTo(WAIVER_REASON);
             assertThat(waiverAuditCount(connection, fineId)).isEqualTo(1);
+            assertThat(legacyWaiverAuditCount(connection, fineId)).isZero();
         }
         assertThatThrownBy(() -> service.pay(fineId, LIBRARIAN))
                 .isInstanceOf(LibraryException.class)
@@ -251,6 +252,13 @@ class FineDaoIT {
     private static int waiverAuditCount(Connection connection, String fineId) throws SQLException {
         return singleInt(connection,
                 "SELECT COUNT(*) FROM audit_log WHERE action = 'FINE_WAIVED' AND entity_id = ?",
+                fineId);
+    }
+
+    private static int legacyWaiverAuditCount(Connection connection, String fineId)
+            throws SQLException {
+        return singleInt(connection,
+                "SELECT COUNT(*) FROM audit_log WHERE action = 'WAIVE_FINE' AND entity_id = ?",
                 fineId);
     }
 

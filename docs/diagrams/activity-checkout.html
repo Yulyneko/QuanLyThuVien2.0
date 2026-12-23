@@ -6211,7 +6211,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <div class="pulse-dot"></div>
         <h1>Luồng mượn sách tại quầy (checkout)</h1>
       </div>
-      <p class="subtitle">Một transaction: khoá bản sao, khoá độc giả, tiêu thụ token QR rồi ghi phiếu.</p>
+      <p class="subtitle">Một transaction: tra mã độc giả, khoá độc giả và bản sao rồi ghi phiếu.</p>
     </div>
 
 
@@ -6221,9 +6221,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <!-- Main Diagram -->
     <div class="diagram-container" data-detail-level="read"
          data-preset-badge-editorial-plate="ARCHIFY / PLATE 04">
-      <svg viewBox="0 0 839 652" data-reader-fit="width-first" data-layout-contract="readable-v2" role="img" lang="en" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="classic" data-quality-profile="standard" data-node-ui="">
+      <svg viewBox="0 0 907 652" data-reader-fit="width-first" data-layout-contract="readable-v2" role="img" lang="en" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="classic" data-quality-profile="standard" data-node-ui="">
         <title id="archify-diagram-title">Luồng mượn sách tại quầy (checkout)</title>
-        <desc id="archify-diagram-description">Một transaction: khoá bản sao, khoá độc giả, tiêu thụ token QR rồi ghi phiếu.</desc>
+        <desc id="archify-diagram-description">Một transaction: tra mã độc giả, khoá độc giả và bản sao rồi ghi phiếu.</desc>
         <!-- Definitions -->
         <defs>
           <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
@@ -6268,29 +6268,29 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <rect width="100%" height="100%" fill="url(#grid)" />
 
         <!-- Swimlanes -->
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-0" x="40" y="52" width="779" height="104" rx="10" class="c-lane" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-0" x="40" y="52" width="847" height="104" rx="10" class="c-lane" stroke-width="1"/>
         <text x="54" y="74" class="t-muted" font-size="10" font-weight="600">01 / Quầy thủ thư</text>
 
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-1" x="40" y="176" width="779" height="104" rx="10" class="c-lane" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-1" x="40" y="176" width="847" height="104" rx="10" class="c-lane" stroke-width="1"/>
         <text x="54" y="198" class="t-muted" font-size="10" font-weight="600">02 / Tầng web + nghiệp vụ</text>
 
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-2" x="40" y="300" width="779" height="104" rx="10" class="c-lane" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-2" x="40" y="300" width="847" height="104" rx="10" class="c-lane" stroke-width="1"/>
         <text x="54" y="322" class="t-muted" font-size="10" font-weight="600">03 / Giao dịch CSDL (MariaDB)</text>
 
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-3" x="40" y="424" width="779" height="104" rx="10" class="c-lane" stroke-width="1"/>
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="exception-lane" data-composition-frame-id="lane-3-exception" x="46" y="430" width="767" height="92" rx="8" class="c-security-group" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-3" x="40" y="424" width="847" height="104" rx="10" class="c-lane" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="exception-lane" data-composition-frame-id="lane-3-exception" x="46" y="430" width="835" height="92" rx="8" class="c-security-group" stroke-width="1"/>
         <text x="54" y="446" class="t-security" font-size="10" font-weight="600">EX / Nhánh từ chối / lỗi</text>
 
         <!-- Phase headers -->
         <path d="M 56 35 H 275.6" class="a-default phase-rule" stroke-width="1" stroke-linecap="round" fill="none"/>
         <rect x="134.20000000000002" y="27" width="63.199999999999996" height="16" rx="8" class="c-mask phase-chip"/>
         <text x="165.8" y="38.5" class="t-muted" font-size="8" font-weight="600" text-anchor="middle" letter-spacing=".04em">Tiếp nhận</text>
-        <path d="M 319.6 35 H 678.4000000000001" class="a-emphasis phase-rule" stroke-width="1" stroke-linecap="round" fill="none"/>
-        <rect x="453.00000000000006" y="27" width="92" height="16" rx="8" class="c-mask phase-chip"/>
-        <text x="499.00000000000006" y="38.5" class="t-backend" font-size="8" font-weight="600" text-anchor="middle" letter-spacing=".04em">Khoá + kiểm tra</text>
-        <path d="M 722.4000000000001 35 H 798.4000000000001" class="a-default phase-rule" stroke-width="1" stroke-linecap="round" fill="none"/>
-        <rect x="728.8000000000001" y="27" width="63.199999999999996" height="16" rx="8" class="c-mask phase-chip"/>
-        <text x="760.4000000000001" y="38.5" class="t-muted" font-size="8" font-weight="600" text-anchor="middle" letter-spacing=".04em">Ghi + báo</text>
+        <path d="M 319.6000000000001 35 H 746.8" class="a-emphasis phase-rule" stroke-width="1" stroke-linecap="round" fill="none"/>
+        <rect x="487.20000000000005" y="27" width="92" height="16" rx="8" class="c-mask phase-chip"/>
+        <text x="533.2" y="38.5" class="t-backend" font-size="8" font-weight="600" text-anchor="middle" letter-spacing=".04em">Khoá + kiểm tra</text>
+        <path d="M 790.8 35 H 866.8" class="a-default phase-rule" stroke-width="1" stroke-linecap="round" fill="none"/>
+        <rect x="797.1999999999999" y="27" width="63.199999999999996" height="16" rx="8" class="c-mask phase-chip"/>
+        <text x="828.8" y="38.5" class="t-muted" font-size="8" font-weight="600" text-anchor="middle" letter-spacing=".04em">Ghi + báo</text>
 
         <!-- Workflow groups -->
 
@@ -6298,15 +6298,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <!-- Edge paths -->
         <path data-edge-from="input" data-edge-to="servlet" data-edge-label="POST form" data-edge-key="0" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="237.6,145;237.6,243;311.6,243" d="M 237.6 145 L 237.6 235 Q 237.6 243 245.6 243 L 311.6 243" class="a-emphasis" data-animate="edge" style="--step:1" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         <path data-edge-from="lockcopy" data-edge-to="e_copy" data-edge-label="rỗng" data-edge-key="1" data-composition-routing="workflow-v2-auto" data-edge-role="error" data-composition-points="357.6,393;357.6,465" d="M 357.6 393 L 357.6 465" class="a-security" data-animate="edge" style="--step:7" stroke-width="1.4" marker-end="url(#arrowhead-security)"/>
-        <path data-edge-from="lockcopy" data-edge-to="lockreader" data-edge-label="đã khoá" data-edge-key="2" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="403.6,367;474.4000000000001,367" d="M 403.6 367 L 474.4000000000001 367" class="a-default" data-animate="edge" style="--step:8" stroke-width="1.4" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="lockreader" data-edge-to="e_copy" data-edge-label="rỗng" data-edge-key="3" data-composition-routing="workflow-v2-auto" data-edge-role="error" data-composition-points="520.4000000000001,393;520.4000000000001,491;443.6,491" d="M 520.4000000000001 393 L 520.4000000000001 483 Q 520.4000000000001 491 512.4000000000001 491 L 443.6 491" class="a-security" data-animate="edge" style="--step:9" stroke-width="1.4" marker-end="url(#arrowhead-security)"/>
-        <path data-edge-from="lockreader" data-edge-to="service" data-edge-label="kiểm tra" data-edge-key="4" data-edge-role="" data-composition-points="520.4000000000001,341;520.4000000000001,269" d="M 520.4000000000001 341 L 520.4000000000001 269" class="a-default" data-animate="edge" style="--step:10" stroke-width="1.4" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="lockreader" data-edge-to="write" data-edge-label="đã kiểm" data-edge-key="5" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="566.4000000000001,367;714.4000000000001,367" d="M 566.4000000000001 367 L 714.4000000000001 367" class="a-default" data-animate="edge" style="--step:11" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="lockcopy" data-edge-to="lockreader" data-edge-label="đã khoá" data-edge-key="2" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="403.6,367;514.8,367" d="M 403.6 367 L 514.8 367" class="a-default" data-animate="edge" style="--step:8" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="lockreader" data-edge-to="e_copy" data-edge-label="rỗng" data-edge-key="3" data-composition-routing="workflow-v2-auto" data-edge-role="error" data-composition-points="588.8,393;588.8,491;443.6,491" d="M 588.8 393 L 588.8 483 Q 588.8 491 580.8 491 L 443.6 491" class="a-security" data-animate="edge" style="--step:9" stroke-width="1.4" marker-end="url(#arrowhead-security)"/>
+        <path data-edge-from="lockreader" data-edge-to="service" data-edge-label="kiểm tra" data-edge-key="4" data-edge-role="" data-composition-points="588.8,341;588.8,269" d="M 588.8 341 L 588.8 269" class="a-default" data-animate="edge" style="--step:10" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="lockreader" data-edge-to="write" data-edge-label="đã kiểm" data-edge-key="5" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="662.8,367;782.8,367" d="M 662.8 367 L 782.8 367" class="a-default" data-animate="edge" style="--step:11" stroke-width="1.4" marker-end="url(#arrowhead)"/>
         <path data-edge-from="open" data-edge-to="input" data-edge-label="mở form" data-edge-key="6" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="140,119;191.6,119" d="M 140 119 L 191.6 119" class="a-emphasis" data-animate="edge" style="--step:0" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
-        <path data-edge-from="service" data-edge-to="lockcopy" data-edge-label="lockCopy" data-edge-key="7" data-edge-role="" data-composition-points="520.4000000000001,269;520.4000000000001,290;357.6,290;357.6,341" d="M 520.4000000000001 269 L 520.4000000000001 282 Q 520.4000000000001 290 512.4000000000001 290 L 365.6 290 Q 357.6 290 357.6 298 L 357.6 341" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="service" data-edge-to="write" data-edge-label="hợp lệ" data-edge-key="8" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="566.4000000000001,243;753.4000000000001,243;753.4000000000001,341" d="M 566.4000000000001 243 L 745.4000000000001 243 Q 753.4000000000001 243 753.4000000000001 251 L 753.4000000000001 341" class="a-emphasis" data-animate="edge" style="--step:3" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
-        <path data-edge-from="servlet" data-edge-to="service" data-edge-label="checkout(…)" data-edge-key="9" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="403.6,243;474.4000000000001,243" d="M 403.6 243 L 474.4000000000001 243" class="a-emphasis" data-animate="edge" style="--step:2" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
-        <path data-edge-from="write" data-edge-to="done" data-edge-key="10" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="806.4000000000001,367;822.4000000000001,367;822.4000000000001,119;806.4000000000001,119" d="M 806.4000000000001 367 L 814.4000000000001 367 Q 822.4000000000001 367 822.4000000000001 359 L 822.4000000000001 127 Q 822.4000000000001 119 814.4000000000001 119 L 806.4000000000001 119" class="a-emphasis" data-animate="edge" style="--step:4" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        <path data-edge-from="service" data-edge-to="lockcopy" data-edge-label="lockReader" data-edge-key="7" data-edge-role="" data-composition-points="588.8,269;588.8,290;357.6,290;357.6,341" d="M 588.8 269 L 588.8 282 Q 588.8 290 580.8 290 L 365.6 290 Q 357.6 290 357.6 298 L 357.6 341" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="service" data-edge-to="write" data-edge-label="hợp lệ" data-edge-key="8" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="664.8,243;821.8,243;821.8,341" d="M 664.8 243 L 813.8 243 Q 821.8 243 821.8 251 L 821.8 341" class="a-emphasis" data-animate="edge" style="--step:3" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        <path data-edge-from="servlet" data-edge-to="service" data-edge-label="handoverReserved(…)" data-edge-key="9" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="403.6,243;512.8,243" d="M 403.6 243 L 512.8 243" class="a-emphasis" data-animate="edge" style="--step:2" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        <path data-edge-from="write" data-edge-to="done" data-edge-key="10" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="874.8,367;890.8,367;890.8,119;874.8,119" d="M 874.8 367 L 882.8 367 Q 890.8 367 890.8 359 L 890.8 127 Q 890.8 119 882.8 119 L 874.8 119" class="a-emphasis" data-animate="edge" style="--step:4" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
 
         <!-- Nodes -->
         <g id="node-open" data-node-id="open" data-node-label="Mở phiếu" tabindex="0" role="button" aria-label="Focus Mở phiếu, GET …/checkout, Quầy thủ thư › Tiếp nhận" aria-pressed="false" data-node-kind="external" data-node-sublabel="GET …/checkout" data-node-context="Quầy thủ thư › Tiếp nhận">
@@ -6321,8 +6321,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <text data-detail="context" x="94" y="131" class="t-muted" font-size="8" text-anchor="middle">GET …/checkout</text>
         </g>
 
-        <g id="node-input" data-node-id="input" data-node-label="Nhập dữ liệu" tabindex="0" role="button" aria-label="Focus Nhập dữ liệu, độc giả + bản sao, Quầy thủ thư › Tiếp nhận" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="độc giả + bản sao" data-node-context="Quầy thủ thư › Tiếp nhận">
-          <title>Nhập dữ liệu · độc giả + bản sao · Quầy thủ thư › Tiếp nhận</title>
+        <g id="node-input" data-node-id="input" data-node-label="Nhập dữ liệu" tabindex="0" role="button" aria-label="Focus Nhập dữ liệu, mã độc giả + đặt trước, Quầy thủ thư › Tiếp nhận" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="mã độc giả + đặt trước" data-node-context="Quầy thủ thư › Tiếp nhận">
+          <title>Nhập dữ liệu · mã độc giả + đặt trước · Quầy thủ thư › Tiếp nhận</title>
           <rect x="191.6" y="93" width="92" height="52" rx="8" class="c-mask"/>
           <rect x="191.6" y="93" width="92" height="52" rx="8" class="c-frontend" data-animate="node" style="--step:1" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(197.6 99) scale(0.6875)">
@@ -6332,21 +6332,21 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
           <text data-node-label="" data-detail-anchor="" x="237.6" y="125.2" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Nhập dữ liệu</text>
-          <text data-detail="context" x="237.6" y="140.1" class="t-muted" font-size="8" text-anchor="middle">độc giả + bản sao</text>
+          <text data-detail="context" x="237.6" y="138.1" class="t-muted" font-size="6.3" text-anchor="middle">mã độc giả + đặt trước</text>
         </g>
 
         <g id="node-done" data-node-id="done" data-node-label="Hoàn tất" tabindex="0" role="button" aria-label="Focus Hoàn tất, flash + CHECKOUT, Quầy thủ thư › Ghi + báo" aria-pressed="false" data-node-kind="messagebus" data-node-sublabel="flash + CHECKOUT" data-node-context="Quầy thủ thư › Ghi + báo">
           <title>Hoàn tất · flash + CHECKOUT · Quầy thủ thư › Ghi + báo</title>
-          <rect x="714.4000000000001" y="93" width="92" height="52" rx="8" class="c-mask"/>
-          <rect x="714.4000000000001" y="93" width="92" height="52" rx="8" class="c-messagebus" data-animate="node" style="--step:5" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="messagebus" class="semantic-sigil s-messagebus" transform="translate(720.4000000000001 99) scale(0.6875)">
+          <rect x="782.8" y="93" width="92" height="52" rx="8" class="c-mask"/>
+          <rect x="782.8" y="93" width="92" height="52" rx="8" class="c-messagebus" data-animate="node" style="--step:5" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="messagebus" class="semantic-sigil s-messagebus" transform="translate(788.8 99) scale(0.6875)">
             <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/>
             <circle cx="5" cy="4.5" r="1" class="sigil-fill"/>
             <circle cx="10.5" cy="8" r="1" class="sigil-fill"/>
             <circle cx="7" cy="11.5" r="1" class="sigil-fill"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="760.4000000000001" y="114" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Hoàn tất</text>
-          <text data-detail="context" x="760.4000000000001" y="131" class="t-muted" font-size="8" text-anchor="middle">flash + CHECKOUT</text>
+          <text data-node-label="" data-detail-anchor="" x="828.8" y="114" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Hoàn tất</text>
+          <text data-detail="context" x="828.8" y="131" class="t-muted" font-size="8" text-anchor="middle">flash + CHECKOUT</text>
         </g>
 
         <g id="node-servlet" data-node-id="servlet" data-node-label="Checkout" tabindex="0" role="button" aria-label="Focus Checkout, Servlet.doPost, Tầng web + nghiệp vụ › Khoá + kiểm tra" aria-pressed="false" data-node-kind="backend" data-node-sublabel="Servlet.doPost" data-node-context="Tầng web + nghiệp vụ › Khoá + kiểm tra">
@@ -6360,51 +6360,51 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <text data-detail="context" x="357.6" y="255" class="t-muted" font-size="8" text-anchor="middle">Servlet.doPost</text>
         </g>
 
-        <g id="node-service" data-node-id="service" data-node-label="LoanService" tabindex="0" role="button" aria-label="Focus LoanService, checkout + transaction, Tầng web + nghiệp vụ › Khoá + kiểm tra" aria-pressed="false" data-node-kind="backend" data-node-sublabel="checkout + transaction" data-node-context="Tầng web + nghiệp vụ › Khoá + kiểm tra">
-          <title>LoanService · checkout + transaction · Tầng web + nghiệp vụ › Khoá + kiểm tra</title>
-          <rect x="474.4000000000001" y="217" width="92" height="52" rx="8" class="c-mask"/>
-          <rect x="474.4000000000001" y="217" width="92" height="52" rx="8" class="c-backend" data-animate="node" style="--step:3" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(480.4000000000001 223) scale(0.6875)">
+        <g id="node-service" data-node-id="service" data-node-label="DeskService" tabindex="0" role="button" aria-label="Focus DeskService, handoverReserved + transaction, Tầng web + nghiệp vụ › Khoá + kiểm tra" aria-pressed="false" data-node-kind="backend" data-node-sublabel="handoverReserved + transaction" data-node-context="Tầng web + nghiệp vụ › Khoá + kiểm tra">
+          <title>DeskService · handoverReserved + transaction · Tầng web + nghiệp vụ › Khoá + kiểm tra</title>
+          <rect x="512.8" y="217" width="152" height="52" rx="8" class="c-mask"/>
+          <rect x="512.8" y="217" width="152" height="52" rx="8" class="c-backend" data-animate="node" style="--step:3" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(518.8 223) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="520.4000000000001" y="249.2" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">LoanService</text>
-          <text data-detail="context" x="520.4000000000001" y="262.1" class="t-muted" font-size="6.3" text-anchor="middle">checkout + transaction</text>
+          <text data-node-label="" data-detail-anchor="" x="588.8" y="238" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">DeskService</text>
+          <text data-detail="context" x="588.8" y="255" class="t-muted" font-size="8" text-anchor="middle">handoverReserved + transaction</text>
         </g>
 
-        <g id="node-lockcopy" data-node-id="lockcopy" data-node-label="Khoá bản sao" tabindex="0" role="button" aria-label="Focus Khoá bản sao, SELECT … FOR UPDATE, Giao dịch CSDL (MariaDB) › Khoá + kiểm tra" aria-pressed="false" data-node-kind="database" data-node-sublabel="SELECT … FOR UPDATE" data-node-context="Giao dịch CSDL (MariaDB) › Khoá + kiểm tra">
-          <title>Khoá bản sao · SELECT … FOR UPDATE · Giao dịch CSDL (MariaDB) › Khoá + kiểm tra</title>
+        <g id="node-lockcopy" data-node-id="lockcopy" data-node-label="Khoá độc giả" tabindex="0" role="button" aria-label="Focus Khoá độc giả, reader FOR UPDATE, Giao dịch CSDL (MariaDB) › Khoá + kiểm tra" aria-pressed="false" data-node-kind="database" data-node-sublabel="reader FOR UPDATE" data-node-context="Giao dịch CSDL (MariaDB) › Khoá + kiểm tra">
+          <title>Khoá độc giả · reader FOR UPDATE · Giao dịch CSDL (MariaDB) › Khoá + kiểm tra</title>
           <rect x="311.6" y="341" width="92" height="52" rx="8" class="c-mask"/>
           <rect x="311.6" y="341" width="92" height="52" rx="8" class="c-database" data-animate="node" style="--step:11" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(317.6 347) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="357.6" y="373.2" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Khoá bản sao</text>
-          <text data-detail="context" x="357.6" y="387.3" class="t-muted" font-size="7.3" text-anchor="middle">SELECT … FOR UPDATE</text>
+          <text data-node-label="" data-detail-anchor="" x="357.6" y="373.2" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Khoá độc giả</text>
+          <text data-detail="context" x="357.6" y="388.1" class="t-muted" font-size="8" text-anchor="middle">reader FOR UPDATE</text>
         </g>
 
-        <g id="node-lockreader" data-node-id="lockreader" data-node-label="Khoá độc giả" tabindex="0" role="button" aria-label="Focus Khoá độc giả, reader FOR UPDATE, Giao dịch CSDL (MariaDB) › Khoá + kiểm tra" aria-pressed="false" data-node-kind="database" data-node-sublabel="reader FOR UPDATE" data-node-context="Giao dịch CSDL (MariaDB) › Khoá + kiểm tra">
-          <title>Khoá độc giả · reader FOR UPDATE · Giao dịch CSDL (MariaDB) › Khoá + kiểm tra</title>
-          <rect x="474.4000000000001" y="341" width="92" height="52" rx="8" class="c-mask"/>
-          <rect x="474.4000000000001" y="341" width="92" height="52" rx="8" class="c-database" data-animate="node" style="--step:12" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(480.4000000000001 347) scale(0.6875)">
+        <g id="node-lockreader" data-node-id="lockreader" data-node-label="Khoá bản sao" tabindex="0" role="button" aria-label="Focus Khoá bản sao, reservation + copy FOR UPDATE, Giao dịch CSDL (MariaDB) › Khoá + kiểm tra" aria-pressed="false" data-node-kind="database" data-node-sublabel="reservation + copy FOR UPDATE" data-node-context="Giao dịch CSDL (MariaDB) › Khoá + kiểm tra">
+          <title>Khoá bản sao · reservation + copy FOR UPDATE · Giao dịch CSDL (MariaDB) › Khoá + kiểm tra</title>
+          <rect x="514.8" y="341" width="148" height="52" rx="8" class="c-mask"/>
+          <rect x="514.8" y="341" width="148" height="52" rx="8" class="c-database" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(520.8 347) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="520.4000000000001" y="373.2" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Khoá độc giả</text>
-          <text data-detail="context" x="520.4000000000001" y="388.1" class="t-muted" font-size="8" text-anchor="middle">reader FOR UPDATE</text>
+          <text data-node-label="" data-detail-anchor="" x="588.8" y="362" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Khoá bản sao</text>
+          <text data-detail="context" x="588.8" y="379" class="t-muted" font-size="8" text-anchor="middle">reservation + copy FOR UPDATE</text>
         </g>
 
         <g id="node-write" data-node-id="write" data-node-label="Ghi phiếu" tabindex="0" role="button" aria-label="Focus Ghi phiếu, INSERT · ON_LOAN, Giao dịch CSDL (MariaDB) › Ghi + báo" aria-pressed="false" data-node-kind="database" data-node-sublabel="INSERT · ON_LOAN" data-node-context="Giao dịch CSDL (MariaDB) › Ghi + báo">
           <title>Ghi phiếu · INSERT · ON_LOAN · Giao dịch CSDL (MariaDB) › Ghi + báo</title>
-          <rect x="714.4000000000001" y="341" width="92" height="52" rx="8" class="c-mask"/>
-          <rect x="714.4000000000001" y="341" width="92" height="52" rx="8" class="c-database" data-animate="node" style="--step:4" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(720.4000000000001 347) scale(0.6875)">
+          <rect x="782.8" y="341" width="92" height="52" rx="8" class="c-mask"/>
+          <rect x="782.8" y="341" width="92" height="52" rx="8" class="c-database" data-animate="node" style="--step:4" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(788.8 347) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="763.1000000000001" y="362" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Ghi phiếu</text>
-          <text data-detail="context" x="760.4000000000001" y="379" class="t-muted" font-size="8" text-anchor="middle">INSERT · ON_LOAN</text>
+          <text data-node-label="" data-detail-anchor="" x="831.5" y="362" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Ghi phiếu</text>
+          <text data-detail="context" x="828.8" y="379" class="t-muted" font-size="8" text-anchor="middle">INSERT · ON_LOAN</text>
         </g>
 
         <g id="node-e_copy" data-node-id="e_copy" data-node-label="Không thấy dữ liệu" tabindex="0" role="button" aria-label="Focus Không thấy dữ liệu, bản sao/độc giả · LibraryException, Nhánh từ chối / lỗi › Khoá + kiểm tra" aria-pressed="false" data-node-kind="security" data-node-sublabel="bản sao/độc giả · LibraryException" data-node-context="Nhánh từ chối / lỗi › Khoá + kiểm tra">
@@ -6429,36 +6429,36 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <text x="357.6" y="429" class="t-edge-security" font-size="8" text-anchor="middle">rỗng</text>
         </g>
         <g data-detail="context" data-edge-from="lockcopy" data-edge-to="lockreader" data-edge-label="đã khoá" data-edge-key="2">
-          <rect x="417.20000000000005" y="397" width="43.6" height="14" rx="3" class="c-mask"/>
-          <text x="439.00000000000006" y="407" class="t-muted" font-size="8" text-anchor="middle">đã khoá</text>
+          <rect x="437.4" y="397" width="43.6" height="14" rx="3" class="c-mask"/>
+          <text x="459.2" y="407" class="t-muted" font-size="8" text-anchor="middle">đã khoá</text>
         </g>
         <g data-detail="context" data-edge-from="lockreader" data-edge-to="e_copy" data-edge-label="rỗng" data-edge-key="3">
-          <rect x="467.00000000000006" y="471" width="30" height="14" rx="3" class="c-mask"/>
-          <text x="482.00000000000006" y="481" class="t-edge-security" font-size="8" text-anchor="middle">rỗng</text>
+          <rect x="501.20000000000005" y="471" width="30" height="14" rx="3" class="c-mask"/>
+          <text x="516.2" y="481" class="t-edge-security" font-size="8" text-anchor="middle">rỗng</text>
         </g>
         <g data-detail="context" data-edge-from="lockreader" data-edge-to="service" data-edge-label="kiểm tra" data-edge-key="4">
-          <rect x="496.2000000000001" y="295" width="48.4" height="14" rx="3" class="c-mask"/>
-          <text x="520.4000000000001" y="305" class="t-muted" font-size="8" text-anchor="middle">kiểm tra</text>
+          <rect x="564.5999999999999" y="295" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="588.8" y="305" class="t-muted" font-size="8" text-anchor="middle">kiểm tra</text>
         </g>
         <g data-detail="context" data-edge-from="lockreader" data-edge-to="write" data-edge-label="đã kiểm" data-edge-key="5">
-          <rect x="618.6000000000001" y="347" width="43.6" height="14" rx="3" class="c-mask"/>
-          <text x="640.4000000000001" y="357" class="t-muted" font-size="8" text-anchor="middle">đã kiểm</text>
+          <rect x="701" y="347" width="43.6" height="14" rx="3" class="c-mask"/>
+          <text x="722.8" y="357" class="t-muted" font-size="8" text-anchor="middle">đã kiểm</text>
         </g>
         <g data-detail="context" data-edge-from="open" data-edge-to="input" data-edge-label="mở form" data-edge-key="6">
           <rect x="144" y="99" width="43.6" height="14" rx="3" class="c-mask"/>
           <text x="165.8" y="109" class="t-edge-emphasis" font-size="8" text-anchor="middle">mở form</text>
         </g>
-        <g data-detail="context" data-edge-from="service" data-edge-to="lockcopy" data-edge-label="lockCopy" data-edge-key="7">
-          <rect x="414.80000000000007" y="270" width="48.4" height="14" rx="3" class="c-mask"/>
-          <text x="439.00000000000006" y="280" class="t-muted" font-size="8" text-anchor="middle">lockCopy</text>
+        <g data-detail="context" data-edge-from="service" data-edge-to="lockcopy" data-edge-label="lockReader" data-edge-key="7">
+          <rect x="444.2" y="270" width="58" height="14" rx="3" class="c-mask"/>
+          <text x="473.2" y="280" class="t-muted" font-size="8" text-anchor="middle">lockReader</text>
         </g>
         <g data-detail="context" data-edge-from="service" data-edge-to="write" data-edge-label="hợp lệ" data-edge-key="8">
-          <rect x="640.5000000000001" y="223" width="38.8" height="14" rx="3" class="c-mask"/>
-          <text x="659.9000000000001" y="233" class="t-edge-emphasis" font-size="8" text-anchor="middle">hợp lệ</text>
+          <rect x="723.9" y="223" width="38.8" height="14" rx="3" class="c-mask"/>
+          <text x="743.3" y="233" class="t-edge-emphasis" font-size="8" text-anchor="middle">hợp lệ</text>
         </g>
-        <g data-detail="context" data-edge-from="servlet" data-edge-to="service" data-edge-label="checkout(…)" data-edge-key="9">
-          <rect x="407.6000000000001" y="199" width="62.8" height="14" rx="3" class="c-mask"/>
-          <text x="439.00000000000006" y="209" class="t-edge-emphasis" font-size="8" text-anchor="middle">checkout(…)</text>
+        <g data-detail="context" data-edge-from="servlet" data-edge-to="service" data-edge-label="handoverReserved(…)" data-edge-key="9">
+          <rect x="407.59999999999997" y="199" width="101.2" height="14" rx="3" class="c-mask"/>
+          <text x="458.2" y="209" class="t-edge-emphasis" font-size="8" text-anchor="middle">handoverReserved(…)</text>
         </g>
 
 
@@ -6695,8 +6695,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <h3>Một transaction</h3>
         </div>
         <ul>
-          <li>Khoá bản sao rồi khoá độc giả trước khi kiểm tra hạn mức</li>
-          <li>Token QR được consume trên cùng connection với phiếu mượn</li>
+          <li>Khoá độc giả rồi khoá đặt trước và bản sao trước khi kiểm tra hạn mức</li>
+          <li>Mã độc giả được tra trong cùng transaction với phiếu mượn</li>
           <li>Lỗi ở bất kỳ bước nào đều rollback, không tạo phiếu dở</li>
         </ul>
       </div>
@@ -6708,7 +6708,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </div>
         <ul>
           <li>Thông báo lỗi hiển thị lại form kèm dữ liệu đã nhập</li>
-          <li>Token sai không bị đốt để độc giả tạo lại mã</li>
+          <li>Đặt trước sai chủ hoặc hết hạn bị từ chối, không tạo phiếu</li>
           <li>Trigger và check constraint của MariaDB là lớp bảo vệ cuối</li>
         </ul>
       </div>

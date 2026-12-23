@@ -18,7 +18,7 @@ public enum CopyStatus {
     DISCARDED;
 
     private static final Set<CopyStatus> FROM_AVAILABLE =
-            EnumSet.of(RESERVED, ON_LOAN);
+            EnumSet.of(RESERVED, ON_LOAN, MAINTENANCE, DISCARDED);
     private static final Set<CopyStatus> FROM_RESERVED =
             EnumSet.of(AVAILABLE, ON_LOAN);
     private static final Set<CopyStatus> FROM_ON_LOAN =

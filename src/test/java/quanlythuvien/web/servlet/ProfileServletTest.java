@@ -20,6 +20,7 @@ import quanlythuvien.service.PasswordService;
 import quanlythuvien.service.ReaderCodeService;
 import quanlythuvien.service.ReaderService;
 import quanlythuvien.web.SessionKeys;
+import quanlythuvien.web.SessionRegistry;
 
 import javax.servlet.RequestDispatcher;
 import javax.servlet.http.HttpServletRequest;
@@ -193,15 +194,18 @@ class ProfileServletTest {
         when(request.getParameter("currentPassword")).thenReturn("old-secret");
         when(request.getParameter("newPassword")).thenReturn("new-secret-1");
         when(request.getParameter("confirmPassword")).thenReturn("new-secret-1");
+        when(request.getContextPath()).thenReturn("/quanlythuvien");
         when(personDao.find("PSN1")).thenReturn(Optional.of(reader));
+        SessionRegistry.register("PSN1", session);
 
         FakePasswordService passwords = new FakePasswordService();
         new StubProfileServlet(readerService, new FakeReaderCodeService(CODE), passwords)
                 .doPost(request, response);
 
         assertThat(passwords.calls()).containsExactly("PSN1:old-secret:new-secret-1");
-        verify(request).setAttribute("flashMessage", "Đã đổi mật khẩu");
-        verify(dispatcher).forward(request, response);
+        verify(session).invalidate();
+        verify(response).sendRedirect("/quanlythuvien/login");
+        verify(dispatcher, never()).forward(request, response);
     }
 
     @Test
@@ -293,7 +297,7 @@ class ProfileServletTest {
         private final List<String> calls = new ArrayList<>();
 
         FakePasswordService() {
-            super(() -> null, new AuthService());
+            super(() -> null, new AuthService(() -> null));
         }
 
         @Override

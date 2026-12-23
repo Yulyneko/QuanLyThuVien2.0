@@ -15,7 +15,7 @@ import java.util.Optional;
 public interface DocumentWriteDao {
 
     /**
-     * Inserts a document and, for books, its {@code book_detail} row.
+     * Inserts a document and its kind-specific detail row.
      *
      * @param form validated document input
      * @return the generated document id
@@ -23,7 +23,8 @@ public interface DocumentWriteDao {
     String create(DocumentForm form);
 
     /**
-     * Updates a document and its book detail row.
+     * Updates a document, refreshes its kind-specific detail row and removes
+     * detail rows of the other kinds.
      *
      * @param documentId document primary key
      * @param form       validated document input

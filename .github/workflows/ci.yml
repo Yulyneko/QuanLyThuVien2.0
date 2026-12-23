@@ -1,4 +1,4 @@
-name: CI - Anti-Slop Factory Pipeline
+name: CI - QuanLyThuVien Pipeline
 
 on:
   push:
@@ -215,7 +215,7 @@ jobs:
           cache: maven
 
       - name: OWASP Dependency Check
-        uses: dependency-check/Dependency-Check_Action@main
+        uses: dependency-check/Dependency-Check_Action@75ba02d6183445fe0761d26e836bde58b1560600 # v1.1.0
         id: depcheck
         with:
           project: "QuanLyThuVien"
@@ -243,22 +243,16 @@ jobs:
     if: github.event_name == 'pull_request'
     steps:
       - name: Quality Gate Summary
+        env:
+          NEEDS: ${{ toJSON(needs) }}
         run: |
-          echo "## ✅ Anti-Slop Factory Quality Gate" >> $GITHUB_STEP_SUMMARY
+          echo "## QuanLyThuVien Quality Gate" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "| Check | Status |" >> $GITHUB_STEP_SUMMARY
-          echo "|-------|--------|" >> $GITHUB_STEP_SUMMARY
-          echo "| Validate (Compile + Checkstyle) | ✅ Passed |" >> $GITHUB_STEP_SUMMARY
-          echo "| SpotBugs (Max effort) | ✅ Passed |" >> $GITHUB_STEP_SUMMARY
-          echo "| PMD (Anti-slop rules) | ✅ Passed |" >> $GITHUB_STEP_SUMMARY
-          echo "| Tests + Coverage (Line ≥45%, Branch ≥35%) | ✅ Passed |" >> $GITHUB_STEP_SUMMARY
-          echo "| Build (WAR) | ✅ Passed |" >> $GITHUB_STEP_SUMMARY
-          echo "| Dependency Security (CVSS ≥7 blocked) | ✅ Passed |" >> $GITHUB_STEP_SUMMARY
+          echo "| Job | Result |" >> $GITHUB_STEP_SUMMARY
+          echo "|-----|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "$NEEDS" | jq -r 'to_entries[] | "| \(.key) | \(.value.result) |"' >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Rule #1**: Forward pressure (build) + Back pressure (lint/test/security)" >> $GITHUB_STEP_SUMMARY
-          echo "**Rule #7**: Fight slop with deterministic tooling (Checkstyle/SpotBugs/PMD)" >> $GITHUB_STEP_SUMMARY
-          echo "**Rule #10**: Evaluate everything (Coverage + Security)" >> $GITHUB_STEP_SUMMARY
-          echo "**Rule #12**: Human review still matters - PR requires approval" >> $GITHUB_STEP_SUMMARY
+          echo "Quality gates run on every push and pull request; human review is still required." >> $GITHUB_STEP_SUMMARY
 
       - name: Fail if any needed job failed
         if: contains(needs.*.result, 'failure')

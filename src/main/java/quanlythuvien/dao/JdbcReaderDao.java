@@ -53,7 +53,11 @@ public final class JdbcReaderDao implements ReaderDao {
             "UPDATE reader_detail SET active = ? WHERE person_id = ?";
 
     private static final String ACTIVE_LOANS_SQL =
-            "SELECT COUNT(*) FROM loan WHERE reader_id = ? AND status IN (?, ?)";
+            "SELECT COUNT(*) FROM loan WHERE reader_id = ? AND status IN (?, ?, ?)";
+
+    private static final String UNPAID_FINES_SQL =
+            "SELECT COUNT(*) FROM fine_record f JOIN loan l ON l.id = f.loan_id "
+                    + "WHERE l.reader_id = ? AND f.paid = FALSE AND f.waived_by IS NULL";
 
     private static final String HISTORY_SQL =
             "SELECT l.id, d.title AS document_title, l.borrow_date, l.due_date, "
@@ -71,6 +75,7 @@ public final class JdbcReaderDao implements ReaderDao {
     private static final String ROLE_READER = "READER";
     private static final String STATUS_BORROWED = "BORROWED";
     private static final String STATUS_OVERDUE = "OVERDUE";
+    private static final String STATUS_PENDING_INSPECTION = "PENDING_INSPECTION";
 
     private static final String SAVE_FAILED = "Không lưu được thông tin độc giả";
     private static final String LOCK_FAILED = "Không khoá được thẻ độc giả";
@@ -92,16 +97,42 @@ public final class JdbcReaderDao implements ReaderDao {
 
     @Override
     public int activeLoanCount(String readerId) {
-        try (Connection connection = connectionProvider.getConnection();
-             PreparedStatement statement = connection.prepareStatement(ACTIVE_LOANS_SQL)) {
+        try (Connection connection = connectionProvider.getConnection()) {
+            return activeLoanCount(connection, readerId);
+        } catch (SQLException e) {
+            throw new DataAccessException(COUNT_FAILED, e);
+        }
+    }
+
+    @Override
+    public int activeLoanCount(Connection connection, String readerId) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(ACTIVE_LOANS_SQL)) {
             statement.setString(1, readerId);
             statement.setString(2, STATUS_BORROWED);
             statement.setString(3, STATUS_OVERDUE);
+            statement.setString(4, STATUS_PENDING_INSPECTION);
             try (ResultSet resultSet = statement.executeQuery()) {
                 return resultSet.next() ? resultSet.getInt(1) : 0;
             }
+        }
+    }
+
+    @Override
+    public long countUnpaidFines(String readerId) {
+        try (Connection connection = connectionProvider.getConnection()) {
+            return countUnpaidFines(connection, readerId);
         } catch (SQLException e) {
             throw new DataAccessException(COUNT_FAILED, e);
+        }
+    }
+
+    @Override
+    public long countUnpaidFines(Connection connection, String readerId) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(UNPAID_FINES_SQL)) {
+            statement.setString(1, readerId);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                return resultSet.next() ? resultSet.getLong(1) : 0L;
+            }
         }
     }
 

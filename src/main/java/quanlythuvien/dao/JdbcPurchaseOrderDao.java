@@ -6,6 +6,7 @@ import quanlythuvien.model.Page;
 import quanlythuvien.model.PurchaseItem;
 import quanlythuvien.model.PurchaseOrder;
 import quanlythuvien.model.PurchaseState;
+import quanlythuvien.model.Role;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -48,6 +49,9 @@ public final class JdbcPurchaseOrderDao implements PurchaseOrderDao {
     private static final String DOCUMENT_TITLE =
             "SELECT title FROM document_item WHERE id = ?";
 
+    private static final String DOCUMENT_TYPE =
+            "SELECT doc_type FROM document_item WHERE id = ?";
+
     private static final String LOCK_ORDER =
             "SELECT id, supplier_id, order_date, status, total_cost FROM purchase_order "
                     + "WHERE id = ? FOR UPDATE";
@@ -61,6 +65,8 @@ public final class JdbcPurchaseOrderDao implements PurchaseOrderDao {
     private static final String RESET_AUDIT_ACTOR = "SET @audit_actor = NULL";
 
     private static final String SUPPLIER_EXISTS = "SELECT id FROM supplier WHERE id = ?";
+
+    private static final String ACTOR_ROLE = "SELECT `role` FROM person WHERE id = ?";
 
     private static final String SUBMIT_ORDER =
             "UPDATE purchase_order SET status = 'SUBMITTED' WHERE id = ? AND status = 'DRAFT'";
@@ -177,6 +183,17 @@ public final class JdbcPurchaseOrderDao implements PurchaseOrderDao {
     public Optional<String> documentTitle(Connection connection, String documentId)
             throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(DOCUMENT_TITLE)) {
+            statement.setString(1, documentId);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                return resultSet.next() ? Optional.of(resultSet.getString(1)) : Optional.empty();
+            }
+        }
+    }
+
+    @Override
+    public Optional<String> documentType(Connection connection, String documentId)
+            throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(DOCUMENT_TYPE)) {
             statement.setString(1, documentId);
             try (ResultSet resultSet = statement.executeQuery()) {
                 return resultSet.next() ? Optional.of(resultSet.getString(1)) : Optional.empty();
@@ -341,6 +358,18 @@ public final class JdbcPurchaseOrderDao implements PurchaseOrderDao {
             try (ResultSet resultSet = statement.executeQuery()) {
                 return resultSet.next()
                         ? Optional.ofNullable(resultSet.getString(1))
+                        : Optional.empty();
+            }
+        }
+    }
+
+    @Override
+    public Optional<Role> actorRole(Connection connection, String personId) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(ACTOR_ROLE)) {
+            statement.setString(1, personId);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                return resultSet.next()
+                        ? Optional.of(Role.valueOf(resultSet.getString("role")))
                         : Optional.empty();
             }
         }

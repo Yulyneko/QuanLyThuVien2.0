@@ -26,8 +26,8 @@ import java.util.Optional;
  * </p>
  * <p>
  * Availability is counted from {@code document_copy} (BR-04): schema.sql keeps
- * no total/available columns on {@code document_item}. This matches the
- * {@code v_document_availability} view.
+ * no total/available columns on {@code document_item}; the same count is used
+ * by the list/detail queries and their shared filter clauses.
  * </p>
  */
 public final class JdbcDocumentDao implements DocumentDao {
@@ -38,7 +38,7 @@ public final class JdbcDocumentDao implements DocumentDao {
                     + "GROUP_CONCAT(DISTINCT a.full_name ORDER BY a.full_name SEPARATOR ', ') AS authors, "
                     + "COUNT(DISTINCT cp.id) AS total_copies, "
                     + "COUNT(DISTINCT CASE WHEN cp.status = 'AVAILABLE' THEN cp.id END) AS available_copies, "
-                    + "e.download_link AS ebook_link, d.doc_type "
+                    + "e.download_link AS ebook_link, d.doc_type, d.description "
                     + "FROM document_item d "
                     + "LEFT JOIN category c ON c.id = d.category_id "
                     + "LEFT JOIN publisher p ON p.id = d.publisher_id "
@@ -50,7 +50,7 @@ public final class JdbcDocumentDao implements DocumentDao {
 
     private static final String GROUP_BY =
             "GROUP BY d.id, d.title, c.name, p.name, d.publish_year, "
-                    + "c.classification_code, b.isbn, e.download_link, d.doc_type ";
+                    + "c.classification_code, b.isbn, e.download_link, d.doc_type, d.description ";
 
     private static final String SEARCH_FILTER =
             "WHERE (? IS NULL OR d.title LIKE ? ESCAPE '\\\\' "
@@ -280,6 +280,7 @@ public final class JdbcDocumentDao implements DocumentDao {
                 resultSet.getInt("total_copies"),
                 resultSet.getString("ebook_link"),
                 resultSet.getString("doc_type"),
-                resultSet.getString("authors"));
+                resultSet.getString("authors"),
+                resultSet.getString("description"));
     }
 }

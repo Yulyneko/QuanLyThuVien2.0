@@ -3,6 +3,8 @@ package quanlythuvien.dao;
 import quanlythuvien.model.LoanHistory;
 import quanlythuvien.model.ReaderForm;
 
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.List;
 
 /**
@@ -11,12 +13,41 @@ import java.util.List;
 public interface ReaderDao {
 
     /**
-     * Counts loans still out: status {@code BORROWED} or {@code OVERDUE}.
+     * Counts loans still out: status {@code BORROWED}, {@code OVERDUE} or
+     * {@code PENDING_INSPECTION}.
      *
      * @param readerId person primary key
      * @return active loan count
      */
     int activeLoanCount(String readerId);
+
+    /**
+     * Counts open loans on a caller-owned connection.
+     *
+     * @param connection caller-owned connection
+     * @param readerId   person primary key
+     * @return active loan count
+     * @throws SQLException when the query fails
+     */
+    int activeLoanCount(Connection connection, String readerId) throws SQLException;
+
+    /**
+     * Counts unpaid, non-waived fines of a reader.
+     *
+     * @param readerId person primary key
+     * @return unpaid fine count
+     */
+    long countUnpaidFines(String readerId);
+
+    /**
+     * Counts unpaid, non-waived fines on a caller-owned connection.
+     *
+     * @param connection caller-owned connection
+     * @param readerId   person primary key
+     * @return unpaid fine count
+     * @throws SQLException when the query fails
+     */
+    long countUnpaidFines(Connection connection, String readerId) throws SQLException;
 
     /**
      * Reads one page of a reader's loans, newest first.

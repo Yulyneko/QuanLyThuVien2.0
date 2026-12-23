@@ -14,6 +14,7 @@ import quanlythuvien.service.ClockProvider;
 import quanlythuvien.service.LibraryException;
 import quanlythuvien.service.ReaderService;
 import quanlythuvien.util.DatabaseConnection;
+import quanlythuvien.web.SessionRegistry;
 
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServlet;
@@ -219,6 +220,9 @@ public class ReaderServlet extends HttpServlet {
         boolean locked = LOCKED_TRUE.equals(lockedParam);
         try {
             readerService().lock(personId, locked, actorId(request));
+            if (locked) {
+                SessionRegistry.invalidateUser(personId);
+            }
             String message = locked ? "Đã khoá thẻ độc giả " + personId
                     : "Đã mở khoá thẻ độc giả " + personId;
             request.getSession(true).setAttribute(SESSION_FLASH, message);

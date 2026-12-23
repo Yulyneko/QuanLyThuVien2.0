@@ -1,9 +1,9 @@
 @startuml
 ' Biểu đồ lớp miền — chép tay từ src/main/java/quanlythuvien/model/*.java
-' 29 tệp: 18 record, 9 enum, 2 lớp biểu mẫu. Gói model không có abstract class/interface.
+' 28 kiểu được vẽ: 18 record miền, 8 enum, 2 lớp biểu mẫu; gói model có 30 tệp (bỏ DeskReservation, DeskView của màn hình quầy). Gói không có abstract class/interface.
 ' Tham chiếu giữa các record là khoá (String id), không phải tham chiếu đối tượng.
 !pragma layout smetana
-title Biểu đồ lớp miền — gói quanlythuvien.model (29 kiểu)
+title Biểu đồ lớp miền — gói quanlythuvien.model (28 kiểu)
 skinparam shadowing false
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
@@ -215,10 +215,6 @@ enum "PurchaseState" as PurchaseState {
   +canTransitionTo() : boolean
   +label() : String
 }
-enum "QrPurpose" as QrPurpose {
-  LOGIN
-  CHECKOUT
-}
 enum "ReaderType" as ReaderType {
   STUDENT
   LECTURER
@@ -274,8 +270,8 @@ class "ReaderForm" as ReaderForm <<form>> {
 PurchaseOrder "1" *-- "0..*" PurchaseItem : items
 ReaderType ..> BorrowPolicy : policy()
 legend right
-  Nguồn: src/main/java/quanlythuvien/model/*.java — 29 kiểu:
-  18 record, 9 enum, 2 lớp biểu mẫu; không có abstract class hay interface.
+  Nguồn: src/main/java/quanlythuvien/model/*.java — 28 kiểu vẽ:
+  18 record miền, 8 enum, 2 lớp biểu mẫu; gói có 30 tệp (bỏ DeskReservation, DeskView của quầy).
   Trường *Id / *By là khoá tham chiếu logic tới bảng khác
   (person, document_item, document_copy, loan, supplier…),
   không phải tham chiếu đối tượng trong Java.

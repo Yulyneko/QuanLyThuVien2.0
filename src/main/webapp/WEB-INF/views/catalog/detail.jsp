@@ -6,13 +6,23 @@
 <h1>Chi tiết tài liệu</h1>
 <p class="muted">Thông tin thư mục, phân loại và mức độ khả dụng của bản sao.</p>
 
-<div class="detail">
+<div class="detail detail--book">
+    <c:url var="coverUrl" value="/assets/img/covers/${document.id}.jpg"/>
+    <figure class="book-cover-figure">
+        <img class="book-cover book-cover--lg"
+             src="<c:out value='${coverUrl}'/>"
+             alt="Bìa tài liệu <c:out value='${document.title}'/>"
+             width="190" height="285">
+    </figure>
     <dl>
         <dt>Tên tài liệu</dt>
         <dd><c:out value="${document.title}"/></dd>
 
         <dt>Tác giả</dt>
         <dd><c:out value="${empty document.authors ? 'Chưa cập nhật' : document.authors}"/></dd>
+
+        <dt>Mô tả</dt>
+        <dd><c:out value="${empty document.description ? 'Chưa cập nhật' : document.description}"/></dd>
 
         <dt>Loại tài liệu</dt>
         <dd><c:out value="${documentType.label}"/></dd>

@@ -17,6 +17,7 @@ import quanlythuvien.model.DeskView;
 import quanlythuvien.model.FineSummary;
 import quanlythuvien.model.LoanStatus;
 import quanlythuvien.model.LoanSummary;
+import quanlythuvien.model.Notification;
 import quanlythuvien.model.ReaderProfile;
 import quanlythuvien.model.ReaderType;
 import quanlythuvien.model.ReservationStatus;
@@ -30,6 +31,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -75,6 +77,7 @@ class DeskServiceTest {
     private DeskDao loanDao;
     private Connection connection;
     private FakeFineService fineService;
+    private List<Notification> notifications;
     private DeskService service;
 
     @BeforeEach
@@ -89,9 +92,12 @@ class DeskServiceTest {
         loanDao = mock(DeskDao.class);
         connection = fakeConnection();
         fineService = new FakeFineService(clock);
+        notifications = new ArrayList<>();
 
+        NotificationCenter center = NotificationCenter.create();
+        center.subscribe(notifications::add);
         service = new DeskService(readerCodes, readerService, loanDao, clock,
-                fineService, NotificationCenter.create());
+                fineService, center);
 
         when(loanDao.inTransaction(any())).thenAnswer(invocation -> {
             LoanDao.Work<?> work = invocation.getArgument(0);
@@ -99,7 +105,11 @@ class DeskServiceTest {
         });
         when(personDao.find(READER_ID)).thenReturn(Optional.of(studentProfile(true)));
         when(personDao.find(OTHER_READER)).thenReturn(Optional.of(profileOf(OTHER_READER, true)));
+        when(personDao.find(connection, READER_ID)).thenReturn(Optional.of(studentProfile(true)));
+        when(personDao.find(connection, OTHER_READER))
+                .thenReturn(Optional.of(profileOf(OTHER_READER, true)));
         when(readerDao.activeLoanCount(READER_ID)).thenReturn(0);
+        when(readerDao.activeLoanCount(connection, READER_ID)).thenReturn(0);
         when(loanDao.pendingReservations(READER_ID)).thenReturn(List.of());
         when(loanDao.activeByReader(READER_ID)).thenReturn(List.of());
         when(loanDao.lockReader(connection, READER_ID)).thenReturn(Optional.of(READER_ID));
@@ -114,6 +124,10 @@ class DeskServiceTest {
         when(loanDao.lockReservation(connection, RESERVATION_ID)).thenReturn(Optional.of(
                 new DeskDao.ReservedReservation(RESERVATION_ID, READER_ID, DOCUMENT_ID,
                         ReservationStatus.PENDING, CLOCK_NOW.plusHours(24))));
+        when(loanDao.earliestPendingReservation(connection, DOCUMENT_ID))
+                .thenReturn(Optional.of(RESERVATION_ID));
+        when(loanDao.earliestPendingReservation(connection, SECOND_DOCUMENT))
+                .thenReturn(Optional.of(SECOND_RESERVATION));
         when(loanDao.find(LOAN_ID)).thenReturn(Optional.of(loanSummary(READER_ID,
                 LoanStatus.BORROWED)));
         when(loanDao.lockLoan(connection, LOAN_ID)).thenReturn(Optional.of(
@@ -228,6 +242,10 @@ class DeskServiceTest {
         order.verify(loanDao).insert(connection, READER_ID, COPY_ID, TODAY,
                 TODAY.plusDays(LOAN_DAYS));
         order.verify(loanDao).fulfillReservation(connection, RESERVATION_ID);
+        assertThat(notifications).hasSize(1);
+        assertThat(notifications.get(0).eventType()).isEqualTo("CHECKOUT");
+        assertThat(notifications.get(0).targetPersonId()).isEqualTo(READER_ID);
+        assertThat(notifications.get(0).message()).contains(LOAN_ID);
     }
 
     @Test
@@ -268,6 +286,20 @@ class DeskServiceTest {
         assertThat(loans).containsExactly(LOAN_ID);
         verify(loanDao).findCopyForHandover(connection, DOCUMENT_ID, false);
         verify(loanDao, never()).promoteToAvailable(any(), anyString());
+    }
+
+    @Test
+    @DisplayName("a later reservation in the queue cannot jump ahead of the earliest one")
+    void handoverReserved_LaterReservation_IsRejected() throws Exception {
+        when(loanDao.lockReservation(connection, SECOND_RESERVATION)).thenReturn(Optional.of(
+                new DeskDao.ReservedReservation(SECOND_RESERVATION, READER_ID, DOCUMENT_ID,
+                        ReservationStatus.PENDING, CLOCK_NOW.plusHours(24))));
+
+        assertThatThrownBy(() -> service.handoverReserved(CODE, List.of(SECOND_RESERVATION), ACTOR))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Phải giao cho đặt trước sớm nhất trong hàng đợi trước");
+        verify(loanDao, never()).findCopyForHandover(any(), anyString(), org.mockito.ArgumentMatchers.anyBoolean());
+        verify(loanDao, never()).insert(any(), anyString(), anyString(), any(), any());
     }
 
     @Test
@@ -325,7 +357,7 @@ class DeskServiceTest {
     @Test
     @DisplayName("an exhausted quota blocks the handover")
     void handoverReserved_ExhaustedQuota_IsRejected() throws Exception {
-        when(readerDao.activeLoanCount(READER_ID)).thenReturn(3);
+        when(readerDao.activeLoanCount(connection, READER_ID)).thenReturn(3);
 
         assertThatThrownBy(() -> service.handoverReserved(CODE, List.of(RESERVATION_ID), ACTOR))
                 .isInstanceOf(LibraryException.class)
@@ -404,6 +436,22 @@ class DeskServiceTest {
     }
 
     @Test
+    @DisplayName("a return requested more than 48h ago is fined up to the receipt date")
+    void returnAtDesk_PendingInspectionOver48h_UsesToday() throws Exception {
+        LocalDateTime requested = CLOCK_NOW.minusHours(50);
+        when(loanDao.find(LOAN_ID)).thenReturn(Optional.of(loanSummary(READER_ID,
+                LoanStatus.PENDING_INSPECTION)));
+        when(loanDao.lockLoan(connection, LOAN_ID)).thenReturn(Optional.of(
+                new LoanDao.LoanSnapshot(LOAN_ID, COPY_ID, LoanStatus.PENDING_INSPECTION,
+                        requested)));
+
+        service.returnAtDesk(CODE, LOAN_ID, null, ACTOR);
+
+        verify(loanDao, never()).markPendingInspection(any(), anyString(), any());
+        assertThat(fineService.returnDates()).containsExactly(TODAY);
+    }
+
+    @Test
     @DisplayName("a loan of another reader is rejected at the desk")
     void returnAtDesk_OtherReadersLoan_IsRejected() throws Exception {
         when(loanDao.find(LOAN_ID)).thenReturn(Optional.of(loanSummary(OTHER_READER,
@@ -424,6 +472,106 @@ class DeskServiceTest {
         assertThatThrownBy(() -> service.returnAtDesk(CODE, LOAN_ID, null, ACTOR))
                 .isInstanceOf(LibraryException.class);
         verify(loanDao, never()).completeInspection(any(), any());
+    }
+
+    @Test
+    @DisplayName("borrowing an available copy at the desk creates a loan without a token")
+    void borrowAtDesk_AvailableCopy_CreatesLoan() throws Exception {
+        when(loanDao.lockCopy(connection, COPY_ID)).thenReturn(Optional.of(
+                new LoanDao.CopySnapshot(COPY_ID, DOCUMENT_ID, CopyStatus.AVAILABLE,
+                        LOAN_DAYS, 2)));
+
+        String loanId = service.borrowAtDesk(" abcd2345 ", COPY_ID, ACTOR);
+
+        assertThat(loanId).isEqualTo(LOAN_ID);
+        InOrder order = inOrder(loanDao);
+        order.verify(loanDao).lockReader(connection, READER_ID);
+        order.verify(loanDao).lockCopy(connection, COPY_ID);
+        order.verify(loanDao).insert(connection, READER_ID, COPY_ID, TODAY,
+                TODAY.plusDays(LOAN_DAYS));
+        verify(loanDao, never()).promoteToAvailable(any(), anyString());
+        verify(loanDao, never()).fulfillReservation(any(), anyString());
+        assertThat(notifications).hasSize(1);
+        assertThat(notifications.get(0).eventType()).isEqualTo("CHECKOUT");
+        assertThat(notifications.get(0).targetPersonId()).isEqualTo(READER_ID);
+        assertThat(notifications.get(0).message()).contains(LOAN_ID);
+    }
+
+    @Test
+    @DisplayName("borrowing with an unknown code is rejected")
+    void borrowAtDesk_UnknownCode_IsRejected() throws Exception {
+        assertThatThrownBy(() -> service.borrowAtDesk(UNKNOWN_CODE, COPY_ID, ACTOR))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Mã độc giả không hợp lệ");
+        verify(loanDao, never()).lockCopy(any(), anyString());
+    }
+
+    @Test
+    @DisplayName("borrowing without a copy id is rejected")
+    void borrowAtDesk_BlankCopyId_IsRejected() throws Exception {
+        assertThatThrownBy(() -> service.borrowAtDesk(CODE, " ", ACTOR))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Mã bản sao không được để trống");
+        verify(loanDao, never()).inTransaction(any());
+    }
+
+    @Test
+    @DisplayName("borrowing a copy held for a reservation is rejected")
+    void borrowAtDesk_ReservedCopy_IsRejected() throws Exception {
+        when(loanDao.lockCopy(connection, COPY_ID)).thenReturn(Optional.of(
+                new LoanDao.CopySnapshot(COPY_ID, DOCUMENT_ID, CopyStatus.RESERVED,
+                        LOAN_DAYS, 2)));
+
+        assertThatThrownBy(() -> service.borrowAtDesk(CODE, COPY_ID, ACTOR))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Bản sao đang được đặt trước cho độc giả khác");
+        verify(loanDao, never()).insert(any(), anyString(), anyString(), any(), any());
+    }
+
+    @Test
+    @DisplayName("borrowing a copy that is not available is rejected")
+    void borrowAtDesk_OnLoanCopy_IsRejected() throws Exception {
+        when(loanDao.lockCopy(connection, COPY_ID)).thenReturn(Optional.of(
+                new LoanDao.CopySnapshot(COPY_ID, DOCUMENT_ID, CopyStatus.ON_LOAN,
+                        LOAN_DAYS, 2)));
+
+        assertThatThrownBy(() -> service.borrowAtDesk(CODE, COPY_ID, ACTOR))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Bản sao không sẵn sàng để mượn");
+        verify(loanDao, never()).insert(any(), anyString(), anyString(), any(), any());
+    }
+
+    @Test
+    @DisplayName("borrowing an unknown copy is rejected")
+    void borrowAtDesk_UnknownCopy_IsRejected() throws Exception {
+        when(loanDao.lockCopy(connection, COPY_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.borrowAtDesk(CODE, COPY_ID, ACTOR))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Không tìm thấy bản sao");
+        verify(loanDao, never()).insert(any(), anyString(), anyString(), any(), any());
+    }
+
+    @Test
+    @DisplayName("an exhausted quota blocks the direct loan")
+    void borrowAtDesk_ExhaustedQuota_IsRejected() throws Exception {
+        when(readerDao.activeLoanCount(connection, READER_ID)).thenReturn(3);
+
+        assertThatThrownBy(() -> service.borrowAtDesk(CODE, COPY_ID, ACTOR))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Độc giả đã hết hạn mức mượn");
+        verify(loanDao, never()).lockCopy(any(), anyString());
+    }
+
+    @Test
+    @DisplayName("a locked card blocks the direct loan")
+    void borrowAtDesk_LockedCard_IsRejected() throws Exception {
+        when(personDao.find(connection, READER_ID)).thenReturn(Optional.of(studentProfile(false)));
+
+        assertThatThrownBy(() -> service.borrowAtDesk(CODE, COPY_ID, ACTOR))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Thẻ độc giả đang bị khoá");
+        verify(loanDao, never()).lockCopy(any(), anyString());
     }
 
     private static ReservationSummary pending(LocalDateTime holdExpiresAt) {

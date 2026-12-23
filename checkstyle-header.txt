@@ -2,6 +2,5 @@
  * QuanLyThuVien - Library Management System
  * Copyright (c) 2024. All rights reserved.
  *
- * This file is part of the Anti-Slop Software Factory.
- * Rules: Plan before build, Fight slop with lint, Human review matters.
+ * QuanLyThuVien - Library Management System.
  */

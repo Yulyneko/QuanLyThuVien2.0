@@ -68,6 +68,14 @@ class StatusTransitionTest {
     }
 
     @Test
+    @DisplayName("available copy can be sent to maintenance or discarded")
+    void availableCopyCanBeMaintainedOrDiscarded() {
+        assertThat(CopyStatus.AVAILABLE.canTransitionTo(CopyStatus.MAINTENANCE)).isTrue();
+        assertThat(CopyStatus.AVAILABLE.canTransitionTo(CopyStatus.DISCARDED)).isTrue();
+        CopyStatus.AVAILABLE.requireTransitionTo(CopyStatus.DISCARDED);
+    }
+
+    @Test
     @DisplayName("discarded copy is terminal")
     void discardedCopyIsTerminal() {
         assertThat(CopyStatus.DISCARDED.canTransitionTo(CopyStatus.AVAILABLE)).isFalse();
@@ -102,6 +110,5 @@ class StatusTransitionTest {
                 PurchaseState.APPROVED,
                 PurchaseState.RECEIVED,
                 PurchaseState.CANCELLED);
-        assertThat(QrPurpose.values()).containsExactly(QrPurpose.LOGIN, QrPurpose.CHECKOUT);
     }
 }

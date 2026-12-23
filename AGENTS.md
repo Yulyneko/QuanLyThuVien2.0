@@ -37,3 +37,17 @@
 - Không sửa `pom.xml` để bỏ qua plugin thay vì sửa code.
 - Không hard-code credential; dùng biến môi trường `DB_URL`, `DB_USER`, `DB_PASSWORD`.
 - Không copy nguyên code từ cây `QuanLyThuVien/src` mà không refactor và test.
+
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues of Yulyneko/QuanLyThuVien2.0 when `gh` is available; local markdown under `.scratch/` as fallback. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default five-role vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: root `GLOSSARY.md` + `docs/adr/`. See `docs/agents/domain.md`.

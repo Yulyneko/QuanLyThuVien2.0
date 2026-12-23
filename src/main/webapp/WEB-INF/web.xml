@@ -7,14 +7,22 @@
 
     <display-name>QuanLyThuVien</display-name>
 
-    <!-- Filter order is the declaration order below: Encoding -> Auth -> Role -> Csrf. -->
+    <!-- Filter order is the declaration order below: Encoding -> SecurityHeaders -> Auth -> NotificationBadge -> Role -> Csrf. -->
     <filter>
         <filter-name>encodingFilter</filter-name>
         <filter-class>quanlythuvien.web.filter.EncodingFilter</filter-class>
     </filter>
     <filter>
+        <filter-name>securityHeadersFilter</filter-name>
+        <filter-class>quanlythuvien.web.filter.SecurityHeadersFilter</filter-class>
+    </filter>
+    <filter>
         <filter-name>authFilter</filter-name>
         <filter-class>quanlythuvien.web.filter.AuthFilter</filter-class>
+    </filter>
+    <filter>
+        <filter-name>notificationBadgeFilter</filter-name>
+        <filter-class>quanlythuvien.web.filter.NotificationBadgeFilter</filter-class>
     </filter>
     <filter>
         <filter-name>roleFilter</filter-name>
@@ -30,7 +38,15 @@
         <url-pattern>/*</url-pattern>
     </filter-mapping>
     <filter-mapping>
+        <filter-name>securityHeadersFilter</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+    <filter-mapping>
         <filter-name>authFilter</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+    <filter-mapping>
+        <filter-name>notificationBadgeFilter</filter-name>
         <url-pattern>/*</url-pattern>
     </filter-mapping>
     <filter-mapping>
@@ -103,8 +119,16 @@
         <servlet-class>quanlythuvien.web.servlet.PurchaseServlet</servlet-class>
     </servlet>
     <servlet>
+        <servlet-name>notificationServlet</servlet-name>
+        <servlet-class>quanlythuvien.web.servlet.NotificationServlet</servlet-class>
+    </servlet>
+    <servlet>
         <servlet-name>reportServlet</servlet-name>
         <servlet-class>quanlythuvien.web.servlet.ReportServlet</servlet-class>
+    </servlet>
+    <servlet>
+        <servlet-name>healthServlet</servlet-name>
+        <servlet-class>quanlythuvien.web.servlet.HealthServlet</servlet-class>
     </servlet>
 
     <servlet-mapping>
@@ -205,11 +229,19 @@
     </servlet-mapping>
     <servlet-mapping>
         <servlet-name>fineServlet</servlet-name>
+        <url-pattern>/librarian/fines/detail</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>fineServlet</servlet-name>
         <url-pattern>/admin/fines/waive</url-pattern>
     </servlet-mapping>
     <servlet-mapping>
         <servlet-name>fineServlet</servlet-name>
         <url-pattern>/reader/fines</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>fineServlet</servlet-name>
+        <url-pattern>/reader/fines/detail</url-pattern>
     </servlet-mapping>
     <servlet-mapping>
         <servlet-name>purchaseServlet</servlet-name>
@@ -228,6 +260,10 @@
         <url-pattern>/admin/purchases</url-pattern>
     </servlet-mapping>
     <servlet-mapping>
+        <servlet-name>notificationServlet</servlet-name>
+        <url-pattern>/notifications</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
         <servlet-name>reportServlet</servlet-name>
         <url-pattern>/librarian/reports</url-pattern>
     </servlet-mapping>
@@ -235,13 +271,24 @@
         <servlet-name>reportServlet</servlet-name>
         <url-pattern>/librarian/reports/*</url-pattern>
     </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>healthServlet</servlet-name>
+        <url-pattern>/health</url-pattern>
+    </servlet-mapping>
 
     <listener>
         <listener-class>quanlythuvien.web.AppContextListener</listener-class>
     </listener>
+    <listener>
+        <listener-class>quanlythuvien.web.SessionCleanupListener</listener-class>
+    </listener>
 
     <session-config>
         <session-timeout>30</session-timeout>
+        <cookie-config>
+            <http-only>true</http-only>
+        </cookie-config>
+        <tracking-mode>COOKIE</tracking-mode>
     </session-config>
 
     <error-page>

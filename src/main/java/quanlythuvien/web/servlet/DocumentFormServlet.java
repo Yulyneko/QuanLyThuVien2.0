@@ -56,7 +56,15 @@ public class DocumentFormServlet extends HttpServlet {
     private static final String PARAM_LOAN_POLICY = "loanPolicyId";
     private static final String PARAM_DESCRIPTION = "description";
     private static final String PARAM_ISBN = "isbn";
+    private static final String PARAM_EDITION = "edition";
     private static final String PARAM_PAGE_COUNT = "pageCount";
+    private static final String PARAM_ISSUE_NUMBER = "issueNumber";
+    private static final String PARAM_FREQUENCY = "frequency";
+    private static final String PARAM_FILE_FORMAT = "fileFormat";
+    private static final String PARAM_FILE_SIZE_MB = "fileSizeMb";
+    private static final String PARAM_DOWNLOAD_LINK = "downloadLink";
+    private static final String PARAM_INSTITUTION = "institution";
+    private static final String PARAM_RESEARCH_FIELD = "researchField";
     private static final String PARAM_DOCUMENT_ID = "documentId";
     private static final String PARAM_BARCODE = "barcode";
     private static final String PARAM_SLOT = "slotId";
@@ -212,7 +220,15 @@ public class DocumentFormServlet extends HttpServlet {
         form.setLoanPolicyId(request.getParameter(PARAM_LOAN_POLICY));
         form.setDescription(request.getParameter(PARAM_DESCRIPTION));
         form.setIsbn(request.getParameter(PARAM_ISBN));
+        form.setEdition(request.getParameter(PARAM_EDITION));
         form.setPageCount(request.getParameter(PARAM_PAGE_COUNT));
+        form.setIssueNumber(request.getParameter(PARAM_ISSUE_NUMBER));
+        form.setFrequency(request.getParameter(PARAM_FREQUENCY));
+        form.setFileFormat(request.getParameter(PARAM_FILE_FORMAT));
+        form.setFileSizeMb(request.getParameter(PARAM_FILE_SIZE_MB));
+        form.setDownloadLink(request.getParameter(PARAM_DOWNLOAD_LINK));
+        form.setInstitution(request.getParameter(PARAM_INSTITUTION));
+        form.setResearchField(request.getParameter(PARAM_RESEARCH_FIELD));
         String[] authorIds = request.getParameterValues(PARAM_AUTHOR_IDS);
         if (authorIds != null) {
             form.setAuthorIds(Arrays.asList(authorIds));

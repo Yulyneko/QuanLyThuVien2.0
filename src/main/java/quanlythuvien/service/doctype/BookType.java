@@ -24,6 +24,6 @@ public final class BookType extends DocumentType {
 
     @Override
     protected String usageNote() {
-        return "sách in, mượn tại quầy hoặc tự lấy bằng mã QR.";
+        return "sách in, mượn và trả tại quầy.";
     }
 }

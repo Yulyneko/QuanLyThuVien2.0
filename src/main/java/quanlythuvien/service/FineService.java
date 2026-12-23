@@ -2,6 +2,7 @@ package quanlythuvien.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import quanlythuvien.dao.AuditActor;
 import quanlythuvien.dao.FineDao;
 import quanlythuvien.dao.FineDao.FineInsert;
 import quanlythuvien.model.AuditEntry;
@@ -39,8 +40,8 @@ public class FineService {
 
     private static final int MONEY_SCALE = 2;
     private static final int MAX_REASON_LENGTH = 255;
-    private static final String AUDIT_ACTION_WAIVE = "FINE_WAIVED";
-    private static final String AUDIT_ENTITY = "fine_record";
+    private static final String AUDIT_ACTION_PAID = "FINE_PAID";
+    private static final String AUDIT_ENTITY = "FINE_RECORD";
 
     /** Page size used by the fine screens. */
     public static final int DEFAULT_PAGE_SIZE = 20;
@@ -121,7 +122,10 @@ public class FineService {
                               DamageLevel damageLevel) throws SQLException {
         FineDao.LoanFine loan = fineDao.loanForFine(connection, loanId)
                 .orElseThrow(() -> new LibraryException("Không tìm thấy phiếu mượn"));
-        assessOverdue(connection, loan, returnedOn);
+        // A lost copy is charged the replacement rate (110%) instead of overdue days.
+        if (damageLevel != DamageLevel.LOST) {
+            assessOverdue(connection, loan, returnedOn);
+        }
         assessDamage(connection, loan, damageLevel);
     }
 
@@ -168,13 +172,17 @@ public class FineService {
     public void pay(String fineId, String actorId) {
         String id = requiredText(fineId, "Mã phiếu phạt không được để trống");
         String collector = requiredText(actorId, "Mã thủ thư không được để trống");
-        fineDao.inTransaction(connection -> {
-            requireOpenFine(connection, id);
+        String readerId = fineDao.inTransaction(connection -> {
+            requireCollector(connection, collector);
+            FineDao.FineRow fine = requireOpenFine(connection, id);
             fineDao.markPaid(connection, id, clock.today(), collector);
-            return null;
+            auditService.record(connection, new AuditEntry(collector, AUDIT_ACTION_PAID,
+                    AUDIT_ENTITY, id, describe(fine, null),
+                    "paid=true; collectedBy=" + collector));
+            return fine.readerId();
         });
-        log.info("Fine {} collected by {}", id, collector);
-        notifications.publish(new Notification("FINE_PAID",
+        log.info("Fine {} collected by {} for reader {}", id, collector, readerId);
+        notifications.publish(new Notification("FINE_PAID", readerId,
                 "Đã thu phạt " + id, clock.localDateTime()));
     }
 
@@ -197,15 +205,14 @@ public class FineService {
         }
         fineDao.inTransaction(connection -> {
             requireAdmin(connection, admin);
-            FineDao.FineRow fine = requireOpenFine(connection, id);
-            fineDao.suppressTriggers(connection);
+            requireOpenFine(connection, id);
+            // The schema trigger trg_audit_fine_waive writes the single FINE_WAIVED
+            // row, copying @audit_actor into audit_log.actor_id.
+            AuditActor.set(connection, admin);
             try {
                 fineDao.markWaived(connection, id, waiverReason, admin, clock.localDateTime());
-                auditService.record(connection, new AuditEntry(admin, AUDIT_ACTION_WAIVE,
-                        AUDIT_ENTITY, id, describe(fine, null),
-                        describe(fine, waiverReason)));
             } finally {
-                fineDao.restoreTriggers(connection);
+                AuditActor.reset(connection);
             }
             return null;
         });
@@ -281,6 +288,13 @@ public class FineService {
         Optional<Role> role = fineDao.actorRole(connection, actorId);
         if (role.isEmpty() || role.get() != Role.ADMIN) {
             throw new LibraryException("Chỉ quản trị viên được miễn phạt");
+        }
+    }
+
+    private void requireCollector(Connection connection, String actorId) throws SQLException {
+        Optional<Role> role = fineDao.actorRole(connection, actorId);
+        if (role.isEmpty() || (role.get() != Role.LIBRARIAN && role.get() != Role.ADMIN)) {
+            throw new LibraryException("Chỉ thủ thư hoặc quản trị viên được thu phạt");
         }
     }
 

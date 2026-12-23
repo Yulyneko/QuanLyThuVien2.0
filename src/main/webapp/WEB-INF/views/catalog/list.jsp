@@ -29,15 +29,13 @@
         <p class="empty">Không tìm thấy tài liệu phù hợp.</p>
     </c:when>
     <c:otherwise>
-        <table>
+        <table class="table-books">
             <thead>
             <tr>
                 <th scope="col">Tên tài liệu</th>
+                <th scope="col">Tác giả</th>
+                <th scope="col">Mô tả</th>
                 <th scope="col">Thể loại</th>
-                <th scope="col">Phân loại</th>
-                <th scope="col">Nhà xuất bản</th>
-                <th scope="col">Năm</th>
-                <th scope="col">Khả dụng</th>
             </tr>
             </thead>
             <tbody>
@@ -46,22 +44,18 @@
                     <c:param name="id" value="${document.id}"/>
                 </c:url>
                 <tr>
-                    <td><a href="<c:out value='${detailUrl}'/>"><c:out value="${document.title}"/></a></td>
-                    <td><c:out value="${document.categoryName}"/></td>
-                    <td><c:out value="${document.classificationCode}"/></td>
-                    <td><c:out value="${document.publisherName}"/></td>
-                    <td><c:out value="${document.publishYear}"/></td>
                     <td>
-                        <c:choose>
-                            <c:when test="${document.availableCopies > 0}">
-                                <span class="badge"><c:out value="${document.availableCopies}"/>
-                                    / <c:out value="${document.totalCopies}"/></span>
-                            </c:when>
-                            <c:otherwise>
-                                <span class="badge out">Hết bản</span>
-                            </c:otherwise>
-                        </c:choose>
+                        <a class="book-link" href="<c:out value='${detailUrl}'/>">
+                            <c:url var="coverUrl" value="/assets/img/covers/${document.id}.jpg"/>
+                            <img class="book-cover book-cover--md"
+                                 src="<c:out value='${coverUrl}'/>" alt=""
+                                 width="88" height="132" loading="lazy">
+                            <span class="book-title"><c:out value="${document.title}"/></span>
+                        </a>
                     </td>
+                    <td><c:out value="${empty document.authors ? 'Chưa cập nhật' : document.authors}"/></td>
+                    <td class="book-desc"><c:out value="${empty document.description ? 'Chưa cập nhật' : document.description}"/></td>
+                    <td><c:out value="${document.categoryName}"/></td>
                 </tr>
             </c:forEach>
             </tbody>

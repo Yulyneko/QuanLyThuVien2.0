@@ -4,6 +4,7 @@ import quanlythuvien.model.Page;
 import quanlythuvien.model.PurchaseItem;
 import quanlythuvien.model.PurchaseOrder;
 import quanlythuvien.model.PurchaseState;
+import quanlythuvien.model.Role;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -69,6 +70,17 @@ public interface PurchaseOrderDao {
     Optional<String> documentTitle(Connection connection, String documentId) throws SQLException;
 
     /**
+     * Reads the document kind of a document, so a purchase line cannot target
+     * a kind that has no physical copies (BR-06).
+     *
+     * @param connection transaction connection
+     * @param documentId document primary key
+     * @return doc_type, empty when the document does not exist
+     * @throws SQLException when the query fails
+     */
+    Optional<String> documentType(Connection connection, String documentId) throws SQLException;
+
+    /**
      * Locks one order row before a status change.
      *
      * @param connection transaction connection
@@ -97,6 +109,17 @@ public interface PurchaseOrderDao {
      * @throws SQLException when the statement fails
      */
     void setAuditActor(Connection connection, String actorId) throws SQLException;
+
+    /**
+     * Reads the stored role of the person performing an action, so approval
+     * does not trust the web layer alone.
+     *
+     * @param connection transaction connection
+     * @param personId   person primary key
+     * @return stored role, empty when the person does not exist
+     * @throws SQLException when the query fails
+     */
+    Optional<Role> actorRole(Connection connection, String personId) throws SQLException;
 
     /**
      * Moves the order to {@code SUBMITTED}.

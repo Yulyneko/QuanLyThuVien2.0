@@ -26,7 +26,15 @@ public class DocumentForm {
     private String loanPolicyId;
     private String description;
     private String isbn;
+    private String edition;
     private String pageCount;
+    private String issueNumber;
+    private String frequency;
+    private String fileFormat;
+    private String fileSizeMb;
+    private String downloadLink;
+    private String institution;
+    private String researchField;
     private List<String> authorIds = new ArrayList<>();
 
     /** @return document primary key; {@code null} while creating */
@@ -139,6 +147,86 @@ public class DocumentForm {
         this.pageCount = pageCount;
     }
 
+    /** @return edition statement for books, may be blank */
+    public String getEdition() {
+        return edition;
+    }
+
+    /** @param edition edition statement for books */
+    public void setEdition(String edition) {
+        this.edition = edition;
+    }
+
+    /** @return issue number for magazines, may be blank */
+    public String getIssueNumber() {
+        return issueNumber;
+    }
+
+    /** @param issueNumber issue number for magazines */
+    public void setIssueNumber(String issueNumber) {
+        this.issueNumber = issueNumber;
+    }
+
+    /** @return publication frequency for magazines, may be blank */
+    public String getFrequency() {
+        return frequency;
+    }
+
+    /** @param frequency publication frequency for magazines */
+    public void setFrequency(String frequency) {
+        this.frequency = frequency;
+    }
+
+    /** @return file format for ebooks, may be blank */
+    public String getFileFormat() {
+        return fileFormat;
+    }
+
+    /** @param fileFormat file format for ebooks */
+    public void setFileFormat(String fileFormat) {
+        this.fileFormat = fileFormat;
+    }
+
+    /** @return file size in MB as submitted for ebooks */
+    public String getFileSizeMb() {
+        return fileSizeMb;
+    }
+
+    /** @param fileSizeMb file size in MB as submitted for ebooks */
+    public void setFileSizeMb(String fileSizeMb) {
+        this.fileSizeMb = fileSizeMb;
+    }
+
+    /** @return download link for ebooks, may be blank */
+    public String getDownloadLink() {
+        return downloadLink;
+    }
+
+    /** @param downloadLink download link for ebooks */
+    public void setDownloadLink(String downloadLink) {
+        this.downloadLink = downloadLink;
+    }
+
+    /** @return issuing institution for research reports, may be blank */
+    public String getInstitution() {
+        return institution;
+    }
+
+    /** @param institution issuing institution for research reports */
+    public void setInstitution(String institution) {
+        this.institution = institution;
+    }
+
+    /** @return research field for research reports, may be blank */
+    public String getResearchField() {
+        return researchField;
+    }
+
+    /** @param researchField research field for research reports */
+    public void setResearchField(String researchField) {
+        this.researchField = researchField;
+    }
+
     /**
      * Author ids ticked in the form; empty when the document has no author.
      *
@@ -185,6 +273,16 @@ public class DocumentForm {
      */
     public Integer pageCountValue() {
         return parseIntOrNull(pageCount);
+    }
+
+    /**
+     * Parses the submitted ebook file size.
+     *
+     * @return file size in MB, or {@code null} when blank
+     * @throws NumberFormatException when the value is not a decimal number
+     */
+    public BigDecimal fileSizeMbValue() {
+        return parsePrice(fileSizeMb);
     }
 
     private static Integer parseIntOrNull(String value) {

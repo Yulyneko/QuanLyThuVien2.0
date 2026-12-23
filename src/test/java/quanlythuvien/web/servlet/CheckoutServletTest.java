@@ -234,6 +234,41 @@ class CheckoutServletTest {
         assertThat(deskService.lookups).isEmpty();
     }
 
+    @Test
+    @DisplayName("POST borrow lends an available copy and redirects back to the desk")
+    void post_Borrow_CreatesLoanAndRedirects() throws Exception {
+        when(request.getParameter("action")).thenReturn("borrow");
+        when(request.getParameter("copyId")).thenReturn(" CP001 ");
+        when(request.getSession(false)).thenReturn(session);
+        when(request.getSession(true)).thenReturn(session);
+        when(session.getAttribute(CheckoutServlet.SESSION_CODE)).thenReturn(CODE);
+        deskService.borrowLoanId = "L9";
+
+        new StubCheckoutServlet(deskService).doPost(request, response);
+
+        assertThat(deskService.borrowedCopyId).isEqualTo("CP001");
+        assertThat(deskService.borrowActor).isEqualTo(ACTOR);
+        verify(session).setAttribute(LoanWeb.SESSION_FLASH, "Đã tạo phiếu mượn: L9");
+        verify(response).sendRedirect("/app/librarian/loans/checkout");
+    }
+
+    @Test
+    @DisplayName("POST borrow rejected at the desk forwards with the error")
+    void post_BorrowRejected_ShowsError() throws Exception {
+        when(request.getParameter("action")).thenReturn("borrow");
+        when(request.getParameter("copyId")).thenReturn("CP001");
+        when(request.getSession(false)).thenReturn(session);
+        when(session.getAttribute(CheckoutServlet.SESSION_CODE)).thenReturn(CODE);
+        deskService.borrowFailure = new LibraryException("Bản sao không sẵn sàng để mượn");
+
+        new StubCheckoutServlet(deskService).doPost(request, response);
+
+        verify(request).setAttribute("errorMessage", "Bản sao không sẵn sàng để mượn");
+        verify(request).setAttribute("desk", desk);
+        verify(dispatcher).forward(request, response);
+        verify(response, never()).sendRedirect(anyString());
+    }
+
     private static final class StubCheckoutServlet extends CheckoutServlet {
         private static final long serialVersionUID = 1L;
         private final transient DeskService desk;
@@ -260,6 +295,10 @@ class CheckoutServletTest {
         private String returnLoanId;
         private DamageLevel returnDamage;
         private String returnActor;
+        private String borrowLoanId = "";
+        private LibraryException borrowFailure;
+        private String borrowedCopyId;
+        private String borrowActor;
 
         FakeDeskService() {
             super(new ReaderCodeService(mock(ReaderCodeDao.class), ClockProvider.system()),
@@ -299,6 +338,16 @@ class CheckoutServletTest {
             returnDamage = damageLevel;
             returnActor = actorId;
             return fines;
+        }
+
+        @Override
+        public String borrowAtDesk(String rawCode, String copyId, String actorId) {
+            if (borrowFailure != null) {
+                throw borrowFailure;
+            }
+            borrowedCopyId = copyId;
+            borrowActor = actorId;
+            return borrowLoanId;
         }
     }
 }

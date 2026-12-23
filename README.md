@@ -7,14 +7,14 @@
 | Module | Nội dung |
 |--------|----------|
 | TV1 — Danh mục và kho | Tài liệu (sách/tạp chí/ebook/báo cáo) kèm tác giả nhiều-nhiều qua `document_author`, nhà xuất bản, khu–kệ–ô, bản sao vật lý; form thêm/sửa chọn nhiều tác giả, trang chi tiết hiển thị tên tác giả |
-| TV2 — Mượn trả | Giao sách đặt trước và nhận trả tại quầy bằng mã độc giả 8 ký tự (cố định theo tài khoản, đổi tối đa 1 lần/ngày), hậu kiểm và tính phạt ngay, đặt trước FIFO giữ 72 h |
+| TV2 — Mượn trả | Cho mượn sách có bản sẵn, giao sách đặt trước và nhận trả tại quầy bằng mã độc giả 8 ký tự (cố định theo tài khoản, đổi tối đa 1 lần/ngày), hậu kiểm và tính phạt ngay, đặt trước FIFO giữ 72 h |
 | TV3 — Bạn đọc | Đăng nhập PBKDF2, ba vai trò, hồ sơ, đổi mật khẩu, khoá tài khoản |
 | TV4 — Phạt và mua sắm | Phạt trễ (trần 100 %), hư hỏng 20/50/100 %, mất 110 %; thu phạt, miễn phạt có lý do, đơn mua, duyệt, nhận hàng, ngân sách |
 | TV5 — Báo cáo | Bốn báo cáo tổng hợp, xuất CSV (giới hạn 100 dòng, chống formula injection), nhật ký và thông báo |
 
 ## Kiến trúc
 
-N-Tier: `web/filter` (Encoding → Auth → Role → Csrf) → `web/servlet` (16 servlet) → `service` (24 lớp) → `dao` (17 lớp `Jdbc*Dao` trên 18 interface) → MariaDB.
+N-Tier: `web/filter` (Encoding → SecurityHeaders → Auth → NotificationBadge → Role → Csrf) → `web/servlet` (17 servlet) → `service` (28 lớp trực tiếp) → `dao` (18 lớp `Jdbc*Dao` trên 18 interface DAO) → MariaDB.
 
 ```
 src/main/java/quanlythuvien/
@@ -23,17 +23,17 @@ src/main/java/quanlythuvien/
 ├── service/   AuthService, LoanService, FineService, ReservationService, ...
 ├── util/      DatabaseConnection (HikariCP), Barcodes
 └── web/       filter/, servlet/, AppContextListener
-src/main/webapp/WEB-INF/views/   30 trang JSP, không truy cập trực tiếp được
-src/main/resources/schema.sql    28 bảng, 2 view, 3 procedure, 12 trigger
+src/main/webapp/WEB-INF/views/   33 tệp JSP (29 trang, 3 layout, index.jsp), không truy cập trực tiếp được
+src/main/resources/schema.sql    27 bảng, 1 view, 2 procedure, 12 trigger
 docs/seed-data.sql               dữ liệu mẫu cho demo
-docs/diagrams/                   11 sơ đồ UML/ERD (PNG + nguồn .puml/.html)
+docs/diagrams/                   10 sơ đồ UML/ERD (PNG + nguồn .puml/.html)
 ```
 
 ## Giao diện
 
-Một tệp `src/main/webapp/assets/css/theme.css` cho toàn bộ 30 trang giao diện: nền giấy ngà, mahogany + đồng thau, tiêu đề serif Cormorant Garamond, nội dung Crimson Pro. Bảng màu đạt WCAG AA, có `focus-visible`, skip link, `aria-current` cho mục điều hướng đang mở, và breakpoint 960/760/560px (dưới 960px điều hướng thành thanh ngang, bảng cuộn trong vùng nội dung); giao diện được kiểm tra ở 1440/768/390px.
+Một tệp `src/main/webapp/assets/css/theme.css` cho toàn bộ 33 tệp JSP (29 trang, 3 layout, 1 trang chuyển hướng): nền giấy ngà, mahogany + đồng thau, tiêu đề Georgia/serif, nội dung Segoe UI/system-ui sans-serif (font cục bộ, không tải Google Fonts CDN). Bảng màu đạt WCAG AA, có `focus-visible`, skip link, `aria-current` cho mục điều hướng đang mở, và breakpoint 960/760/560px (dưới 960px điều hướng thành thanh ngang, bảng cuộn trong vùng nội dung); giao diện được kiểm tra ở 1440/768/390px.
 
-Nền là bốn ảnh chụp thật của các thư viện (public domain / CC) trong `src/main/webapp/assets/img/`; nguồn và giấy phép ghi ở `docs/ui/CREDITS.md`. Số tiền hiển thị theo kiểu Việt Nam: không thập phân, nhóm ba chữ số bằng khoảng trắng (`1 200 000 đ`) qua `util/Money`.
+Nền là bốn ảnh chụp thật của các thư viện (public domain / CC) trong `src/main/webapp/assets/img/`; logo (`logo.png`, `favicon.png`) dựng từ ảnh người dùng gửi; bìa sách (`assets/img/covers/<documentId>.jpg`) tải từ Open Library hoặc tự sinh cho tài liệu không có bìa. Nguồn và giấy phép ghi ở `docs/ui/CREDITS.md`. Số tiền hiển thị theo kiểu Việt Nam: không thập phân, nhóm ba chữ số bằng khoảng trắng (`1 200 000 đ`) qua `util/Money`.
 
 Bộ quyết định thiết kế nằm ở `docs/design-system/quan-ly-thu-vien/` (MASTER.md, tokens.css), ảnh chụp thực tế ở `docs/ui/`.
 
@@ -50,6 +50,8 @@ Bộ quyết định thiết kế nằm ở `docs/design-system/quan-ly-thu-vien
 # 1. Tạo schema và dữ liệu mẫu
 mysql -h 127.0.0.1 -P 3307 -u root < src\main\resources\schema.sql
 mysql -h 127.0.0.1 -P 3307 -u root < docs\seed-data.sql
+# DB cũ đã tạo từ schema trước đây (giữ nguyên dữ liệu): chạy migration đồng bộ trigger/procedure
+mysql -h 127.0.0.1 -P 3307 -u root thuvien < docs\migrations\2026-12-23-schema-fixes.sql
 
 # 2. Build kèm toàn bộ quality gate
 .\mvnw.cmd -B clean verify
@@ -64,7 +66,7 @@ Mở `http://localhost:8080/quanlythuvien/` — trang chủ chuyển tới `/log
 
 ### Chạy bằng Docker
 
-`Dockerfile` dựng hai tầng: Maven 3.9 + JDK 17 để build WAR, rồi Tomcat 9 (`tomcat:9-jdk17-temurin`) chạy WAR đó ở `webapps/ROOT.war`. Ứng dụng dùng `javax.servlet` nên **không** chạy trên Tomcat 10+.
+`Dockerfile` dựng hai tầng: Maven 3.9 + JDK 17 để build WAR (chạy test và quality gate), rồi Tomcat 9 (`tomcat:9-jdk17-temurin`) chạy WAR đó ở `webapps/ROOT.war` bằng user không phải root, kèm `HEALTHCHECK`. Ứng dụng dùng `javax.servlet` nên **không** chạy trên Tomcat 10+.
 
 ```powershell
 docker build -t quanlythuvien .
@@ -113,6 +115,7 @@ Lưu ý:
 | `DB_USER` | `root` | Tài khoản CSDL |
 | `DB_PASSWORD` | (rỗng) | Mật khẩu CSDL |
 | `LOG_DIR` | `logs/` | Nơi ghi log |
+| `COOKIE_SECURE` | (tắt) | Đặt `true` khi chạy HTTPS để gắn cờ `Secure` cho cookie phiên |
 
 Không có thông tin đăng nhập nào bị viết cứng trong mã nguồn.
 
@@ -137,9 +140,9 @@ $env:DB_IT_URL='jdbc:mysql://127.0.0.1:3307/thuvien?useSSL=false&allowPublicKeyR
 
 | Hạng mục | Kết quả hiện tại |
 |----------|------------------|
-| Unit test | 498 test / 58 tệp test — 0 lỗi |
-| Integration test | 22 test / 6 lớp (`PurchaseReceiveIT`, `LoanDaoIT`, `FineDaoIT`, `ReservationDaoIT`, `DocumentSearchIT`, `DeskServiceIT`) |
-| Phủ dòng / nhánh | 60,7 % / 50,9 % (unit); 64,0 % / 52,6 % khi chạy kèm IT (ngưỡng 45 % / 35 %) |
+| Unit test | 538 test / 58 lớp test — 0 lỗi |
+| Integration test | 27 test / 6 lớp (`PurchaseReceiveIT`, `LoanDaoIT`, `FineDaoIT`, `ReservationDaoIT`, `DocumentSearchIT`, `DeskServiceIT`) |
+| Phủ dòng / nhánh | 62,8 % / 53,5 % (unit); 66,2 % / 55,2 % khi chạy kèm IT (ngưỡng 45 % / 35 %) |
 | Checkstyle · SpotBugs · PMD | 0 vi phạm |
 
 IT tự bỏ qua khi thiếu `DB_IT_URL`; mỗi lớp IT tự tạo và xoá dữ liệu tiền tố `IT*`. CI (`.github/workflows/ci.yml`) chạy 6 job, có MariaDB service container và bước kiểm tra IT thật sự chạy (fail nếu báo cáo `tests="0"`).
@@ -149,12 +152,12 @@ IT tự bỏ qua khi thiếu `DB_IT_URL`; mỗi lớp IT tự tạo và xoá d�
 | Tệp | Nội dung |
 |-----|----------|
 | `docs/bao-cao.docx` / `.md` | Báo cáo đồ án đủ 7 mục theo yêu cầu |
-| `docs/test-data.md` | 12 ca kiểm thử và cách chạy |
-| `docs/demo-script.md` | Kịch bản demo 7 bước |
-| `docs/cau-hoi-bao-ve.md` | 20 câu hỏi bảo vệ kèm câu trả lời và dẫn chứng `file:line` |
-| `docs/handoff-review.md` | Bàn giao để một người đánh giá độc lập chấm dự án: bối cảnh, đề bài, lệnh kiểm chứng, điểm yếu đã biết |
-| `docs/diagrams/` | 11 biểu đồ UML/ERD: use case, lớp, hoạt động, tuần tự, 3 vòng đời, thành phần, triển khai, ERD |
-| `docs/seed-data.sql` | Dữ liệu mẫu 7 tài khoản, 27 bản sao, 10 phiếu mượn |
+| `docs/test-data.md` | 14 ca kiểm thử và cách chạy |
+| `docs/demo-script.md` | Kịch bản demo 8 bước |
+| `docs/cau-hoi-bao-ve.md` | 21 câu hỏi bảo vệ kèm câu trả lời và dẫn chứng `file:line` |
+| `docs/handoff-review.md` | Ghi chú rà soát nội bộ: bối cảnh, đề bài, lệnh kiểm chứng, điểm yếu đã biết (không đưa vào gói nộp) |
+| `docs/diagrams/` | 10 biểu đồ UML/ERD: use case, lớp, hoạt động, tuần tự, 2 vòng đời, thành phần, triển khai, ERD |
+| `docs/seed-data.sql` | Dữ liệu mẫu 7 tài khoản, 73 tài liệu (70 đầu sách BOOK, 1 tạp chí, 1 ebook, 1 báo cáo nghiên cứu), 173 tác giả, 20 nhà xuất bản, 152 bản sao, 10 phiếu mượn |
 
 ## Ghi chú
 

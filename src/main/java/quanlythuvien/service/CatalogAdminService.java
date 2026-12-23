@@ -85,10 +85,12 @@ public final class CatalogAdminService {
     public void updateDocument(String documentId, DocumentForm form) {
         String id = DocumentFormValidator.requiredText(documentId,
                 "Mã tài liệu không được để trống");
-        if (documentWriteDao.findForm(id).isEmpty()) {
-            throw new LibraryException("Không tìm thấy tài liệu " + id);
-        }
+        DocumentForm current = documentWriteDao.findForm(id)
+                .orElseThrow(() -> new LibraryException("Không tìm thấy tài liệu " + id));
         DocumentFormValidator.validate(form);
+        if (!sameDocType(current.getDocType(), form.getDocType()) && copyDao.hasCopies(id)) {
+            throw new LibraryException("Không thể đổi loại tài liệu khi đã có bản sao");
+        }
         form.setDocumentId(id);
         try {
             documentWriteDao.update(id, form);
@@ -97,6 +99,11 @@ public final class CatalogAdminService {
         } catch (DataAccessException e) {
             throw SqlFailureTranslator.documentFailure(e).orElseThrow(() -> e);
         }
+    }
+
+    private static boolean sameDocType(String currentType, String updatedType) {
+        return currentType != null && updatedType != null
+                && currentType.trim().equalsIgnoreCase(updatedType.trim());
     }
 
     /**

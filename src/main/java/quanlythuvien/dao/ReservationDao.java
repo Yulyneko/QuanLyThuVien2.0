@@ -15,10 +15,10 @@ import java.util.Optional;
  * <p>
  * State changes ({@link #place}, {@link #cancel}, {@link #expireHolds}) take a
  * caller-owned transaction so the document lock, the availability count, the
- * hold timestamps and the status change commit or roll back together. The
- * schema procedure {@code sp_expire_reservation_holds()} stays the production
- * authority for {@code NOW()}-based expiry; the clock-aware statements below
- * are the reconciliation pass used by tests and by the application sweep.
+ * state change commit or roll back together. The schema procedure
+ * {@code sp_expire_reservation_holds(p_now)} receives the caller clock as its
+ * only time source, so the database sweep and the clock-aware reconciliation
+ * statements below agree in tests and in production.
  * </p>
  */
 public interface ReservationDao {
@@ -146,13 +146,26 @@ public interface ReservationDao {
     Optional<String> findRole(Connection connection, String personId) throws SQLException;
 
     /**
-     * Calls {@code sp_expire_reservation_holds()}, the database's own
-     * {@code NOW()}-based sweep.
+     * Calls {@code sp_expire_reservation_holds(p_now)} with the caller clock:
+     * expires overdue holds, releases orphaned {@code RESERVED} copies and
+     * assigns the next hold deadline from the same timestamp.
      *
      * @param connection transaction connection
+     * @param now        caller clock
      * @throws SQLException when the procedure fails
      */
-    void expireProcedure(Connection connection) throws SQLException;
+    void expireProcedure(Connection connection, LocalDateTime now) throws SQLException;
+
+    /**
+     * Moves {@code RESERVED} copies of a document back to {@code AVAILABLE}
+     * once no pending reservation remains for that document.
+     *
+     * @param connection transaction connection
+     * @param documentId document primary key
+     * @return number of copies released
+     * @throws SQLException when the update fails
+     */
+    int releaseReservedCopies(Connection connection, String documentId) throws SQLException;
 
     /**
      * Assigns a hold deadline to the oldest pending reservation of every
@@ -201,9 +214,11 @@ public interface ReservationDao {
      *
      * @param reservationId reservation primary key
      * @param readerId      owning reader
+     * @param documentId    reserved document
      * @param status        current status
      */
-    record ReservationSnapshot(String reservationId, String readerId, ReservationStatus status) {
+    record ReservationSnapshot(String reservationId, String readerId, String documentId,
+                               ReservationStatus status) {
     }
 
     /**

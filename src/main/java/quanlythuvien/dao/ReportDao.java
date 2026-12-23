@@ -23,12 +23,54 @@ public interface ReportDao {
     List<TopBook> topBooks(int limit);
 
     /**
+     * One page of the top-books report.
+     *
+     * @param limit  maximum rows on the page
+     * @param offset number of leading rows to skip, non-negative
+     * @return rows ordered by loan count descending, then title and id
+     */
+    default List<TopBook> topBooksPage(int limit, int offset) {
+        return slice(topBooks(limit + offset), limit, offset);
+    }
+
+    /**
+     * Total number of documents in the top-books report.
+     *
+     * @return row count of the full report
+     */
+    default long countTopBooks() {
+        return topBooks(Integer.MAX_VALUE).size();
+    }
+
+    /**
      * Loans whose due date is before the supplied date and that are still out.
      *
      * @param today current date from the service clock
      * @return rows ordered by due date and loan id
      */
     List<OverdueLoan> overdue(LocalDate today);
+
+    /**
+     * One page of the overdue report.
+     *
+     * @param today  current date from the service clock
+     * @param limit  maximum rows on the page
+     * @param offset number of leading rows to skip, non-negative
+     * @return rows ordered by due date and loan id
+     */
+    default List<OverdueLoan> overduePage(LocalDate today, int limit, int offset) {
+        return slice(overdue(today), limit, offset);
+    }
+
+    /**
+     * Total number of overdue loans for the supplied date.
+     *
+     * @param today current date from the service clock
+     * @return row count of the full overdue report
+     */
+    default long countOverdue(LocalDate today) {
+        return overdue(today).size();
+    }
 
     /**
      * Readers with the most loans.
@@ -44,6 +86,12 @@ public interface ReportDao {
      * @return rows ordered by title and document id
      */
     List<InventoryRow> inventory();
+
+    private static <T> List<T> slice(List<T> rows, int limit, int offset) {
+        int from = Math.min(Math.max(offset, 0), rows.size());
+        int to = Math.min(from + Math.max(limit, 0), rows.size());
+        return rows.subList(from, to);
+    }
 
     /**
      * One row of the top-books report.

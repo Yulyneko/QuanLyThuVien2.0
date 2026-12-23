@@ -1,48 +1,31 @@
 package quanlythuvien.service;
 
-import quanlythuvien.util.DatabaseConnection;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import quanlythuvien.dao.ConnectionProvider;
+import quanlythuvien.model.Role;
 
-import javax.crypto.SecretKeyFactory;
-import javax.crypto.spec.PBEKeySpec;
-import java.security.GeneralSecurityException;
-import java.security.MessageDigest;
-import java.security.SecureRandom;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
-import java.util.Base64;
+import java.util.Objects;
 
 /**
  * Authentication Service - Login with PBKDF2 password hashing.
  * <p>
- * Anti-Slop Rules applied:
- * - Rule #3: Plan before build - clear method contracts
- * - Rule #6: Let agents test - pure functions for hashing, testable login logic
- * - Rule #7: Fight slop with lint - no System.out, use SLF4J
- * - Rule #12: Human review matters - explicit null handling, no silent failures
+ * Password hashing runs outside the database connection so a slow hash never
+ * holds a pooled connection. A missing, inactive or locked account still pays
+ * for one dummy PBKDF2 verification, which keeps the failure time close to a
+ * wrong password and makes username enumeration by timing harder. Login
+ * outcomes are logged via SLF4J and failures are explicit instead of being
+ * swallowed.
  * </p>
  */
 public class AuthService {
 
     private static final Logger log = LoggerFactory.getLogger(AuthService.class);
-
-    // PBKDF2 Constants
-    private static final String PBKDF2_ALGORITHM = "PBKDF2WithHmacSHA256";
-    private static final int PBKDF2_ITERATIONS = 600_000; // OWASP 2024 recommendation
-    private static final int PBKDF2_KEY_LENGTH = 256;
-    private static final int SALT_LENGTH = 16;
-    private static final String HASH_FORMAT = "pbkdf2_sha256$%d$%s$%s";
-
-    // HASH_FORMAT layout: pbkdf2_sha256$iterations$saltB64$hashB64
-    private static final int PBKDF2_PART_COUNT = 4;
-    private static final int PBKDF2_ITERATIONS_INDEX = 1;
-    private static final int PBKDF2_SALT_INDEX = 2;
-    private static final int PBKDF2_HASH_INDEX = 3;
-    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     // SQL Queries
     private static final String FIND_USER = """
@@ -53,12 +36,14 @@ public class AuthService {
             WHERE p.username = ?
             """;
 
+    // ADMIN accounts still count failures and log them, but are never locked
+    // out by failed logins (locked_until is cleared to NULL).
     private static final String MARK_FAILED = """
             UPDATE person
             SET failed_login_count = failed_login_count + 1,
-                locked_until = CASE WHEN failed_login_count + 1 >= 5
-                                    THEN DATE_ADD(NOW(), INTERVAL 15 MINUTE)
-                                    ELSE locked_until END
+                locked_until = CASE WHEN `role` = 'ADMIN' THEN NULL
+                                    WHEN failed_login_count + 1 >= 5
+                                    THEN ? ELSE locked_until END
             WHERE id = ?
             """;
 
@@ -67,6 +52,36 @@ public class AuthService {
             """;
 
     private static final String UNLOCK_EXPIRED = "CALL sp_unlock_expired_accounts()";
+
+    // Valid PBKDF2 hash used only to spend the same CPU time on unknown accounts.
+    private static final String DUMMY_HASH = "pbkdf2_sha256$600000$"
+            + "dHV2aWVuLWR1bW15LXNhbHQ=$VRlqmim4gtqqm+CMm7iKL2Ln30SrYwXm8bHTJ0WlnPg=";
+
+    private static final long LOCK_MINUTES = 15;
+
+    private final ConnectionProvider connectionProvider;
+    private final ClockProvider clock;
+
+    /**
+     * Creates the service with an injected connection source and the system
+     * clock.
+     *
+     * @param connectionProvider source of JDBC connections
+     */
+    public AuthService(ConnectionProvider connectionProvider) {
+        this(connectionProvider, ClockProvider.system());
+    }
+
+    /**
+     * Creates the service with an injected connection source and clock.
+     *
+     * @param connectionProvider source of JDBC connections
+     * @param clock              clock used to compare lock timestamps
+     */
+    public AuthService(ConnectionProvider connectionProvider, ClockProvider clock) {
+        this.connectionProvider = Objects.requireNonNull(connectionProvider, "connectionProvider");
+        this.clock = Objects.requireNonNull(clock, "clock");
+    }
 
     /**
      * Login result with user identity.
@@ -93,8 +108,41 @@ public class AuthService {
         // Auto-unlock expired accounts
         unlockExpiredAccounts();
 
-        try (Connection conn = DatabaseConnection.getInstance().getConnection()) {
-            return authenticateUser(conn, username, password);
+        try {
+            UserRow user = findUser(username);
+            if (user == null) {
+                verifyDummy(password);
+                log.debug("Login failed: user not found - {}", username);
+                return null;
+            }
+            if (!user.readerActive()) {
+                verifyDummy(password);
+                log.warn("Login failed: reader inactive - {}", username);
+                return null;
+            }
+            if (!isAdmin(user.role()) && isAccountLocked(user.lockedUntil())) {
+                verifyDummy(password);
+                log.warn("Login failed: account locked - {}", username);
+                return null;
+            }
+            if (!verifyPassword(user.passwordHash(), password)) {
+                markFailedLogin(user.id());
+                if (isAdmin(user.role())) {
+                    log.warn("Login failed: invalid password - {} (ADMIN accounts are not locked)",
+                            username);
+                } else {
+                    log.debug("Login failed: invalid password - {}", username);
+                }
+                return null;
+            }
+            resetFailedAttempts(user.id());
+            return new LoginResult(
+                    user.id(),
+                    user.username(),
+                    user.fullName(),
+                    user.role(),
+                    user.personType()
+            );
         } catch (SQLException e) {
             log.error("Database connection failed during login", e);
             return null;
@@ -111,7 +159,7 @@ public class AuthService {
     }
 
     private void unlockExpiredAccounts() {
-        try (Connection conn = DatabaseConnection.getInstance().getConnection();
+        try (Connection conn = connectionProvider.getConnection();
              PreparedStatement ps = conn.prepareStatement(UNLOCK_EXPIRED)) {
             ps.execute();
         } catch (SQLException e) {
@@ -119,153 +167,90 @@ public class AuthService {
         }
     }
 
-    private LoginResult authenticateUser(Connection conn, String username, String password) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement(FIND_USER)) {
+    private UserRow findUser(String username) throws SQLException {
+        try (Connection conn = connectionProvider.getConnection();
+             PreparedStatement ps = conn.prepareStatement(FIND_USER)) {
             ps.setString(1, username);
-
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) {
-                    log.debug("Login failed: user not found - {}", username);
                     return null;
                 }
-
-                String id = rs.getString("id");
-
-                // Check reader active status
-                if (!isReaderActive(rs)) {
-                    log.warn("Login failed: reader inactive - {}", username);
-                    return null;
-                }
-
-                // Check account lock
-                if (isAccountLocked(rs)) {
-                    log.warn("Login failed: account locked - {}", username);
-                    return null;
-                }
-
-                // Verify password
-                String storedHash = rs.getString("password_hash");
-                if (!verifyPassword(storedHash, password)) {
-                    markFailedLogin(conn, id);
-                    log.debug("Login failed: invalid password - {}", username);
-                    return null;
-                }
-
-                // Success - reset failed attempts
-                resetFailedAttempts(conn, id);
-
-                return new LoginResult(
-                        id,
+                boolean active = rs.getBoolean("active");
+                boolean readerActive = rs.wasNull() || active;
+                return new UserRow(
+                        rs.getString("id"),
                         rs.getString("username"),
                         rs.getString("full_name"),
                         rs.getString("role"),
-                        rs.getString("person_type")
+                        rs.getString("person_type"),
+                        rs.getString("password_hash"),
+                        readerActive,
+                        rs.getObject("locked_until", LocalDateTime.class)
                 );
             }
         }
     }
 
-    private boolean isReaderActive(ResultSet rs) throws SQLException {
-        Boolean active = rs.getBoolean("active");
-        return rs.wasNull() || active; // Null = not a reader (librarian/admin), true = active reader
+    private boolean isAccountLocked(LocalDateTime lockedUntil) {
+        return lockedUntil != null && lockedUntil.isAfter(clock.localDateTime());
     }
 
-    private boolean isAccountLocked(ResultSet rs) throws SQLException {
-        LocalDateTime locked = rs.getObject("locked_until", LocalDateTime.class);
-        return locked != null && locked.isAfter(LocalDateTime.now());
+    private static boolean isAdmin(String role) {
+        return Role.ADMIN.name().equals(role);
     }
 
-    private void markFailedLogin(Connection conn, String userId) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement(MARK_FAILED)) {
-            ps.setString(1, userId);
+    private static void verifyDummy(String password) {
+        PasswordHasher.verify(DUMMY_HASH, password);
+    }
+
+    private void markFailedLogin(String userId) throws SQLException {
+        try (Connection conn = connectionProvider.getConnection();
+             PreparedStatement ps = conn.prepareStatement(MARK_FAILED)) {
+            ps.setObject(1, clock.localDateTime().plusMinutes(LOCK_MINUTES));
+            ps.setString(2, userId);
             ps.executeUpdate();
         }
     }
 
-    private void resetFailedAttempts(Connection conn, String userId) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement(RESET_FAILED)) {
+    private void resetFailedAttempts(String userId) throws SQLException {
+        try (Connection conn = connectionProvider.getConnection();
+             PreparedStatement ps = conn.prepareStatement(RESET_FAILED)) {
             ps.setString(1, userId);
             ps.executeUpdate();
         }
     }
-
-    // ========== Password Hashing (Pure Functions - Rule #6: Testable) ==========
 
     /**
-     * Hash a raw password using PBKDF2.
+     * Hashes a raw password using PBKDF2.
      *
-     * @param rawPassword Raw password (non-null)
-     * @return Formatted hash: pbkdf2_sha256$iterations$saltB64$hashB64
-     * @throws IllegalArgumentException if rawPassword is null
+     * @param rawPassword raw password, must not be null
+     * @return formatted hash: pbkdf2_sha256$iterations$saltB64$hashB64
+     * @throws IllegalArgumentException when the raw password is null
      */
     public String hashPassword(String rawPassword) {
-        if (rawPassword == null) {
-            throw new IllegalArgumentException("Password cannot be null");
-        }
-
-        try {
-            byte[] salt = generateSalt();
-            byte[] hash = pbkdf2(rawPassword.toCharArray(), salt);
-
-            String saltB64 = Base64.getEncoder().encodeToString(salt);
-            String hashB64 = Base64.getEncoder().encodeToString(hash);
-
-            return String.format(HASH_FORMAT, PBKDF2_ITERATIONS, saltB64, hashB64);
-        } catch (GeneralSecurityException e) {
-            throw new IllegalStateException("Password hashing failed", e);
-        }
+        return PasswordHasher.hash(rawPassword);
     }
 
     /**
-     * Verify a raw password against stored hash.
+     * Verifies a raw password against a stored hash.
      *
-     * @param storedHash Hash from database (format: pbkdf2_sha256$iterations$saltB64$hashB64)
-     * @param rawPassword Raw password to verify
-     * @return true if matches
+     * @param storedHash  hash from the database
+     * @param rawPassword raw password to verify
+     * @return true when it matches
      */
     public boolean verifyPassword(String storedHash, String rawPassword) {
-        if (storedHash == null || rawPassword == null) {
-            return false;
-        }
-
-        try {
-            String[] parts = storedHash.split("\\$");
-            if (parts.length != PBKDF2_PART_COUNT || !"pbkdf2_sha256".equals(parts[0])) {
-                log.warn("Invalid hash format: {}", storedHash);
-                return false;
-            }
-
-            int iterations = Integer.parseInt(parts[PBKDF2_ITERATIONS_INDEX]);
-            byte[] salt = Base64.getDecoder().decode(parts[PBKDF2_SALT_INDEX]);
-            byte[] expectedHash = Base64.getDecoder().decode(parts[PBKDF2_HASH_INDEX]);
-
-            byte[] actualHash = pbkdf2(rawPassword.toCharArray(), salt, iterations);
-
-            // Constant-time comparison
-            return MessageDigest.isEqual(expectedHash, actualHash);
-        } catch (GeneralSecurityException | IllegalArgumentException e) {
-            log.debug("Password verification failed", e);
-            return false;
-        }
+        return PasswordHasher.verify(storedHash, rawPassword);
     }
 
-    private byte[] generateSalt() {
-        byte[] salt = new byte[SALT_LENGTH];
-        SECURE_RANDOM.nextBytes(salt);
-        return salt;
-    }
-
-    private byte[] pbkdf2(char[] password, byte[] salt) throws GeneralSecurityException {
-        return pbkdf2(password, salt, PBKDF2_ITERATIONS);
-    }
-
-    private byte[] pbkdf2(char[] password, byte[] salt, int iterations) throws GeneralSecurityException {
-        PBEKeySpec spec = new PBEKeySpec(password, salt, iterations, PBKDF2_KEY_LENGTH);
-        try {
-            SecretKeyFactory factory = SecretKeyFactory.getInstance(PBKDF2_ALGORITHM);
-            return factory.generateSecret(spec).getEncoded();
-        } finally {
-            spec.clearPassword(); // Clear sensitive data from memory
-        }
+    private record UserRow(
+            String id,
+            String username,
+            String fullName,
+            String role,
+            String personType,
+            String passwordHash,
+            boolean readerActive,
+            LocalDateTime lockedUntil
+    ) {
     }
 }

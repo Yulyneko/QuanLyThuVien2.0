@@ -75,7 +75,9 @@ class ReportServletTest {
                 TODAY.minusDays(2), LoanStatus.BORROWED, 2);
         when(request.getPathInfo()).thenReturn("/overdue");
         when(request.getRequestDispatcher("/WEB-INF/views/report/overdue.jsp")).thenReturn(dispatcher);
-        when(reportDao.overdue(TODAY)).thenReturn(List.of(row));
+        when(reportDao.countOverdue(TODAY)).thenReturn(1L);
+        when(reportDao.overduePage(TODAY, ReportService.DEFAULT_PAGE_SIZE, 0))
+                .thenReturn(List.of(row));
 
         new StubReportServlet(reportService).doGet(request, response);
 

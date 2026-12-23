@@ -87,7 +87,7 @@
             dùng được nhiều lần. Mỗi ngày bạn được đổi mã một lần; mã cũ mất hiệu lực ngay
             sau khi đổi.</p>
         <c:if test="${not empty readerCode}">
-            <p class="qr-token"><strong><c:out value="${readerCode}"/></strong></p>
+            <p class="reader-code"><strong><c:out value="${readerCode}"/></strong></p>
         </c:if>
         <c:if test="${not empty codeError}">
             <p class="badge out"><c:out value="${codeError}"/></p>

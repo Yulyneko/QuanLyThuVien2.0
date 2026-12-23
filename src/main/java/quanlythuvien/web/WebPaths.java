@@ -35,7 +35,7 @@ public final class WebPaths {
     private static final List<String> PROTECTED_PREFIXES =
             List.of(ADMIN_PREFIX, LIBRARIAN_PREFIX, READER_PREFIX);
     private static final List<String> PUBLIC_ASSET_PREFIXES =
-            List.of("/css", "/js", "/images");
+            List.of("/assets");
 
     private WebPaths() {
     }

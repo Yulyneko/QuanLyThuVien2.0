@@ -5,6 +5,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import quanlythuvien.model.PurchaseItem;
 import quanlythuvien.model.PurchaseState;
+import quanlythuvien.model.Role;
 import quanlythuvien.service.LibraryException;
 
 import java.math.BigDecimal;
@@ -334,6 +335,18 @@ class JdbcPurchaseOrderDaoTest {
         assertThat(dao.supplierExists(connection.proxy(Connection.class), SUPPLIER_ID)).isTrue();
         assertThat(preparedSql()).containsExactly("SELECT id FROM supplier WHERE id = ?");
         assertThat(statement.calls("setString").get(0)).containsExactly(1, SUPPLIER_ID);
+    }
+
+    @Test
+    @DisplayName("actorRole doc vai tro tu bang person")
+    void actorRole_ReadsStoredRole() throws Exception {
+        columns.put("role", "ADMIN");
+        resultSet.sequence("next", true, false);
+
+        assertThat(dao.actorRole(connection.proxy(Connection.class), ADMIN))
+                .contains(Role.ADMIN);
+        assertThat(preparedSql()).containsExactly("SELECT `role` FROM person WHERE id = ?");
+        assertThat(statement.calls("setString").get(0)).containsExactly(1, ADMIN);
     }
 
     @Test

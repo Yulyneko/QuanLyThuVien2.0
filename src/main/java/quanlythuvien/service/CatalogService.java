@@ -20,8 +20,8 @@ import java.util.Optional;
  */
 public final class CatalogService {
 
-    /** Page size used by the catalog list. */
-    public static final int DEFAULT_PAGE_SIZE = 10;
+    /** Page size used by the catalog list (large covers, five rows per page). */
+    public static final int DEFAULT_PAGE_SIZE = 5;
 
     /** Upper bound that keeps {@code (page - 1) * size} inside {@code int}. */
     public static final int MAX_PAGE = 10_000;

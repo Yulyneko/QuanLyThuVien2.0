@@ -21,11 +21,11 @@ import java.util.Set;
  * <p>
  * {@link #place} locks the document row before counting copies, so two readers
  * cannot both slip past the availability check. {@link #expireHolds} runs the
- * schema procedure first ({@code NOW()} authority) and then reconciles with the
- * injected {@link ClockProvider}: the oldest open reservation of a document
- * with an available copy receives a 72-hour deadline, and pending holds past
- * their deadline become {@code EXPIRED}. Both passes are parameterized and
- * idempotent.
+ * schema procedure and the reconciliation statements with the injected
+ * {@link ClockProvider}: overdue holds become {@code EXPIRED}, the oldest open
+ * reservation of a document with a ready copy receives a 72-hour deadline,
+ * and the following reservation takes over when that deadline passes. Both
+ * passes use the same clock and are idempotent.
  * </p>
  */
 public final class ReservationService {
@@ -113,22 +113,25 @@ public final class ReservationService {
             if (reservationDao.cancel(connection, id) == 0) {
                 throw new LibraryException("Không thể huỷ đặt trước");
             }
+            reservationDao.releaseReservedCopies(connection, snapshot.documentId());
             return null;
         });
         log.info("Reservation {} cancelled by {}", id, actor);
     }
 
     /**
-     * Runs the database sweep and then the clock reconciliation pass.
+     * Runs the 72-hour hold reconciliation pass in Java: expires overdue holds
+     * and then assigns the next hold deadline per document. The schema
+     * procedure is intentionally not called here to keep a single writer.
      *
-     * @return number of holds expired by the reconciliation pass
+     * @return number of holds expired
      */
     public int expireHolds() {
         int expired = reservationDao.inTransaction(connection -> {
             LocalDateTime now = clock.localDateTime();
-            reservationDao.expireProcedure(connection);
+            int expiredCount = reservationDao.expireDue(connection, now);
             reservationDao.assignHolds(connection, now.plusHours(HOLD_HOURS));
-            return reservationDao.expireDue(connection, now);
+            return expiredCount;
         });
         log.info("Reservation sweep expired {} hold(s)", expired);
         return expired;

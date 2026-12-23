@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import quanlythuvien.model.DocumentForm;
+import quanlythuvien.service.LibraryException;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -74,17 +75,51 @@ class JdbcDocumentWriteDaoTest {
     }
 
     @Test
-    @DisplayName("creating a magazine writes document_item and clears any author links")
+    @DisplayName("creating a magazine writes document_item and magazine_detail, no book detail")
     void create_WithMagazine_WritesNoBookDetail() {
         DocumentForm form = bookForm();
         form.setDocType("MAGAZINE");
+        form.setIssueNumber("12");
+        form.setFrequency("Hàng tháng");
         statement.sequence("executeUpdate", 1);
 
         dao.create(form);
 
-        assertThat(statement.count("executeUpdate")).isEqualTo(2);
-        assertThat(preparedSql()).noneMatch(sql -> sql.contains("book_detail"));
+        assertThat(statement.count("executeUpdate")).isEqualTo(3);
+        assertThat(preparedSql()).noneMatch(sql -> sql.contains("INTO book_detail")
+                || sql.contains("FROM book_detail"));
+        assertThat(preparedSql()).anyMatch(sql -> sql.contains("INSERT INTO magazine_detail"));
         assertThat(connection.count("commit")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("creating an ebook and a research report writes their detail tables")
+    void create_WithEbookAndReport_WritesTheirDetailTables() {
+        DocumentForm ebook = bookForm();
+        ebook.setDocType("EBOOK");
+        ebook.setFileFormat("PDF");
+        ebook.setFileSizeMb("12.5");
+        ebook.setDownloadLink("https://example.test/book.pdf");
+        statement.sequence("executeUpdate", 1);
+
+        dao.create(ebook);
+
+        assertThat(preparedSql()).anyMatch(sql -> sql.contains("INSERT INTO ebook_detail"));
+        assertThat(preparedSql()).noneMatch(sql -> sql.contains("INTO book_detail")
+                || sql.contains("FROM book_detail"));
+
+        DocumentForm report = bookForm();
+        report.setDocType("RESEARCH_REPORT");
+        report.setInstitution("Đại học Đà Nẵng");
+        report.setResearchField("Công nghệ thông tin");
+        statement = FakeJdbc.create();
+        connection.on("prepareStatement", args -> statement.proxy(PreparedStatement.class));
+
+        dao.create(report);
+
+        assertThat(preparedSql()).anyMatch(sql -> sql.contains("INSERT INTO research_report_detail"));
+        assertThat(statement.calls("setString")).anyMatch(args -> args.length == 2
+                && "Đại học Đà Nẵng".equals(args[1]));
     }
 
     @Test
@@ -111,8 +146,9 @@ class JdbcDocumentWriteDaoTest {
 
         dao.update("DOC1", bookForm());
 
-        assertThat(statement.count("executeUpdate")).isEqualTo(3);
+        assertThat(statement.count("executeUpdate")).isEqualTo(6);
         assertThat(preparedSql()).anyMatch(sql -> sql.contains("DELETE FROM document_author"));
+        assertThat(preparedSql()).noneMatch(sql -> sql.contains("DELETE FROM book_detail"));
         assertThat(connection.count("commit")).isEqualTo(1);
     }
 
@@ -143,6 +179,40 @@ class JdbcDocumentWriteDaoTest {
         dao.update("DOC1", form);
 
         assertThat(preparedSql()).anyMatch(sql -> sql.contains("DELETE FROM book_detail"));
+        assertThat(preparedSql()).anyMatch(sql -> sql.contains("INSERT INTO magazine_detail"));
+    }
+
+    @Test
+    @DisplayName("changing doc_type is rejected when the document already has copies")
+    void update_ChangingTypeWithCopies_Rejected() {
+        resultSet.sequence("next", true, true);
+        resultSet.on("getString", args -> "BOOK");
+        resultSet.on("getInt", args -> 1);
+        DocumentForm form = bookForm();
+        form.setDocType("EBOOK");
+
+        assertThatThrownBy(() -> dao.update("DOC1", form))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Không thể đổi loại tài liệu khi đã có bản sao");
+        assertThat(connection.count("rollback")).isEqualTo(1);
+        assertThat(connection.count("commit")).isZero();
+        assertThat(preparedSql()).noneMatch(sql -> sql.startsWith("UPDATE document_item"));
+    }
+
+    @Test
+    @DisplayName("changing doc_type is allowed when the document has no copies")
+    void update_ChangingTypeWithoutCopies_Allowed() {
+        resultSet.sequence("next", true, true);
+        resultSet.on("getString", args -> "BOOK");
+        resultSet.on("getInt", args -> 0);
+        statement.sequence("executeUpdate", 1);
+        DocumentForm form = bookForm();
+        form.setDocType("EBOOK");
+
+        dao.update("DOC1", form);
+
+        assertThat(preparedSql()).anyMatch(sql -> sql.startsWith("UPDATE document_item"));
+        assertThat(connection.count("commit")).isEqualTo(1);
     }
 
     @Test
@@ -185,11 +255,13 @@ class JdbcDocumentWriteDaoTest {
                 case "loan_policy_id" -> "LP1";
                 case "description" -> "Giáo trình";
                 case "isbn" -> "978-1";
+                case "edition" -> "2";
                 default -> null;
             };
         });
         resultSet.on("getInt", args -> "publish_year".equals(args[0]) ? 2020 : 320);
-        resultSet.result("getBigDecimal", new BigDecimal("150000.00"));
+        resultSet.on("getBigDecimal", args -> "price".equals(args[0])
+                ? new BigDecimal("150000.00") : null);
         resultSet.result("wasNull", false);
 
         Optional<DocumentForm> form = dao.findForm("DOC1");
@@ -200,6 +272,9 @@ class JdbcDocumentWriteDaoTest {
         assertThat(form.get().getPublishYear()).isEqualTo("2020");
         assertThat(form.get().getPrice()).isEqualTo("150000.00");
         assertThat(form.get().getPageCount()).isEqualTo("320");
+        assertThat(form.get().getEdition()).isEqualTo("2");
+        assertThat(form.get().getIssueNumber()).isNull();
+        assertThat(form.get().getFileSizeMb()).isNull();
         assertThat(statement.calls("setString").get(0)).containsExactly(1, "DOC1");
     }
 

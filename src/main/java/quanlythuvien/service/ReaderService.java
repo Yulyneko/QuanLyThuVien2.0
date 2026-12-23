@@ -9,14 +9,12 @@ import quanlythuvien.model.ReaderForm;
 import quanlythuvien.model.ReaderProfile;
 import quanlythuvien.model.ReaderType;
 
-import java.time.LocalDate;
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeParseException;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.regex.Pattern;
 
 /**
  * Reader quota, lock and profile rules.
@@ -41,16 +39,10 @@ public final class ReaderService {
     /** Rejection shown when the reader already holds the maximum number of books. */
     static final String QUOTA_MESSAGE = "Độc giả đã hết hạn mức mượn";
 
+    /** Rejection shown when the reader still owes an unpaid fine. */
+    static final String UNPAID_FINE_MESSAGE = "Độc giả còn phạt chưa thanh toán";
+
     private static final int FIRST_PAGE = 1;
-    private static final int MIN_MEMBERSHIP_YEAR = 1900;
-    private static final int MAX_USERNAME_LENGTH = 50;
-    private static final int MAX_FULL_NAME_LENGTH = 100;
-    private static final int MAX_EMAIL_LENGTH = 100;
-    private static final int MAX_PHONE_LENGTH = 20;
-    private static final int MAX_ADDRESS_LENGTH = 255;
-    private static final int MAX_CARD_LENGTH = 20;
-    private static final Pattern EMAIL_PATTERN =
-            Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
 
     private final PersonDao personDao;
     private final ReaderDao readerDao;
@@ -69,7 +61,8 @@ public final class ReaderService {
     }
 
     /**
-     * Counts loans still out: status {@code BORROWED} or {@code OVERDUE}.
+     * Counts loans still out: status {@code BORROWED}, {@code OVERDUE} or
+     * {@code PENDING_INSPECTION}.
      *
      * @param readerId person primary key
      * @return active loan count
@@ -79,6 +72,21 @@ public final class ReaderService {
             return 0;
         }
         return readerDao.activeLoanCount(readerId.trim());
+    }
+
+    /**
+     * Active loan count on a caller-owned connection.
+     *
+     * @param connection caller-owned connection
+     * @param readerId   person primary key
+     * @return active loan count
+     * @throws SQLException when the query fails
+     */
+    int currentLoans(Connection connection, String readerId) throws SQLException {
+        if (readerId == null || readerId.isBlank()) {
+            return 0;
+        }
+        return readerDao.activeLoanCount(connection, readerId.trim());
     }
 
     /**
@@ -115,10 +123,35 @@ public final class ReaderService {
      */
     Optional<String> borrowBlockReason(ReaderProfile reader) {
         Objects.requireNonNull(reader, "reader");
+        return blockReason(reader, currentLoans(reader.getPersonId()),
+                readerDao.countUnpaidFines(reader.getPersonId()));
+    }
+
+    /**
+     * Same block reasons as {@link #borrowBlockReason(ReaderProfile)}, reading
+     * loans and fines on the caller-owned transaction connection.
+     *
+     * @param connection caller-owned connection
+     * @param reader     loaded reader profile
+     * @return the Vietnamese rejection message, or empty when borrowing is allowed
+     * @throws SQLException when a query fails
+     */
+    Optional<String> borrowBlockReason(Connection connection, ReaderProfile reader)
+            throws SQLException {
+        Objects.requireNonNull(reader, "reader");
+        return blockReason(reader, currentLoans(connection, reader.getPersonId()),
+                readerDao.countUnpaidFines(connection, reader.getPersonId()));
+    }
+
+    private Optional<String> blockReason(ReaderProfile reader, int activeLoans,
+                                         long unpaidFines) {
         if (!reader.isActive() || isAccountLocked(reader)) {
             return Optional.of(LOCKED_CARD_MESSAGE);
         }
-        return currentLoans(reader.getPersonId()) >= quotaOf(reader)
+        if (unpaidFines > 0L) {
+            return Optional.of(UNPAID_FINE_MESSAGE);
+        }
+        return activeLoans >= quotaOf(reader)
                 ? Optional.of(QUOTA_MESSAGE)
                 : Optional.empty();
     }
@@ -169,6 +202,21 @@ public final class ReaderService {
     }
 
     /**
+     * Loads a reader profile on a caller-owned connection.
+     *
+     * @param connection caller-owned connection
+     * @param personId   person primary key
+     * @return the profile, or empty when the id is blank or unknown
+     * @throws SQLException when the query fails
+     */
+    Optional<ReaderProfile> profile(Connection connection, String personId) throws SQLException {
+        if (personId == null || personId.isBlank()) {
+            return Optional.empty();
+        }
+        return personDao.find(connection, personId.trim());
+    }
+
+    /**
      * One page of the reader's loan history.
      *
      * @param readerId person primary key
@@ -197,7 +245,7 @@ public final class ReaderService {
      * @throws LibraryException when a field is invalid or a unique key is taken
      */
     public String create(ReaderForm form) {
-        validate(form, true);
+        ReaderFormValidator.validate(form, true, clock);
         form.setPasswordHash(passwords.apply(form.getPassword(), true));
         try {
             return readerDao.create(form, quotaOf(form));
@@ -217,7 +265,7 @@ public final class ReaderService {
     public void update(String personId, ReaderForm form, String actorId) {
         String id = requiredText(personId, "Mã độc giả không được để trống");
         form.setPersonId(id);
-        validate(form, false);
+        ReaderFormValidator.validate(form, false, clock);
         form.setPasswordHash(passwords.apply(form.getPassword(), false));
         if (!form.isActivePresent()) {
             personDao.find(id).ifPresent(current -> form.setActive(current.isActive()));
@@ -241,77 +289,6 @@ public final class ReaderService {
     private boolean isAccountLocked(ReaderProfile profile) {
         LocalDateTime lockedUntil = profile.getLockedUntil();
         return lockedUntil != null && lockedUntil.isAfter(clock.localDateTime());
-    }
-
-    private void validate(ReaderForm form, boolean creating) {
-        Objects.requireNonNull(form, "form");
-        form.setFullName(requiredText(form.getFullName(), "Họ tên không được để trống"));
-        if (form.getFullName().length() > MAX_FULL_NAME_LENGTH) {
-            throw new LibraryException("Họ tên tối đa " + MAX_FULL_NAME_LENGTH + " ký tự");
-        }
-        if (creating) {
-            form.setUsername(requiredText(form.getUsername(),
-                    "Tên đăng nhập không được để trống"));
-            if (form.getUsername().length() > MAX_USERNAME_LENGTH) {
-                throw new LibraryException("Tên đăng nhập tối đa " + MAX_USERNAME_LENGTH + " ký tự");
-            }
-        }
-        form.setCardNumber(requiredText(form.getCardNumber(), "Mã thẻ không được để trống"));
-        if (form.getCardNumber().length() > MAX_CARD_LENGTH) {
-            throw new LibraryException("Mã thẻ tối đa " + MAX_CARD_LENGTH + " ký tự");
-        }
-        form.setEmail(normalizeEmail(form.getEmail()));
-        form.setPhone(limitedText(form.getPhone(), MAX_PHONE_LENGTH, "Số điện thoại"));
-        form.setAddress(limitedText(form.getAddress(), MAX_ADDRESS_LENGTH, "Địa chỉ"));
-        form.setReaderType(requiredText(form.getReaderType(),
-                "Loại độc giả không được để trống").toUpperCase(Locale.ROOT));
-        requireKnownType(form.getReaderType());
-        form.setMembershipDate(normalizeMembershipDate(form.getMembershipDate()));
-    }
-
-    private static void requireKnownType(String readerType) {
-        try {
-            ReaderType.valueOf(readerType);
-        } catch (IllegalArgumentException e) {
-            throw new LibraryException("Loại độc giả không hợp lệ", e);
-        }
-    }
-
-    private static String normalizeEmail(String rawEmail) {
-        String email = optionalText(rawEmail);
-        if (email == null) {
-            return null;
-        }
-        String normalized = email.toLowerCase(Locale.ROOT);
-        if (normalized.length() > MAX_EMAIL_LENGTH || !EMAIL_PATTERN.matcher(normalized).matches()) {
-            throw new LibraryException("Email không hợp lệ");
-        }
-        return normalized;
-    }
-
-    private String normalizeMembershipDate(String rawDate) {
-        String value = requiredText(rawDate, "Ngày cấp thẻ không được để trống");
-        LocalDate date;
-        try {
-            date = LocalDate.parse(value);
-        } catch (DateTimeParseException e) {
-            throw new LibraryException("Ngày cấp thẻ không hợp lệ", e);
-        }
-        if (date.isAfter(clock.today())) {
-            throw new LibraryException("Ngày cấp thẻ không được ở tương lai");
-        }
-        if (date.getYear() < MIN_MEMBERSHIP_YEAR) {
-            throw new LibraryException("Ngày cấp thẻ không hợp lệ");
-        }
-        return date.toString();
-    }
-
-    private static String limitedText(String value, int maxLength, String fieldName) {
-        String text = optionalText(value);
-        if (text != null && text.length() > maxLength) {
-            throw new LibraryException(fieldName + " tối đa " + maxLength + " ký tự");
-        }
-        return text;
     }
 
     private static String requiredText(String value, String message) {

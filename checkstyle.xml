@@ -3,7 +3,7 @@
         "https://checkstyle.org/dtds/configuration_1_3.dtd">
 
 <!--
-  Anti-Slop Checkstyle Config (Rule #7: deterministic tooling)
+  QuanLyThuVien Checkstyle Config
   Only "error" severity fails the build; "warning" is reported.
   Kept intentionally focused so the gate is meaningful, not noisy.
 -->
@@ -23,10 +23,10 @@
         <property name="ignorePattern" value="^package.*|^import.*|^.*https?://.*"/>
     </module>
 
-    <!-- Ban slop patterns at file level -->
+    <!-- Guard rails at file level -->
     <module name="RegexpSingleline">
         <property name="format" value="System\s*\.\s*(out|err)\s*\.\s*print"/>
-        <property name="message" value="Use SLF4J logger instead of System.out/err (Anti-Slop R7)"/>
+        <property name="message" value="Use SLF4J logger instead of System.out/err"/>
     </module>
     <module name="RegexpSingleline">
         <property name="format" value="\bprintStackTrace\s*\("/>
@@ -34,7 +34,7 @@
     </module>
     <module name="RegexpSingleline">
         <property name="format" value="catch\s*\(\s*(Exception|Throwable)\s+\w+\s*\)\s*\{\s*\}"/>
-        <property name="message" value="Empty catch block swallows errors (slop). Handle or rethrow."/>
+        <property name="message" value="Empty catch block swallows errors. Handle or rethrow."/>
     </module>
 
     <module name="TreeWalker">
@@ -68,7 +68,7 @@
             <property name="applyToPrivate" value="false"/>
         </module>
 
-        <!-- Complexity / size (anti-slop): warnings, not build breakers -->
+        <!-- Complexity / size: warnings, not build breakers -->
         <module name="CyclomaticComplexity">
             <property name="max" value="12"/>
             <property name="severity" value="warning"/>
@@ -86,7 +86,7 @@
             <property name="severity" value="warning"/>
         </module>
 
-        <!-- Anti-slop: magic numbers & TODOs -->
+        <!-- Magic numbers & TODOs -->
         <module name="MagicNumber">
             <property name="ignoreNumbers" value="-1,0,1,2,10,100,1000"/>
             <property name="severity" value="warning"/>

@@ -67,14 +67,23 @@ public final class JdbcPersonDao implements PersonDao {
         if (personId == null || personId.isBlank()) {
             return Optional.empty();
         }
-        try (Connection connection = connectionProvider.getConnection();
-             PreparedStatement statement = connection.prepareStatement(FIND_SQL)) {
+        try (Connection connection = connectionProvider.getConnection()) {
+            return find(connection, personId);
+        } catch (SQLException e) {
+            throw new DataAccessException(READ_ONE_FAILED, e);
+        }
+    }
+
+    @Override
+    public Optional<ReaderProfile> find(Connection connection, String personId) throws SQLException {
+        if (personId == null || personId.isBlank()) {
+            return Optional.empty();
+        }
+        try (PreparedStatement statement = connection.prepareStatement(FIND_SQL)) {
             statement.setString(1, personId);
             try (ResultSet resultSet = statement.executeQuery()) {
                 return resultSet.next() ? Optional.of(mapProfile(resultSet)) : Optional.empty();
             }
-        } catch (SQLException e) {
-            throw new DataAccessException(READ_ONE_FAILED, e);
         }
     }
 

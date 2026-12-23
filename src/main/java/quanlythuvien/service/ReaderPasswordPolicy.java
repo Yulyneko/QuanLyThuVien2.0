@@ -10,8 +10,6 @@ final class ReaderPasswordPolicy {
     /** Minimum raw password length enforced on create and on change. */
     static final int MIN_LENGTH = 8;
 
-    private final AuthService auth = new AuthService();
-
     /**
      * Validates the raw password and returns the hash to store.
      *
@@ -32,6 +30,6 @@ final class ReaderPasswordPolicy {
             throw new LibraryException(
                     "Mật khẩu phải có ít nhất " + MIN_LENGTH + " ký tự");
         }
-        return auth.hashPassword(rawPassword);
+        return PasswordHasher.hash(rawPassword);
     }
 }

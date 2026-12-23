@@ -48,9 +48,23 @@
                     </thead>
                     <tbody>
                     <c:forEach var="fine" items="${fines}">
+                        <c:url var="fineDetailUrl" value="/reader/fines/detail">
+                            <c:param name="fineId" value="${fine.fineId}"/>
+                        </c:url>
+                        <c:url var="loanDetailUrl" value="/reader/loans/detail">
+                            <c:param name="loanId" value="${fine.loanId}"/>
+                        </c:url>
                         <tr>
-                            <td><c:out value="${fine.fineId}"/></td>
-                            <td><c:out value="${fine.loanId}"/></td>
+                            <td>
+                                <a href="<c:out value='${fineDetailUrl}'/>">
+                                    <c:out value="${fine.fineId}"/>
+                                </a>
+                            </td>
+                            <td>
+                                <a href="<c:out value='${loanDetailUrl}'/>">
+                                    <c:out value="${fine.loanId}"/>
+                                </a>
+                            </td>
                             <td><c:out value="${fine.typeLabel}"/></td>
                             <td><c:out value="${fine.daysLate}"/></td>
                             <td><c:out value="${empty fine.damageLabel ? '-' : fine.damageLabel}"/></td>
@@ -132,9 +146,23 @@
                     <c:forEach var="fine" items="${fines.items}">
                         <c:url var="payAction" value="/librarian/fines"/>
                         <c:url var="waiveAction" value="/admin/fines/waive"/>
+                        <c:url var="fineDetailUrl" value="/librarian/fines/detail">
+                            <c:param name="fineId" value="${fine.fineId}"/>
+                        </c:url>
+                        <c:url var="loanDetailUrl" value="/librarian/loans/detail">
+                            <c:param name="loanId" value="${fine.loanId}"/>
+                        </c:url>
                         <tr>
-                            <td><c:out value="${fine.fineId}"/></td>
-                            <td><c:out value="${fine.loanId}"/></td>
+                            <td>
+                                <a href="<c:out value='${fineDetailUrl}'/>">
+                                    <c:out value="${fine.fineId}"/>
+                                </a>
+                            </td>
+                            <td>
+                                <a href="<c:out value='${loanDetailUrl}'/>">
+                                    <c:out value="${fine.loanId}"/>
+                                </a>
+                            </td>
                             <td>
                                 <c:out value="${fine.readerName}"/>
                                 <span class="muted">(<c:out value="${fine.cardNumber}"/>)</span>

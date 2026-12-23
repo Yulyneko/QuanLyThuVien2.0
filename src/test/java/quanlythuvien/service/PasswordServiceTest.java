@@ -7,6 +7,8 @@ import quanlythuvien.dao.FakeJdbc;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -69,36 +71,79 @@ class PasswordServiceTest {
         assertThat(connection.calls("prepareStatement"))
                 .extracting(args -> args[0])
                 .containsExactly(SELECT_HASH);
+        assertThat(connection.count("close")).isEqualTo(1);
     }
 
     @Test
     @DisplayName("stores a new hash when the current password matches")
     void change_CorrectCurrent_StoresNewHash() {
-        FakeJdbc select = FakeJdbc.create();
+        FakeJdbc read = readingConnection();
         FakeJdbc update = FakeJdbc.create();
         FakeJdbc audit = FakeJdbc.create();
-        FakeJdbc resultSet = FakeJdbc.create();
-        resultSet.result("next", Boolean.TRUE);
-        resultSet.result("getString", STORED);
-        select.result("executeQuery", resultSet.proxy(ResultSet.class));
         update.result("executeUpdate", 1);
-        FakeJdbc connection = FakeJdbc.create();
-        connection.on("prepareStatement", args -> {
-            if (SELECT_HASH.equals(args[0])) {
-                return select.proxy(PreparedStatement.class);
+        FakeJdbc write = FakeJdbc.create();
+        write.on("prepareStatement", args -> UPDATE_HASH.equals(args[0])
+                ? update.proxy(PreparedStatement.class)
+                : audit.proxy(PreparedStatement.class));
+        List<Connection> connections = List.of(
+                read.proxy(Connection.class), write.proxy(Connection.class));
+        AtomicInteger opened = new AtomicInteger();
+        StubAuth auth = new StubAuth("old-secret") {
+            @Override
+            public boolean verifyPassword(String storedHash, String rawPassword) {
+                assertThat(read.count("close")).isEqualTo(1);
+                assertThat(opened).hasValue(1);
+                return super.verifyPassword(storedHash, rawPassword);
             }
-            return UPDATE_HASH.equals(args[0])
-                    ? update.proxy(PreparedStatement.class)
-                    : audit.proxy(PreparedStatement.class);
-        });
 
-        new PasswordService(() -> connection.proxy(Connection.class), new StubAuth("old-secret"))
+            @Override
+            public String hashPassword(String rawPassword) {
+                assertThat(opened).hasValue(1);
+                return super.hashPassword(rawPassword);
+            }
+        };
+
+        new PasswordService(() -> connections.get(opened.getAndIncrement()), auth)
                 .change(PERSON_ID, "old-secret", "new-secret-1");
 
+        assertThat(opened).hasValue(2);
         assertThat(update.calls("setString"))
                 .extracting(args -> args[0] + "=" + args[1])
                 .containsExactly("1=hashed:new-secret-1", "2=" + PERSON_ID);
         assertThat(update.count("executeUpdate")).isEqualTo(1);
+        assertThat(write.calls("setAutoCommit"))
+                .extracting(args -> args[0])
+                .containsExactly(false, true);
+        assertThat(write.count("commit")).isEqualTo(1);
+        assertThat(write.count("rollback")).isZero();
+    }
+
+    @Test
+    @DisplayName("rolls back the write when the hash update touches no row")
+    void change_UpdateMissesRow_RollsBack() {
+        FakeJdbc read = readingConnection();
+        FakeJdbc update = FakeJdbc.create();
+        FakeJdbc audit = FakeJdbc.create();
+        update.result("executeUpdate", 0);
+        FakeJdbc write = FakeJdbc.create();
+        write.on("prepareStatement", args -> UPDATE_HASH.equals(args[0])
+                ? update.proxy(PreparedStatement.class)
+                : audit.proxy(PreparedStatement.class));
+        List<Connection> connections = List.of(
+                read.proxy(Connection.class), write.proxy(Connection.class));
+        AtomicInteger opened = new AtomicInteger();
+
+        PasswordService service = new PasswordService(
+                () -> connections.get(opened.getAndIncrement()), new StubAuth("old-secret"));
+
+        assertThatThrownBy(() -> service.change(PERSON_ID, "old-secret", "new-secret-1"))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Không cập nhật được mật khẩu");
+        assertThat(write.count("commit")).isZero();
+        assertThat(write.count("rollback")).isEqualTo(1);
+        assertThat(write.calls("setAutoCommit"))
+                .extracting(args -> args[0])
+                .containsExactly(false, true);
     }
 
     private static FakeJdbc readingConnection() {
@@ -115,11 +160,12 @@ class PasswordServiceTest {
     /**
      * Deterministic hasher; the real PBKDF2 loop would slow the suite down.
      */
-    private static final class StubAuth extends AuthService {
+    private static class StubAuth extends AuthService {
 
         private final String expected;
 
         StubAuth(String expected) {
+            super(() -> null);
             this.expected = expected;
         }
 

@@ -15,14 +15,14 @@
 - Issue / Yêu cầu: <!-- #id hoặc mô tả -->
 - ADR / Thiết kế: <!-- docs/... -->
 
-## Checklist Anti-Slop (bắt buộc)
+## Checklist chất lượng (bắt buộc)
 
-- [ ] **Rule #3 – Plan before build**: đã có kế hoạch/ADR hoặc mô tả thiết kế trước khi code
-- [ ] **Rule #6 – Let agents test**: có test cho logic mới; `mvn test` pass local
-- [ ] **Rule #7 – Fight slop with lint**: `mvn validate checkstyle:check` sạch
-- [ ] **Rule #7 – Static analysis**: `mvn spotbugs:check pmd:check` sạch (hoặc có suppression kèm lý do)
-- [ ] **Rule #10 – Evaluate everything**: coverage không giảm; `mvn verify` pass
-- [ ] **Rule #12 – Human review**: không tự merge; đã nhờ người review
+- [ ] Đã có kế hoạch/thiết kế hoặc mô tả thay đổi trước khi code
+- [ ] Có test cho logic mới; `mvn test` pass local
+- [ ] `mvn validate checkstyle:check` sạch
+- [ ] `mvn spotbugs:check pmd:check` sạch (hoặc có suppression kèm lý do)
+- [ ] Coverage không giảm; `mvn verify` pass
+- [ ] Không tự merge; đã nhờ người review
 
 ## Kiểm chứng (evidence)
 

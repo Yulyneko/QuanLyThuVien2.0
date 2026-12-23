@@ -9,12 +9,14 @@ import quanlythuvien.dao.FineDao;
 import quanlythuvien.model.AuditEntry;
 import quanlythuvien.model.DamageLevel;
 import quanlythuvien.model.FineType;
+import quanlythuvien.model.Notification;
 import quanlythuvien.model.Role;
 import quanlythuvien.service.fine.PerDayFineStrategy;
 
 import java.lang.reflect.Proxy;
 import java.math.BigDecimal;
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -29,6 +31,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.inOrder;
@@ -58,16 +61,22 @@ class FineServiceTest {
     private FineDao fineDao;
     private Connection connection;
     private List<AuditEntry> auditRows;
+    private List<String> sessionSql;
+    private List<Notification> notifications;
     private FineService service;
 
     @BeforeEach
     void setUp() throws Exception {
         fineDao = mock(FineDao.class);
+        sessionSql = new ArrayList<>();
         connection = fakeConnection();
         auditRows = new ArrayList<>();
+        notifications = new ArrayList<>();
         AuditService auditService = new AuditService((conn, entry) -> auditRows.add(entry));
+        NotificationCenter center = NotificationCenter.create();
+        center.subscribe(notifications::add);
         service = new FineService(fineDao, new PerDayFineStrategy(),
-                ClockProvider.of(Clock.fixed(NOW, ZONE)), auditService);
+                ClockProvider.of(Clock.fixed(NOW, ZONE)), auditService, center);
 
         when(fineDao.inTransaction(any())).thenAnswer(invocation -> {
             FineDao.Work<?> work = invocation.getArgument(0);
@@ -77,6 +86,7 @@ class FineServiceTest {
                 .thenReturn(Optional.of(new FineDao.LoanFine(LOAN_ID, DUE, PRICE)));
         when(fineDao.exists(eq(connection), eq(LOAN_ID), any())).thenReturn(false);
         when(fineDao.insert(eq(connection), any())).thenReturn(FINE_ID);
+        when(fineDao.actorRole(connection, LIBRARIAN)).thenReturn(Optional.of(Role.LIBRARIAN));
     }
 
     @Test
@@ -132,6 +142,28 @@ class FineServiceTest {
     }
 
     @Test
+    @DisplayName("mat sach tra tre chi phat LOST, khong cong phat tre han")
+    void assess_LostCopyReturnedLate_SkipsOverdue() throws Exception {
+        service.assess(connection, LOAN_ID, DUE.plusDays(3), DamageLevel.LOST);
+
+        FineDao.FineInsert insert = capturedInsert();
+        assertThat(insert.fineType()).isEqualTo(FineType.LOST);
+        verify(fineDao, never()).exists(connection, LOAN_ID, FineType.OVERDUE);
+    }
+
+    @Test
+    @DisplayName("hong nang tra tre van ghi ca phat tre lan phat hong")
+    void assess_DamagedCopyReturnedLate_ChargesOverdueAndDamage() throws Exception {
+        service.assess(connection, LOAN_ID, DUE.plusDays(2), DamageLevel.HEAVY);
+
+        ArgumentCaptor<FineDao.FineInsert> captor =
+                ArgumentCaptor.forClass(FineDao.FineInsert.class);
+        verify(fineDao, org.mockito.Mockito.times(2)).insert(eq(connection), captor.capture());
+        assertThat(captor.getAllValues()).extracting(FineDao.FineInsert::fineType)
+                .containsExactly(FineType.OVERDUE, FineType.DAMAGE);
+    }
+
+    @Test
     @DisplayName("tra dung han va khong hong thi khong tao phieu phat")
     void assess_OnTimeUndamaged_InsertsNothing() throws Exception {
         service.assess(LOAN_ID, DUE);
@@ -164,18 +196,42 @@ class FineServiceTest {
     @DisplayName("thu phat ghi ngay thu theo dong ho va nguoi thu")
     void pay_UnpaidFine_MarksPaidWithClockDate() throws Exception {
         when(fineDao.lockFine(connection, FINE_ID))
-                .thenReturn(Optional.of(new FineDao.FineRow(FINE_ID, LOAN_ID, false, null)));
+                .thenReturn(Optional.of(new FineDao.FineRow(FINE_ID, LOAN_ID, false, null, READER_ID)));
 
         service.pay(FINE_ID, LIBRARIAN);
 
         verify(fineDao).markPaid(connection, FINE_ID, TODAY, LIBRARIAN);
+        assertThat(auditRows).hasSize(1);
+        AuditEntry entry = auditRows.get(0);
+        assertThat(entry.actorId()).isEqualTo(LIBRARIAN);
+        assertThat(entry.action()).isEqualTo("FINE_PAID");
+        assertThat(entry.entityType()).isEqualTo("FINE_RECORD");
+        assertThat(entry.entityId()).isEqualTo(FINE_ID);
+        assertThat(entry.oldValue()).isEqualTo("paid=false");
+        assertThat(entry.newValue()).isEqualTo("paid=true; collectedBy=LIB1");
+        assertThat(notifications).hasSize(1);
+        assertThat(notifications.get(0).eventType()).isEqualTo("FINE_PAID");
+        assertThat(notifications.get(0).targetPersonId()).isEqualTo(READER_ID);
+        assertThat(notifications.get(0).message()).contains(FINE_ID);
+        assertThat(notifications.get(0).createdAt()).isEqualTo(CLOCK_NOW);
+    }
+
+    @Test
+    @DisplayName("chi thu thu hoac admin duoc thu phat")
+    void pay_ReaderActor_Rejected() throws Exception {
+        when(fineDao.actorRole(connection, READER_ID)).thenReturn(Optional.of(Role.READER));
+
+        assertThatThrownBy(() -> service.pay(FINE_ID, READER_ID))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Chỉ thủ thư hoặc quản trị viên được thu phạt");
+
+        verify(fineDao, never()).markPaid(any(), any(), any(), any());
     }
 
     @Test
     @DisplayName("khong thu lai phieu phat da thu")
-    void pay_AlreadyPaid_Rejected() throws Exception {
-        when(fineDao.lockFine(connection, FINE_ID))
-                .thenReturn(Optional.of(new FineDao.FineRow(FINE_ID, LOAN_ID, true, null)));
+    void pay_AlreadyPaid_Rejected() throws Exception {        when(fineDao.lockFine(connection, FINE_ID))
+                .thenReturn(Optional.of(new FineDao.FineRow(FINE_ID, LOAN_ID, true, null, READER_ID)));
 
         assertThatThrownBy(() -> service.pay(FINE_ID, LIBRARIAN))
                 .isInstanceOf(LibraryException.class)
@@ -188,7 +244,7 @@ class FineServiceTest {
     @DisplayName("khong thu phieu phat da mien")
     void pay_AlreadyWaived_Rejected() throws Exception {
         when(fineDao.lockFine(connection, FINE_ID))
-                .thenReturn(Optional.of(new FineDao.FineRow(FINE_ID, LOAN_ID, false, ADMIN)));
+                .thenReturn(Optional.of(new FineDao.FineRow(FINE_ID, LOAN_ID, false, ADMIN, READER_ID)));
 
         assertThatThrownBy(() -> service.pay(FINE_ID, LIBRARIAN))
                 .isInstanceOf(LibraryException.class)
@@ -198,33 +254,29 @@ class FineServiceTest {
     }
 
     @Test
-    @DisplayName("mien phat ghi ly do, nguoi mien va audit_log")
-    void waive_AdminWithReason_RecordsAudit() throws Exception {
+    @DisplayName("mien phat dat audit actor cho trigger va khong tu ghi audit")
+    void waive_AdminWithReason_SetsAuditActorForTrigger() throws Exception {
         when(fineDao.actorRole(connection, ADMIN)).thenReturn(Optional.of(Role.ADMIN));
         when(fineDao.lockFine(connection, FINE_ID))
-                .thenReturn(Optional.of(new FineDao.FineRow(FINE_ID, LOAN_ID, false, null)));
+                .thenReturn(Optional.of(new FineDao.FineRow(FINE_ID, LOAN_ID, false, null, READER_ID)));
+        doAnswer(invocation -> {
+            assertThat(sessionSql).contains("SET @audit_actor = ?");
+            return null;
+        }).when(fineDao).markWaived(connection, FINE_ID, "Mất thẻ độc giả", ADMIN, CLOCK_NOW);
 
         service.waive(FINE_ID, "Mất thẻ độc giả", ADMIN);
 
-        InOrder order = inOrder(fineDao);
-        order.verify(fineDao).suppressTriggers(connection);
-        order.verify(fineDao).markWaived(connection, FINE_ID, "Mất thẻ độc giả", ADMIN, CLOCK_NOW);
-        order.verify(fineDao).restoreTriggers(connection);
-        assertThat(auditRows).hasSize(1);
-        AuditEntry entry = auditRows.get(0);
-        assertThat(entry.actorId()).isEqualTo(ADMIN);
-        assertThat(entry.action()).isEqualTo("FINE_WAIVED");
-        assertThat(entry.entityType()).isEqualTo("fine_record");
-        assertThat(entry.entityId()).isEqualTo(FINE_ID);
-        assertThat(entry.newValue()).contains("Mất thẻ độc giả");
+        verify(fineDao).markWaived(connection, FINE_ID, "Mất thẻ độc giả", ADMIN, CLOCK_NOW);
+        assertThat(sessionSql).containsExactly("SET @audit_actor = ?", "SET @audit_actor = NULL");
+        assertThat(auditRows).isEmpty();
     }
 
     @Test
-    @DisplayName("co trigger duoc bat lai ca khi mien phat that bai")
-    void waive_WhenMarkFails_RestoresTriggers() throws Exception {
+    @DisplayName("mien phat that bai van reset audit actor")
+    void waive_WhenMarkFails_ResetsAuditActor() throws Exception {
         when(fineDao.actorRole(connection, ADMIN)).thenReturn(Optional.of(Role.ADMIN));
         when(fineDao.lockFine(connection, FINE_ID))
-                .thenReturn(Optional.of(new FineDao.FineRow(FINE_ID, LOAN_ID, false, null)));
+                .thenReturn(Optional.of(new FineDao.FineRow(FINE_ID, LOAN_ID, false, null, READER_ID)));
         doThrow(new LibraryException("Lỗi cập nhật"))
                 .when(fineDao).markWaived(connection, FINE_ID, "Mất thẻ", ADMIN, CLOCK_NOW);
 
@@ -232,10 +284,8 @@ class FineServiceTest {
                 .isInstanceOf(LibraryException.class)
                 .hasMessage("Lỗi cập nhật");
 
-        InOrder order = inOrder(fineDao);
-        order.verify(fineDao).suppressTriggers(connection);
-        order.verify(fineDao).markWaived(connection, FINE_ID, "Mất thẻ", ADMIN, CLOCK_NOW);
-        order.verify(fineDao).restoreTriggers(connection);
+        verify(fineDao).markWaived(connection, FINE_ID, "Mất thẻ", ADMIN, CLOCK_NOW);
+        assertThat(sessionSql).containsExactly("SET @audit_actor = ?", "SET @audit_actor = NULL");
         assertThat(auditRows).isEmpty();
     }
 
@@ -248,7 +298,7 @@ class FineServiceTest {
                 .isInstanceOf(LibraryException.class)
                 .hasMessage("Lý do miễn phạt không được vượt quá 255 ký tự");
 
-        verify(fineDao, never()).suppressTriggers(any());
+        assertThat(sessionSql).isEmpty();
         verify(fineDao, never()).markWaived(any(), any(), any(), any(), any());
         assertThat(auditRows).isEmpty();
     }
@@ -281,7 +331,7 @@ class FineServiceTest {
     void waive_PaidFine_Rejected() throws Exception {
         when(fineDao.actorRole(connection, ADMIN)).thenReturn(Optional.of(Role.ADMIN));
         when(fineDao.lockFine(connection, FINE_ID))
-                .thenReturn(Optional.of(new FineDao.FineRow(FINE_ID, LOAN_ID, true, null)));
+                .thenReturn(Optional.of(new FineDao.FineRow(FINE_ID, LOAN_ID, true, null, READER_ID)));
 
         assertThatThrownBy(() -> service.waive(FINE_ID, "Hỏng nhẹ", ADMIN))
                 .isInstanceOf(LibraryException.class)
@@ -302,7 +352,7 @@ class FineServiceTest {
      * on the test JVM, so a dynamic proxy stands in for the transaction
      * connection.
      */
-    private static Connection fakeConnection() {
+    private Connection fakeConnection() {
         return (Connection) Proxy.newProxyInstance(
                 FineServiceTest.class.getClassLoader(),
                 new Class<?>[]{Connection.class},
@@ -310,6 +360,39 @@ class FineServiceTest {
                     String name = method.getName();
                     if ("toString".equals(name)) {
                         return "test-connection";
+                    }
+                    if ("hashCode".equals(name)) {
+                        return System.identityHashCode(proxy);
+                    }
+                    if ("equals".equals(name)) {
+                        return proxy == args[0];
+                    }
+                    if ("prepareStatement".equals(name)) {
+                        sessionSql.add((String) args[0]);
+                        return dummyStatement();
+                    }
+                    Class<?> type = method.getReturnType();
+                    if (type == boolean.class) {
+                        return false;
+                    }
+                    if (type == int.class) {
+                        return 0;
+                    }
+                    if (type == long.class) {
+                        return 0L;
+                    }
+                    return null;
+                });
+    }
+
+    private static PreparedStatement dummyStatement() {
+        return (PreparedStatement) Proxy.newProxyInstance(
+                FineServiceTest.class.getClassLoader(),
+                new Class<?>[]{PreparedStatement.class},
+                (proxy, method, args) -> {
+                    String name = method.getName();
+                    if ("toString".equals(name)) {
+                        return "test-statement";
                     }
                     if ("hashCode".equals(name)) {
                         return System.identityHashCode(proxy);

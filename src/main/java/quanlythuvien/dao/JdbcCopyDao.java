@@ -33,6 +33,9 @@ public final class JdbcCopyDao implements CopyDao {
     private static final String COUNT_IN_SLOT =
             "SELECT COUNT(*) FROM document_copy WHERE slot_id = ? AND status <> ?";
 
+    private static final String COUNT_OF_DOCUMENT =
+            "SELECT COUNT(*) FROM document_copy WHERE document_id = ?";
+
     private static final String LOCK_SLOT =
             "SELECT capacity FROM slot WHERE id = ? FOR UPDATE";
 
@@ -119,6 +122,22 @@ public final class JdbcCopyDao implements CopyDao {
             return countInSlot(connection, slotId);
         } catch (SQLException e) {
             throw new DataAccessException("Không đếm được bản sao trong ô kệ", e);
+        }
+    }
+
+    @Override
+    public boolean hasCopies(String documentId) {
+        if (documentId == null || documentId.isBlank()) {
+            return false;
+        }
+        try (Connection connection = connectionProvider.getConnection();
+             PreparedStatement statement = connection.prepareStatement(COUNT_OF_DOCUMENT)) {
+            statement.setString(1, documentId);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                return resultSet.next() && resultSet.getInt(1) > 0;
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Không đếm được bản sao của tài liệu", e);
         }
     }
 

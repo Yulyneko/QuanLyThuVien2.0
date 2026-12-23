@@ -62,6 +62,22 @@ class JdbcDeskDaoTest {
     }
 
     @Test
+    @DisplayName("earliestPendingReservation locks the oldest PENDING row by date then id")
+    void earliestPendingReservation_ReadsOldestPendingForUpdate() throws Exception {
+        resultSet.sequence("next", true);
+        resultSet.result("getString", "R00000001");
+
+        Optional<String> earliest =
+                dao.earliestPendingReservation(connection.proxy(Connection.class), "DOC1");
+
+        assertThat(earliest).contains("R00000001");
+        assertThat(preparedSql()).containsExactly(
+                "SELECT id FROM reservation WHERE document_id = ? AND status = 'PENDING' "
+                        + "ORDER BY reservation_date, id LIMIT 1 FOR UPDATE");
+        assertThat(statement.calls("setString").get(0)).containsExactly(1, "DOC1");
+    }
+
+    @Test
     @DisplayName("findCopyForHandover prefers the held copy when the reader has a hold")
     void findCopyForHandover_PrefersReservedCopyForHolder() throws Exception {
         resultSet.sequence("next", true);

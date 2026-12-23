@@ -60,19 +60,43 @@ public class PasswordService {
         if (next.equals(current)) {
             throw new LibraryException("Mật khẩu mới phải khác mật khẩu hiện tại");
         }
+        String stored;
         try (Connection connection = provider.getConnection()) {
-            String stored = readHash(connection, id);
-            if (stored == null) {
-                throw new LibraryException("Không tìm thấy tài khoản");
-            }
-            if (!authService.verifyPassword(stored, current)) {
-                throw new LibraryException("Mật khẩu hiện tại không đúng");
-            }
-            AuditActor.set(connection, id);
+            stored = readHash(connection, id);
+        } catch (SQLException e) {
+            throw new DataAccessException("Không đổi được mật khẩu", e);
+        }
+        if (stored == null) {
+            throw new LibraryException("Không tìm thấy tài khoản");
+        }
+        // PBKDF2 runs outside the pool so a slow hash never holds a connection.
+        if (!authService.verifyPassword(stored, current)) {
+            throw new LibraryException("Mật khẩu hiện tại không đúng");
+        }
+        String newHash = authService.hashPassword(next);
+        try (Connection connection = provider.getConnection()) {
             try {
-                writeHash(connection, id, authService.hashPassword(next));
+                connection.setAutoCommit(false);
+                AuditActor.set(connection, id);
+                try {
+                    writeHash(connection, id, newHash);
+                    connection.commit();
+                } catch (SQLException | RuntimeException e) {
+                    try {
+                        connection.rollback();
+                    } catch (SQLException rollbackFailure) {
+                        e.addSuppressed(rollbackFailure);
+                    }
+                    throw e;
+                } finally {
+                    AuditActor.reset(connection);
+                }
             } finally {
-                AuditActor.reset(connection);
+                try {
+                    connection.setAutoCommit(true);
+                } catch (SQLException ignored) {
+                    // The connection is about to be closed and discarded.
+                }
             }
         } catch (SQLException e) {
             throw new DataAccessException("Không đổi được mật khẩu", e);

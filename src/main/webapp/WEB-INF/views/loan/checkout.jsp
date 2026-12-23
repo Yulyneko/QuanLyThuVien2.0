@@ -4,8 +4,8 @@
 <%@ include file="/WEB-INF/views/layout/header.jsp" %>
 <h1>Quầy giao nhận sách</h1>
 <p class="muted">Nhập mã độc giả 8 ký tự do độc giả cung cấp để xem tài khoản, sách đã
-    đặt trước và sách đang mượn. Xác nhận giao sách đã tick hoặc nhận trả sách kèm
-    tình trạng.</p>
+    đặt trước và sách đang mượn. Cho mượn sách có bản sẵn bằng mã bản sao, xác nhận giao
+    sách đã tick hoặc nhận trả sách kèm tình trạng.</p>
 
 <c:if test="${not empty flashMessage}">
     <p class="badge"><c:out value="${flashMessage}"/></p>
@@ -64,6 +64,17 @@
     <c:if test="${desk.blocked}">
         <p class="badge out"><c:out value="${desk.blockReason}"/></p>
     </c:if>
+
+    <h2>Cho mượn sách có bản sẵn</h2>
+    <form method="post" action="<c:out value='${deskAction}'/>" class="filters">
+        <input type="hidden" name="csrfToken"
+               value="<c:out value='${sessionScope.csrfToken}'/>">
+        <input type="hidden" name="action" value="borrow">
+        <label for="copyId">Mã bản sao</label>
+        <input id="copyId" type="text" name="copyId" required autocomplete="off"
+               placeholder="VD: CP001">
+        <button type="submit">Cho mượn</button>
+    </form>
 
     <h2>Sách đã đặt trước</h2>
     <c:choose>

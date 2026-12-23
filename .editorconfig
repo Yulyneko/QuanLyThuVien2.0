@@ -1,5 +1,5 @@
-# EditorConfig for Anti-Slop Java Factory
-# Rule #7: Fight slop with deterministic tooling
+# EditorConfig for QuanLyThuVien
+# Shared formatting conventions for the repository
 
 root = true
 

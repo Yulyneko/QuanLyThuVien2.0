@@ -6,7 +6,6 @@ package quanlythuvien.service.policy;
 public final class StudentPolicy implements BorrowPolicy {
 
     private static final int MAX_BOOKS = 3;
-    // Nguon: task context (design doc chi chot maxBooks), xem task-4-report.md
     private static final int LOAN_DAYS = 14;
     // BR-11: sinh vien duoc gia han 2 lan
     private static final int MAX_RENEWALS = 2;

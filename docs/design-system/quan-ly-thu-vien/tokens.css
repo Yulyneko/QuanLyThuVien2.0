@@ -24,8 +24,8 @@
   --color-destructive: #DC2626;
   --color-on-destructive: #FFFFFF;
   --color-ring: #D97706;
-  --font-heading: "Cormorant Garamond", serif;
-  --font-body: "Crimson Pro", serif;
+  --font-heading: Georgia, "Times New Roman", serif;
+  --font-body: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
   --space-xs: 4px;
   --space-sm: 8px;
   --space-md: 16px;

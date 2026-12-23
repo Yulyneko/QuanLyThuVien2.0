@@ -1,5 +1,7 @@
 package quanlythuvien.web;
 
+import ch.qos.logback.classic.LoggerContext;
+import com.mysql.cj.jdbc.AbandonedConnectionCleanupThread;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import quanlythuvien.dao.ConnectionProvider;
@@ -46,6 +48,10 @@ public class AppContextListener implements ServletContextListener {
 
     @Override
     public void contextInitialized(ServletContextEvent event) {
+        if (Boolean.parseBoolean(System.getenv("COOKIE_SECURE"))) {
+            event.getServletContext().getSessionCookieConfig().setSecure(true);
+            log.info("Session cookie marked Secure (HTTPS deployment)");
+        }
         NotificationCenter.shared().subscribe(new NotificationLogObserver(
                 () -> DatabaseConnection.getInstance().getConnection()));
         scheduler = Executors.newSingleThreadScheduledExecutor(this::newDaemonThread);
@@ -58,6 +64,8 @@ public class AppContextListener implements ServletContextListener {
     public void contextDestroyed(ServletContextEvent event) {
         stopSweep();
         closePool();
+        stopMysqlCleanupThread();
+        stopLogging();
     }
 
     private void stopSweep() {
@@ -88,6 +96,39 @@ public class AppContextListener implements ServletContextListener {
             log.info("Database pool closed on context shutdown");
         } catch (RuntimeException e) {
             log.warn("Could not close the database pool on shutdown", e);
+        }
+    }
+
+    /**
+     * Stops the Connector/J abandoned-connection cleanup thread. The driver
+     * starts it with the web application class loader as its context class
+     * loader; if it survives undeploy, every cleanup tick tries to load
+     * resources through the stopped webapp class loader and Tomcat logs
+     * {@code IllegalStateException: Illegal access} on the
+     * {@code mysql-cj-abandoned-connection-cleanup} thread.
+     */
+    private static void stopMysqlCleanupThread() {
+        try {
+            AbandonedConnectionCleanupThread.checkedShutdown();
+            log.info("MySQL abandoned-connection cleanup thread stopped");
+        } catch (RuntimeException e) {
+            log.warn("Could not stop the MySQL abandoned-connection cleanup thread", e);
+        }
+    }
+
+    /**
+     * Stops the Logback context of this web application. The three async
+     * appenders keep worker threads named {@code AsyncAppender-Worker-*};
+     * stopping the context drains and terminates them so Tomcat does not
+     * report them as leaked threads on undeploy or redeploy.
+     */
+    private static void stopLogging() {
+        try {
+            if (LoggerFactory.getILoggerFactory() instanceof LoggerContext) {
+                ((LoggerContext) LoggerFactory.getILoggerFactory()).stop();
+            }
+        } catch (RuntimeException e) {
+            log.warn("Could not stop the logging context on shutdown", e);
         }
     }
 

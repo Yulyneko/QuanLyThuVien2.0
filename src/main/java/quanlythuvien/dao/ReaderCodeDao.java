@@ -7,8 +7,7 @@ import java.util.Optional;
  * Persistent 8-character reader code shown at the service desk.
  * <p>
  * The code belongs to one reader account and may be replaced once per
- * calendar day ({@code changed_on}), unlike the short-lived single-use QR
- * tokens in {@code qr_token}.
+ * calendar day ({@code changed_on}); older codes stop matching immediately.
  * </p>
  */
 public interface ReaderCodeDao {

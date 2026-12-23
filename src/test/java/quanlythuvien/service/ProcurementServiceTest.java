@@ -13,6 +13,7 @@ import quanlythuvien.dao.PurchaseOrderDao.Item;
 import quanlythuvien.dao.PurchaseOrderDao.OrderRow;
 import quanlythuvien.model.PurchaseItem;
 import quanlythuvien.model.PurchaseState;
+import quanlythuvien.model.Role;
 
 import java.lang.reflect.Proxy;
 import java.math.BigDecimal;
@@ -87,6 +88,8 @@ class ProcurementServiceTest {
         when(orderDao.supplierExists(any(), any())).thenReturn(true);
         when(orderDao.committedCost(any(), anyInt(), any())).thenReturn(BigDecimal.ZERO);
         when(orderDao.loanPolicyOfDocument(any(), any())).thenReturn(Optional.of(POLICY));
+        when(orderDao.documentType(any(), any())).thenReturn(Optional.of("BOOK"));
+        when(orderDao.actorRole(connection, ADMIN)).thenReturn(Optional.of(Role.ADMIN));
     }
 
     @Test
@@ -101,6 +104,19 @@ class ProcurementServiceTest {
 
         verify(orderDao, never()).markApproved(any(), any(), any(), any());
         verify(orderDao, never()).lockBudget(any(), anyInt());
+    }
+
+    @Test
+    @DisplayName("chi ADMIN duoc duyet don mua, vai tro doc tu DB")
+    void approve_NonAdmin_Rejected() throws Exception {
+        when(orderDao.actorRole(connection, LIBRARIAN))
+                .thenReturn(Optional.of(Role.LIBRARIAN));
+
+        assertThatThrownBy(() -> service.approve(ORDER_ID, LIBRARIAN))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Chỉ quản trị viên được duyệt đơn mua");
+
+        verify(orderDao, never()).markApproved(any(), any(), any(), any());
     }
 
     @Test
@@ -275,6 +291,35 @@ class ProcurementServiceTest {
                 .isInstanceOf(LibraryException.class)
                 .hasMessageContaining("Không tìm thấy tài liệu");
         verify(orderDao, never()).insertOrder(any(), any());
+    }
+
+    @Test
+    @DisplayName("createDraft tu choi mua ban sao vat ly cho ebook")
+    void createDraft_WithEbook_Rejected() throws Exception {
+        when(orderDao.documentTitle(connection, DOC_ONE)).thenReturn(Optional.of("Ebook Java"));
+        when(orderDao.documentType(connection, DOC_ONE)).thenReturn(Optional.of("EBOOK"));
+
+        assertThatThrownBy(() -> service.createDraft(SUPPLIER_ID,
+                List.of(new Item(DOC_ONE, FIRST_QUANTITY, DOC_ONE_PRICE)), LIBRARIAN))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Ebook không có bản sao vật lý");
+        verify(orderDao, never()).insertOrder(any(), any());
+    }
+
+    @Test
+    @DisplayName("receive tu choi nhan hang neu tai lieu la ebook")
+    void receive_WithEbook_Rejected() throws Exception {
+        givenOrder(PurchaseState.APPROVED);
+        when(orderDao.items(connection, ORDER_ID)).thenReturn(items());
+        when(orderDao.lockBudget(connection, FISCAL_YEAR))
+                .thenReturn(Optional.of(budget("B1", "1000000.00", "0.00")));
+        when(orderDao.documentType(connection, DOC_ONE)).thenReturn(Optional.of("EBOOK"));
+
+        assertThatThrownBy(() -> service.receive(ORDER_ID, LIBRARIAN))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Ebook không có bản sao vật lý");
+        verify(copyDao, never()).addCopy(any(), any(), any(), any());
+        verify(orderDao, never()).markReceived(any(), any(), any());
     }
 
     @Test

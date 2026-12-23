@@ -40,9 +40,12 @@ public class FineServlet extends HttpServlet {
     private static final Logger log = LoggerFactory.getLogger(FineServlet.class);
 
     static final String VIEW = "/WEB-INF/views/fine/list.jsp";
+    static final String DETAIL_VIEW = "/WEB-INF/views/fine/detail.jsp";
     static final String LIBRARIAN_PATH = "/librarian/fines";
+    static final String LIBRARIAN_DETAIL_PATH = "/librarian/fines/detail";
     static final String ADMIN_WAIVE_PATH = "/admin/fines/waive";
     static final String READER_PATH = "/reader/fines";
+    static final String READER_DETAIL_PATH = "/reader/fines/detail";
 
     private static final String PARAM_PAGE = "page";
     private static final String PARAM_PAID = "paid";
@@ -66,6 +69,10 @@ public class FineServlet extends HttpServlet {
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         String path = request.getServletPath();
+        if (LIBRARIAN_DETAIL_PATH.equals(path) || READER_DETAIL_PATH.equals(path)) {
+            renderDetail(request, response, READER_DETAIL_PATH.equals(path));
+            return;
+        }
         if (READER_PATH.equals(path)) {
             renderReader(request, response);
             return;
@@ -90,6 +97,38 @@ public class FineServlet extends HttpServlet {
             return;
         }
         response.sendError(HttpServletResponse.SC_NOT_FOUND);
+    }
+
+    private void renderDetail(HttpServletRequest request, HttpServletResponse response,
+                              boolean readerView) throws ServletException, IOException {
+        SessionUser user = LoanWeb.currentUser(request);
+        if (user == null) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN);
+            return;
+        }
+        String fineId = LoanWeb.text(request.getParameter(PARAM_FINE_ID));
+        if (fineId == null) {
+            response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+            return;
+        }
+        try {
+            FineSummary fine = fineService().find(fineId).orElse(null);
+            if (fine == null) {
+                response.sendError(HttpServletResponse.SC_NOT_FOUND);
+                return;
+            }
+            if (readerView && !user.getPersonId().equals(fine.getReaderId())) {
+                response.sendError(HttpServletResponse.SC_FORBIDDEN);
+                return;
+            }
+            request.setAttribute("fine", fine);
+            request.setAttribute("readerView", readerView);
+            LoanWeb.moveFlash(request);
+            request.getRequestDispatcher(DETAIL_VIEW).forward(request, response);
+        } catch (DataAccessException e) {
+            log.error("Fine detail failed", e);
+            response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+        }
     }
 
     private void renderLibrarian(HttpServletRequest request, HttpServletResponse response)

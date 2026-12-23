@@ -104,9 +104,49 @@
                value="<c:out value='${form.isbn}'/>">
     </p>
     <p>
+        <label for="edition">Lần xuất bản (sách)</label><br>
+        <input id="edition" name="edition" type="text" maxlength="50"
+               value="<c:out value='${form.edition}'/>">
+    </p>
+    <p>
         <label for="pageCount">Số trang (sách)</label><br>
         <input id="pageCount" name="pageCount" type="number" min="1"
                value="<c:out value='${form.pageCount}'/>">
+    </p>
+    <p>
+        <label for="issueNumber">Số kỳ (tạp chí)</label><br>
+        <input id="issueNumber" name="issueNumber" type="text" maxlength="30"
+               value="<c:out value='${form.issueNumber}'/>">
+    </p>
+    <p>
+        <label for="frequency">Tần suất xuất bản (tạp chí)</label><br>
+        <input id="frequency" name="frequency" type="text" maxlength="30"
+               value="<c:out value='${form.frequency}'/>">
+    </p>
+    <p>
+        <label for="fileFormat">Định dạng tệp (ebook)</label><br>
+        <input id="fileFormat" name="fileFormat" type="text" maxlength="20"
+               value="<c:out value='${form.fileFormat}'/>">
+    </p>
+    <p>
+        <label for="fileSizeMb">Dung lượng (MB, ebook)</label><br>
+        <input id="fileSizeMb" name="fileSizeMb" type="number" min="0" step="0.01"
+               value="<c:out value='${form.fileSizeMb}'/>">
+    </p>
+    <p>
+        <label for="downloadLink">Liên kết tải (ebook)</label><br>
+        <input id="downloadLink" name="downloadLink" type="text" maxlength="255"
+               value="<c:out value='${form.downloadLink}'/>">
+    </p>
+    <p>
+        <label for="institution">Cơ quan báo cáo (báo cáo nghiên cứu)</label><br>
+        <input id="institution" name="institution" type="text" maxlength="150"
+               value="<c:out value='${form.institution}'/>">
+    </p>
+    <p>
+        <label for="researchField">Lĩnh vực (báo cáo nghiên cứu)</label><br>
+        <input id="researchField" name="researchField" type="text" maxlength="100"
+               value="<c:out value='${form.researchField}'/>">
     </p>
     <p>
         <label for="description">Mô tả</label><br>

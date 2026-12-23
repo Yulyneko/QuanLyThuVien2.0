@@ -16,9 +16,9 @@ Tài liệu dự phòng cho buổi bảo vệ. Mỗi câu gồm câu trả lời
 
 ## Câu 2. Khoá nhiều bảng thì làm sao tránh deadlock?
 
-**Trả lời.** Mỗi luồng khoá theo một chiều cố định. Luồng giao sách khoá **bạn đọc → đặt trước (theo id tăng dần) → bản sao**; luồng nhận trả khoá **phiếu → bản sao**. Vì không luồng nào khoá ngược chiều trong cùng một đường đi nên không hình thành chu trình chờ. Quy ước ghi trong Javadoc của DAO để người viết luồng mới không phá.
+**Trả lời.** Mỗi luồng khoá theo một chiều cố định. Luồng giao sách khoá **bạn đọc → đặt trước (theo id tăng dần) → bản sao**; luồng cho mượn sách có bản sẵn khoá **bạn đọc → bản sao**; luồng nhận trả khoá **phiếu → bản sao**. Vì không luồng nào khoá ngược chiều trong cùng một đường đi nên không hình thành chu trình chờ. Quy ước ghi trong Javadoc của DAO để người viết luồng mới không phá.
 
-**Dẫn chứng.** `DeskService.java:121` (`handoverReserved`) và `:203` (`handOver`); `DeskService.returnAtDesk`; `JdbcDeskDao.lockReservation`, `JdbcLoanDao.lockReader`.
+**Dẫn chứng.** `DeskService.java:121` (`handoverReserved`), `:176` (`borrowAtDesk`), `:246` (`handOver`), `:215` (`returnAtDesk`); `JdbcDeskDao.lockReservation`, `JdbcLoanDao.lockReader`.
 
 ---
 
@@ -26,15 +26,15 @@ Tài liệu dự phòng cho buổi bảo vệ. Mỗi câu gồm câu trả lời
 
 **Trả lời.** Có integration test chạy hai luồng thật với hai connection thật, dùng `CyclicBarrier` để cả hai cùng vào thời điểm, rồi khẳng định đúng một `Future` trả về mã phiếu, một `Future` ném `LibraryException`; sau đó đếm lại trong CSDL thấy đúng một dòng `loan` và bản sao ở `ON_LOAN`. Đây là bằng chứng ở mức hành vi, không phải suy luận từ mã.
 
-**Dẫn chứng.** `src/test/java/quanlythuvien/dao/LoanDaoIT.java:147` (`concurrentCheckout_OneWinsAndOneIsRejected`), barrier ở `:34`.
+**Dẫn chứng.** `src/test/java/quanlythuvien/service/DeskServiceIT.java:321` (`borrowAtDesk_Concurrent_OneWinsAndOneIsRejected`), barrier ở `:324`.
 
 ---
 
 ## Câu 4. Đã kiểm tra trong service rồi, sao còn cần trigger?
 
-**Trả lời.** Vì kiểm tra ở service chỉ đúng khi mọi thay đổi đều đi qua ứng dụng. Nếu ai đó dùng công cụ quản trị CSDL sửa trực tiếp thì logic Java bị bỏ qua. Trigger là lớp bảo vệ cuối, bảo đảm dữ liệu không thể sai kể cả khi ứng dụng có lỗi. Trigger không thay thông báo lỗi thân thiện của service, nên hai lớp cùng tồn tại.
+**Trả lời.** Vì kiểm tra ở service chỉ đúng khi mọi thay đổi đều đi qua ứng dụng. Nếu ai đó dùng công cụ quản trị CSDL sửa trực tiếp thì logic Java bị bỏ qua. Trigger là lớp bảo vệ cuối, bảo đảm dữ liệu không thể sai kể cả khi ứng dụng có lỗi. Trigger không thay thông báo lỗi thân thiện của service, nên hai lớp cùng tồn tại. Riêng khi service miễn phạt, trigger audit của bảng `fine_record` được tạm tắt trong transaction và bật lại ngay, để `AuditService` là nơi duy nhất ghi audit có đủ người thao tác; trigger vẫn bảo vệ các cập nhật trực tiếp ngoài ứng dụng.
 
-**Dẫn chứng.** `src/main/resources/schema.sql:506` (`trg_qr_checkout`), `:778` (`trg_slot_capacity_ins`), `:751` (`trg_copy_state_guard`).
+**Dẫn chứng.** `src/main/resources/schema.sql:506` (trigger kiểm tra điều kiện mượn khi `INSERT INTO loan`), `:778` (`trg_slot_capacity_ins`), `:751` (`trg_copy_state_guard`).
 
 **Hỏi sâu.** "Cho một trigger không thể thay bằng `CHECK`." — `trg_slot_capacity_ins`: điều kiện phụ thuộc số dòng hiện có trong bảng khác (`document_copy` đếm theo `slot_id`), `CHECK` chỉ thấy dòng đang ghi nên không đếm được.
 
@@ -42,9 +42,9 @@ Tài liệu dự phòng cho buổi bảo vệ. Mỗi câu gồm câu trả lời
 
 ## Câu 5. Vì sao bắt buộc qua `PENDING_INSPECTION` thay vì trả thẳng về `AVAILABLE`?
 
-**Trả lời.** Vì lúc bạn đọc gửi yêu cầu trả, hệ thống chưa biết sách còn tốt hay không. Nếu đưa thẳng về `AVAILABLE` thì cuốn sách hỏng có thể được mượn tiếp ngay cho người khác. Trạng thái trung gian buộc thủ thư chọn tình trạng, và chính bước đó mới sinh phạt hư hỏng hoặc mất.
+**Trả lời.** Vì lúc bạn đọc gửi yêu cầu trả, hệ thống chưa biết sách còn tốt hay không. Nếu đưa thẳng về `AVAILABLE` thì cuốn sách hỏng có thể được mượn tiếp ngay cho người khác. Trạng thái trung gian buộc thủ thư chọn tình trạng, và chính bước đó mới sinh phạt hư hỏng hoặc mất. Ngày gửi yêu cầu trả được giữ làm ngày trả tối đa 48 giờ; quá 48 giờ mà chưa giao sách thì tính theo ngày nhận thực tế để không thể giữ sách vô hạn mà không bị phạt.
 
-**Dẫn chứng.** `LoanService.java:184` (`inspect`); `model/DamageLevel.java` (tỉ lệ 0,20 / 0,50 / 1,00 / 1,10); `DeskService.returnAtDesk` (`markPendingInspection` rồi `completeInspection`).
+**Dẫn chứng.** `LoanService.java:98` (`inspect`), `LoanRules.java:80` (`effectiveReturnDate`); `model/DamageLevel.java` (tỉ lệ 0,20 / 0,50 / 1,00 / 1,10); `DeskService.returnAtDesk` (`markPendingInspection` rồi `completeInspection`).
 
 ---
 
@@ -62,7 +62,7 @@ Tài liệu dự phòng cho buổi bảo vệ. Mỗi câu gồm câu trả lời
 
 **Dẫn chứng.** `src/main/java/quanlythuvien/service/ReaderCodeService.java` (`getOrCreate`, `change`, `resolve`), `dao/JdbcReaderCodeDao.java` (câu `UPDATE ... WHERE person_id = ? AND (changed_on IS NULL OR changed_on < ?)`), `schema.sql` bảng `reader_code`.
 
-**Hỏi sâu.** "Vì sao không dùng QR như trước?" — QR cần thiết bị quét và mã sống ngắn, trong khi quầy chỉ có bàn phím; mã 8 ký tự gắn tài khoản dùng lại được nhiều lần, còn giới hạn đổi mỗi ngày thay cho hạn 120 giây.
+**Hỏi sâu.** "Mã có đoán được không?" — Mã sinh 8 ký tự từ bảng chữ cố định, không chứa thông tin cá nhân; tra cứu theo ràng buộc `UNIQUE`, mã sai trả cùng một thông báo "không hợp lệ" và không ghi giá trị mã vào log.
 
 ---
 
@@ -76,27 +76,27 @@ Tài liệu dự phòng cho buổi bảo vệ. Mỗi câu gồm câu trả lời
 
 ## Câu 9. Phân quyền kiểm tra ở đâu, và vì sao kiểm tra hai lần?
 
-**Trả lời.** `RoleFilter` chặn theo tiền tố đường dẫn nên không servlet mới nào có thể vô tình bỏ sót; servlet và service kiểm tra lại khi thao tác nhạy cảm vì quyền có thể phụ thuộc dữ liệu chứ không chỉ đường dẫn — ví dụ miễn phạt phải là `ADMIN`, và điều đó được kiểm tra ở `FineService.waive` chứ không chỉ ở URL `/admin/fines/waive`. Token CSRF kiểm tra ở `CsrfFilter` cho mọi POST.
+**Trả lời.** `RoleFilter` chặn theo tiền tố đường dẫn nên không servlet mới nào có thể vô tình bỏ sót, nhưng quyền còn phụ thuộc dữ liệu nên tầng service đọc lại vai trò từ bảng `person`: thu phạt (thủ thư/quản trị), miễn phạt (quản trị), duyệt đơn mua (quản trị), yêu cầu trả phiếu (chủ phiếu hoặc thủ thư/quản trị). Token CSRF kiểm tra ở `CsrfFilter` cho mọi POST.
 
-**Dẫn chứng.** `web/filter/RoleFilter.java:53`, `web/filter/CsrfFilter.java:54`, `FineService.java:190` (`waive`).
+**Dẫn chứng.** `web/filter/RoleFilter.java:53`, `web/filter/CsrfFilter.java:54`; `FineService.java:171` (`pay`), `:194` (`waive`); `ProcurementRules.java:22` (`requireAdmin`); `LoanRules.java:59` (`requireReturnAuthority`).
 
 ---
 
-## Câu 10. Độ phủ chỉ 60,7 %, sao coi là đạt chất lượng?
+## Câu 10. Độ phủ chỉ 66,2 %, sao coi là đạt chất lượng?
 
 **Trả lời.** Ngưỡng trong build là 45 % dòng và 35 % nhánh, đặt ở mức khởi đầu có thể tăng dần; phần không được tính là JSP, mà JSP chiếm phần lớn mã giao diện. Điều quan trọng hơn con số là cách chặn hạ gate: ngưỡng nằm trong `pom.xml` và CI chạy cùng lệnh `verify`, nên muốn hạ phải sửa cấu hình và việc đó hiện trong diff. Phần chưa phủ chủ yếu là servlet và nhánh lỗi hiếm.
 
-**Dẫn chứng.** `pom.xml` (cấu hình JaCoCo `check`); `.github/workflows/ci.yml`; kết quả `mvn verify`: 498 test, phủ 3.185/5.248 dòng (60,7 %), 903/1.774 nhánh (50,9 %); chạy kèm IT (`verify -Pit`): 64,0 % dòng, 52,6 % nhánh.
+**Dẫn chứng.** `pom.xml` (cấu hình JaCoCo `check`); `.github/workflows/ci.yml`; kết quả `mvn verify`: 538 test, phủ 3.509/5.590 dòng (62,8 %), 1.017/1.901 nhánh (53,5 %); chạy kèm IT (`verify -Pit`): 66,2 % dòng (3.702/5.590), 55,2 % nhánh (1.049/1.901).
 
-**Hỏi sâu.** "Vậy làm sao biết servlet chạy đúng?" — Bằng 11 bước smoke test thủ công trên Tomcat (Bảng 6.5 trong báo cáo) và 22 integration test trên CSDL thật; phần giao diện tự động là việc còn thiếu, đã ghi ở mục 6.6.
+**Hỏi sâu.** "Vậy làm sao biết servlet chạy đúng?" — Bằng 11 bước smoke test thủ công trên Tomcat (Bảng 6.5 trong báo cáo) và 27 integration test trên CSDL thật; phần giao diện tự động là việc còn thiếu, đã ghi ở mục 6.6.
 
 ---
 
 ## Câu 11. Vì sao không dùng Spring hay ORM?
 
-**Trả lời.** Quy mô đồ án là 28 bảng và các truy vấn cần khoá bi quan và thứ tự khoá tường minh. Viết JDBC thuần giúp thấy đúng câu SQL, đúng thời điểm commit, và giải thích được từng bước khi bảo vệ. Đánh đổi là phải tự viết ánh xạ `ResultSet`, và phần đó được cô lập trong 17 lớp `Jdbc*Dao`.
+**Trả lời.** Quy mô đồ án là 27 bảng và các truy vấn cần khoá bi quan và thứ tự khoá tường minh. Viết JDBC thuần giúp thấy đúng câu SQL, đúng thời điểm commit, và giải thích được từng bước khi bảo vệ. Đánh đổi là phải tự viết ánh xạ `ResultSet`, và phần đó được cô lập trong 18 lớp `Jdbc*Dao`.
 
-**Dẫn chứng.** `src/main/java/quanlythuvien/dao/` (17 lớp `Jdbc*Dao` trên 18 interface); `pom.xml` chỉ có Servlet API, JSTL, HikariCP, SLF4J.
+**Dẫn chứng.** `src/main/java/quanlythuvien/dao/` (18 lớp `Jdbc*Dao` trên 18 interface DAO); `pom.xml` chỉ có Servlet API, JSTL, HikariCP, SLF4J.
 
 ---
 
@@ -170,6 +170,22 @@ Tài liệu dự phòng cho buổi bảo vệ. Mỗi câu gồm câu trả lời
 
 ## Câu 20. Vì sao tách `DeskService` khỏi `LoanService`?
 
-**Trả lời.** `LoanService` đã gần chạm giới hạn 500 dòng của Checkstyle và gánh ba việc: mượn theo mã vạch, trả/hậu kiểm, gia hạn. Luồng quầy mới có thêm tra mã độc giả, chọn bản sao cho đặt trước và nhận trả kèm tính phạt ngay, nên tách thành `DeskService` giữ một trách nhiệm. Hai service dùng chung `LoanDao`/`DeskDao` và `FineService`, không nhân đôi SQL; `LoanService` giữ nguyên constructor cũ để không phá test và tương thích.
+**Trả lời.** `LoanService` đã gần chạm giới hạn 500 dòng của Checkstyle và gánh phần trả/hậu kiểm, gia hạn cùng các thao tác dùng chung. Luồng quầy mới có thêm tra mã độc giả, cho mượn sách có bản sẵn, chọn bản sao cho đặt trước và nhận trả kèm tính phạt ngay, nên tách thành `DeskService` giữ một trách nhiệm. Hai service dùng chung `LoanDao`/`DeskDao` và `FineService`, không nhân đôi SQL.
 
-**Dẫn chứng.** `service/DeskService.java` (`deskLookup`, `handoverReserved`, `returnAtDesk`), `dao/DeskDao.java` + `JdbcDeskDao.java`, `web/servlet/CheckoutServlet.java`; `LoanService.java` vẫn giữ `checkout` cũ.
+**Dẫn chứng.** `service/DeskService.java` (`deskLookup`, `borrowAtDesk`, `handoverReserved`, `returnAtDesk`), `dao/DeskDao.java` + `JdbcDeskDao.java`, `web/servlet/CheckoutServlet.java`; `LoanService.java` giữ phần trả/hậu kiểm và gia hạn.
+
+---
+
+## Câu 21. Mượn một cuốn đang còn trên kệ thì làm thế nào?
+
+**Trả lời.** Thủ thư tra mã độc giả ở quầy, rồi nhập mã bản sao (ví dụ `CP001`) vào form "Cho mượn sách có bản sẵn" và bấm "Cho mượn". `DeskService.borrowAtDesk` chuẩn hoá và tra mã, rồi trong một transaction khoá bạn đọc → bản sao, kiểm tra thẻ, hạn mức và trạng thái bản sao phải là `AVAILABLE`, ghi phiếu mượn; trigger chuyển bản sao sang `ON_LOAN`. Bản `RESERVED` hoặc đang cho mượn bị từ chối, nên sách đặt trước vẫn phải giao theo luồng đặt trước.
+
+**Dẫn chứng.** `service/DeskService.java:176` (`borrowAtDesk`), `web/servlet/CheckoutServlet.java:128` (`borrow`), khối "Cho mượn sách có bản sẵn" trong `WEB-INF/views/loan/checkout.jsp`, `test/java/quanlythuvien/service/DeskServiceTest.java:431` (8 ca) và `DeskServiceIT.java:291` (3 ca).
+
+---
+
+## Câu 22. Ngoài CSRF, lớp bảo mật web được gia cố thế nào?
+
+**Trả lời.** Mọi response có `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` qua `SecurityHeadersFilter`; cookie phiên có `HttpOnly`, `SameSite=Lax` (bật thêm `Secure` khi đặt `COOKIE_SECURE=true` trên HTTPS). Mật khẩu PBKDF2 chỉ nhận 100.000–5.000.000 vòng lặp, băm ngoài connection, tài khoản không tồn tại/đang khoá vẫn tốn một lần xác thực giả; thời điểm khoá lấy từ `ClockProvider`.
+
+**Dẫn chứng.** `web/filter/SecurityHeadersFilter.java:46`, `web.xml`, `META-INF/context.xml`, `AppContextListener.java`; `PasswordHasher.java:82`, `AuthService.java:53`, `:185`.

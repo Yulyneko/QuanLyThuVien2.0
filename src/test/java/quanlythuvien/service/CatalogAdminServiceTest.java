@@ -26,6 +26,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -243,6 +244,46 @@ class CatalogAdminServiceTest {
     }
 
     @Test
+    @DisplayName("changing the kind of a document that already has copies is rejected")
+    void updateDocument_ChangingTypeWithCopies_Rejected() {
+        DocumentForm form = validBook();
+        form.setDocType("EBOOK");
+        when(documentWriteDao.findForm(DOCUMENT_ID)).thenReturn(Optional.of(validBook()));
+        when(copyDao.hasCopies(DOCUMENT_ID)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.updateDocument(DOCUMENT_ID, form))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Không thể đổi loại tài liệu khi đã có bản sao");
+        verify(documentWriteDao, never()).update(any(), any());
+    }
+
+    @Test
+    @DisplayName("changing the kind of a document without copies is allowed")
+    void updateDocument_ChangingTypeWithoutCopies_Delegates() {
+        DocumentForm form = validBook();
+        form.setDocType("MAGAZINE");
+        when(documentWriteDao.findForm(DOCUMENT_ID)).thenReturn(Optional.of(validBook()));
+        when(copyDao.hasCopies(DOCUMENT_ID)).thenReturn(false);
+
+        service.updateDocument(DOCUMENT_ID, form);
+
+        verify(documentWriteDao).update(DOCUMENT_ID, form);
+    }
+
+    @Test
+    @DisplayName("keeping the kind of a document with copies is allowed")
+    void updateDocument_SameTypeWithCopies_Delegates() {
+        DocumentForm form = validBook();
+        DocumentForm current = validBook();
+        when(documentWriteDao.findForm(DOCUMENT_ID)).thenReturn(Optional.of(current));
+        when(copyDao.hasCopies(DOCUMENT_ID)).thenReturn(true);
+
+        service.updateDocument(DOCUMENT_ID, form);
+
+        verify(documentWriteDao).update(DOCUMENT_ID, form);
+    }
+
+    @Test
     @DisplayName("a copy is added when the slot still has room")
     void addCopy_WithFreeSlot_ReturnsGeneratedId() {
         when(documentWriteDao.findForm(DOCUMENT_ID)).thenReturn(Optional.of(validBook()));
@@ -386,12 +427,59 @@ class CatalogAdminServiceTest {
     void createDocument_WithMagazine_ClearsBookFields() {
         DocumentForm form = validBook();
         form.setDocType("MAGAZINE");
+        form.setIssueNumber(" 12 ");
+        form.setFrequency("Hàng tháng");
         when(documentWriteDao.create(any(DocumentForm.class))).thenReturn(DOCUMENT_ID);
 
         service.createDocument(form);
 
         assertThat(form.getIsbn()).isNull();
         assertThat(form.getPageCount()).isNull();
+        assertThat(form.getEdition()).isNull();
+        assertThat(form.getIssueNumber()).isEqualTo("12");
+        assertThat(form.getFrequency()).isEqualTo("Hàng tháng");
+        assertThat(form.getDownloadLink()).isNull();
+    }
+
+    @Test
+    @DisplayName("ebook and research report keep their own detail fields")
+    void createDocument_WithEbookAndReport_NormalizesOwnDetails() {
+        DocumentForm ebook = validBook();
+        ebook.setDocType("EBOOK");
+        ebook.setFileFormat(" PDF ");
+        ebook.setFileSizeMb("12.50");
+        ebook.setDownloadLink("https://example.test/a.pdf");
+        when(documentWriteDao.create(any(DocumentForm.class))).thenReturn(DOCUMENT_ID);
+        service.createDocument(ebook);
+        assertThat(ebook.getIsbn()).isNull();
+        assertThat(ebook.getFileFormat()).isEqualTo("PDF");
+        assertThat(ebook.getFileSizeMb()).isEqualTo("12.50");
+        assertThat(ebook.getIssueNumber()).isNull();
+
+        DocumentForm report = validBook();
+        report.setDocType("RESEARCH_REPORT");
+        report.setInstitution(" Đại học Bách khoa ");
+        report.setResearchField("Khoa học máy tính");
+        service.createDocument(report);
+        assertThat(report.getInstitution()).isEqualTo("Đại học Bách khoa");
+        assertThat(report.getResearchField()).isEqualTo("Khoa học máy tính");
+        assertThat(report.getFileFormat()).isNull();
+    }
+
+    @Test
+    @DisplayName("ebook file size must be positive and fit the decimal column")
+    void createDocument_WithInvalidEbookSize_ThrowsLibraryException() {
+        DocumentForm form = validBook();
+        form.setDocType("EBOOK");
+        form.setFileSizeMb("0");
+        assertThatThrownBy(() -> service.createDocument(form))
+                .isInstanceOf(LibraryException.class)
+                .hasMessageContaining("Dung lượng");
+
+        form.setFileSizeMb("12.555");
+        assertThatThrownBy(() -> service.createDocument(form))
+                .isInstanceOf(LibraryException.class)
+                .hasMessageContaining("chữ số thập phân");
     }
 
     private static DocumentForm validBook() {

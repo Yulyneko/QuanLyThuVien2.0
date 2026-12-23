@@ -10,6 +10,8 @@ import quanlythuvien.model.Page;
 import quanlythuvien.model.PurchaseItem;
 import quanlythuvien.model.PurchaseOrder;
 import quanlythuvien.model.PurchaseState;
+import quanlythuvien.service.doctype.DocumentType;
+import quanlythuvien.service.doctype.DocumentTypes;
 import quanlythuvien.util.Barcodes;
 
 import java.math.BigDecimal;
@@ -112,9 +114,11 @@ public class ProcurementService {
             }
             List<String> titles = new ArrayList<>(lines.size());
             for (Item line : lines) {
-                titles.add(orderDao.documentTitle(connection, line.documentId())
+                String title = orderDao.documentTitle(connection, line.documentId())
                         .orElseThrow(() -> new LibraryException(
-                                "Không tìm thấy tài liệu " + line.documentId())));
+                                "Không tìm thấy tài liệu " + line.documentId()));
+                requirePhysicalDocument(connection, line.documentId());
+                titles.add(title);
             }
             String orderId = orderDao.insertOrder(connection,
                     new DraftOrder(supplier, clock.today(), total, creator));
@@ -156,6 +160,7 @@ public class ProcurementService {
         String orderId = requiredText(id, "Mã đơn mua không được để trống");
         String actor = requiredText(actorId, MISSING_ACTOR);
         orderDao.inTransaction(connection -> {
+            ProcurementRules.requireAdmin(orderDao.actorRole(connection, actor));
             OrderRow order = lockedOrder(connection, orderId);
             requireTransition(order.status(), PurchaseState.APPROVED);
             requireBudget(connection, order);
@@ -247,6 +252,7 @@ public class ProcurementService {
             if (item.getDocumentId() == null || item.getDocumentId().isBlank()) {
                 throw new LibraryException("Dòng hàng thiếu tài liệu, không thể nhận hàng");
             }
+            requirePhysicalDocument(connection, item.getDocumentId());
             String policy = orderDao.loanPolicyOfDocument(connection, item.getDocumentId())
                     .orElseThrow(() -> new LibraryException(
                             "Không tìm thấy tài liệu " + item.getDocumentId()));
@@ -256,6 +262,16 @@ public class ProcurementService {
                                 "Không còn ô kệ trống thuộc khu chính sách " + policy));
                 copyDao.addCopy(connection, item.getDocumentId(), barcodes.get(), slotId);
             }
+        }
+    }
+
+    private void requirePhysicalDocument(Connection connection, String documentId)
+            throws SQLException {
+        String docType = orderDao.documentType(connection, documentId)
+                .orElseThrow(() -> new LibraryException("Không tìm thấy tài liệu " + documentId));
+        DocumentType type = DocumentTypes.of(docType);
+        if (!type.allowsPhysicalCopies()) {
+            throw new LibraryException("Ebook không có bản sao vật lý");
         }
     }
 

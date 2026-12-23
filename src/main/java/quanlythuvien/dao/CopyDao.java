@@ -48,6 +48,14 @@ public interface CopyDao {
     int countActiveInSlot(String slotId);
 
     /**
+     * Tells whether a document already owns at least one physical copy.
+     *
+     * @param documentId document primary key
+     * @return {@code true} when at least one copy exists
+     */
+    boolean hasCopies(String documentId);
+
+    /**
      * Reads a slot capacity.
      *
      * @param slotId slot primary key

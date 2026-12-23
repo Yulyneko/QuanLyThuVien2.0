@@ -8,12 +8,16 @@ import quanlythuvien.dao.DataAccessException;
 import quanlythuvien.dao.DocumentDao;
 import quanlythuvien.model.CatalogStats;
 import quanlythuvien.model.Document;
+import quanlythuvien.model.Role;
+import quanlythuvien.model.SessionUser;
 import quanlythuvien.service.CatalogService;
 import quanlythuvien.service.DashboardService;
+import quanlythuvien.web.SessionKeys;
 
 import javax.servlet.RequestDispatcher;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import javax.servlet.http.HttpSession;
 import java.util.List;
 import java.util.Optional;
 
@@ -72,14 +76,15 @@ class CatalogServletTest {
         StubCatalogServlet servlet = new StubCatalogServlet(catalogService);
         when(request.getRequestDispatcher(LIST_VIEW)).thenReturn(dispatcher);
         when(documentDao.search(null, null, 99, CatalogService.DEFAULT_PAGE_SIZE)).thenReturn(List.of());
+        int lastPage = (int) ((15 + CatalogService.DEFAULT_PAGE_SIZE - 1) / CatalogService.DEFAULT_PAGE_SIZE);
         when(documentDao.count(null, null)).thenReturn(15L);
-        when(documentDao.search(null, null, 2, CatalogService.DEFAULT_PAGE_SIZE)).thenReturn(List.of());
+        when(documentDao.search(null, null, lastPage, CatalogService.DEFAULT_PAGE_SIZE)).thenReturn(List.of());
         when(documentDao.categories()).thenReturn(List.of());
 
         servlet.doGet(request, response);
 
-        verify(request).setAttribute("totalPages", 2);
-        verify(documentDao).search(null, null, 2, CatalogService.DEFAULT_PAGE_SIZE);
+        verify(request).setAttribute("totalPages", lastPage);
+        verify(documentDao).search(null, null, lastPage, CatalogService.DEFAULT_PAGE_SIZE);
         verify(dispatcher).forward(request, response);
     }
 
@@ -110,7 +115,8 @@ class CatalogServletTest {
     @DisplayName("detail exposes the document and a safe ebook link")
     void detail_WithDocument_ForwardsWithSafeLink() throws Exception {
         Document document = new Document("DOC-001", "Java", "CNTT", "NXB GD", 2020,
-                "005.1", "978-604-0-11111-1", 2, 4, "https://example.com/ebook.pdf", "BOOK", "Nguyễn Nhật Ánh");
+                "005.1", "978-604-0-11111-1", 2, 4, "https://example.com/ebook.pdf", "BOOK",
+                "Nguyễn Nhật Ánh", "Mô tả ngắn");
         when(request.getParameter("id")).thenReturn("DOC-001");
         when(request.getRequestDispatcher(DETAIL_VIEW)).thenReturn(dispatcher);
         when(documentDao.find("DOC-001")).thenReturn(Optional.of(document));
@@ -134,8 +140,9 @@ class CatalogServletTest {
     }
 
     @Test
-    @DisplayName("dashboard exposes catalog stats and work-queue counters")
+    @DisplayName("dashboard exposes catalog stats and work-queue counters to librarians")
     void dashboard_SetsStats() throws Exception {
+        givenSessionRole(Role.LIBRARIAN);
         when(request.getRequestDispatcher("/WEB-INF/views/dashboard.jsp")).thenReturn(dispatcher);
         when(documentDao.countDocuments()).thenReturn(12L);
         when(documentDao.countCopies()).thenReturn(30L);
@@ -155,6 +162,7 @@ class CatalogServletTest {
     @Test
     @DisplayName("dashboard returns 500 when the work queue cannot be read")
     void dashboard_WhenWorkQueueFails_SendsError() throws Exception {
+        givenSessionRole(Role.ADMIN);
         DashboardDao dashboardDao = mock(DashboardDao.class);
         when(dashboardDao.workQueue()).thenThrow(new DataAccessException("no database", null));
         StubDashboardServlet servlet = new StubDashboardServlet(catalogService,
@@ -164,6 +172,34 @@ class CatalogServletTest {
 
         verify(response).sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
         verify(request, never()).getRequestDispatcher("/WEB-INF/views/dashboard.jsp");
+    }
+
+    @Test
+    @DisplayName("reader dashboard skips the work queue")
+    void dashboard_Reader_DoesNotReadWorkQueue() throws Exception {
+        givenSessionRole(Role.READER);
+        when(request.getRequestDispatcher("/WEB-INF/views/dashboard.jsp")).thenReturn(dispatcher);
+        when(documentDao.countDocuments()).thenReturn(12L);
+        when(documentDao.countCopies()).thenReturn(30L);
+        when(documentDao.countCategories()).thenReturn(4L);
+        DashboardDao dashboardDao = mock(DashboardDao.class);
+        StubDashboardServlet servlet = new StubDashboardServlet(catalogService,
+                new DashboardService(dashboardDao));
+
+        servlet.doGet(request, response);
+
+        verify(request).setAttribute("stats", new CatalogStats(12L, 30L, 4L));
+        verify(request, never()).setAttribute(org.mockito.ArgumentMatchers.eq("workQueue"),
+                org.mockito.ArgumentMatchers.any());
+        verify(dashboardDao, never()).workQueue();
+        verify(dispatcher).forward(request, response);
+    }
+
+    private void givenSessionRole(Role role) {
+        HttpSession session = mock(HttpSession.class);
+        when(request.getSession(false)).thenReturn(session);
+        when(session.getAttribute(SessionKeys.USER))
+                .thenReturn(new SessionUser("p1", "Nguyen Van A", role));
     }
 
     private static final class StubCatalogServlet extends CatalogServlet {

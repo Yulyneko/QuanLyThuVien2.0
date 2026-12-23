@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Fine reads and writes plus the audit trail used by the waiver.
+ * Fine reads and writes.
  * <p>
  * Writes run inside {@link #inTransaction(Work)} so the fine row, its payment
  * state and the audit row commit together. Amounts are calculated in Java; the
@@ -54,23 +54,6 @@ public interface FineDao {
      * @throws SQLException when the query fails
      */
     void lockLoan(Connection connection, String loanId) throws SQLException;
-
-    /**
-     * Suppresses the schema audit trigger for the waiver UPDATE so
-     * {@code AuditService} stays the only writer of the audit row (R37).
-     *
-     * @param connection transaction connection
-     * @throws SQLException when the session flag cannot be set
-     */
-    void suppressTriggers(Connection connection) throws SQLException;
-
-    /**
-     * Restores the session trigger flag so the next borrower of this pooled
-     * connection still gets every schema trigger (audit and guards).
-     *
-     * @param connection transaction connection
-     */
-    void restoreTriggers(Connection connection);
 
     /**
      * Tells whether the loan already carries a fine of this category.
@@ -203,8 +186,9 @@ public interface FineDao {
      * @param loanId   loan primary key
      * @param paid     true once collected
      * @param waivedBy admin who waived the fine, may be {@code null}
+     * @param readerId reader who borrowed the loan, recipient of payment notices
      */
-    record FineRow(String fineId, String loanId, boolean paid, String waivedBy) {
+    record FineRow(String fineId, String loanId, boolean paid, String waivedBy, String readerId) {
     }
 
     /**

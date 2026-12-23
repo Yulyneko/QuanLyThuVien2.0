@@ -25,6 +25,10 @@ public class JdbcDeskDao extends JdbcLoanDao implements DeskDao {
             "SELECT id, reader_id, document_id, status, hold_expires_at "
                     + "FROM reservation WHERE id = ? FOR UPDATE";
 
+    private static final String EARLIEST_PENDING_RESERVATION =
+            "SELECT id FROM reservation WHERE document_id = ? AND status = 'PENDING' "
+                    + "ORDER BY reservation_date, id LIMIT 1 FOR UPDATE";
+
     private static final String FIND_RESERVED_COPY =
             "SELECT id FROM document_copy "
                     + "WHERE document_id = ? AND status = 'RESERVED' ORDER BY id LIMIT 1";
@@ -63,6 +67,12 @@ public class JdbcDeskDao extends JdbcLoanDao implements DeskDao {
                         resultSet.getObject("hold_expires_at", LocalDateTime.class)));
             }
         }
+    }
+
+    @Override
+    public Optional<String> earliestPendingReservation(Connection connection, String documentId)
+            throws SQLException {
+        return firstCopy(connection, EARLIEST_PENDING_RESERVATION, documentId);
     }
 
     @Override

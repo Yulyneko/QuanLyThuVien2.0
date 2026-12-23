@@ -11,6 +11,7 @@ import quanlythuvien.model.ReaderProfile;
 import quanlythuvien.model.ReaderType;
 import quanlythuvien.service.ClockProvider;
 import quanlythuvien.service.ReaderService;
+import quanlythuvien.web.SessionRegistry;
 
 import javax.servlet.RequestDispatcher;
 import javax.servlet.http.HttpServletRequest;
@@ -18,6 +19,7 @@ import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -122,6 +124,25 @@ class ReaderServletTest {
 
         verify(response).sendError(HttpServletResponse.SC_BAD_REQUEST);
         verify(readerDao, never()).setActive(anyString(), anyBoolean(), any());
+    }
+
+    @Test
+    @DisplayName("POST lock invalidates the reader's active session")
+    void post_Lock_InvalidatesReaderSession() throws Exception {
+        HttpSession readerSession = mock(HttpSession.class);
+        SessionRegistry.register("PSN1", readerSession);
+        when(request.getPathInfo()).thenReturn("/lock");
+        when(request.getParameter("id")).thenReturn("PSN1");
+        when(request.getParameter("locked")).thenReturn("true");
+        when(personDao.find("PSN1")).thenReturn(Optional.of(profile()));
+        when(request.getSession(true)).thenReturn(session);
+
+        new StubReaderServlet(readerService).doPost(request, response);
+
+        verify(readerDao).setActive("PSN1", false, null);
+        verify(readerSession).invalidate();
+        verify(session).setAttribute("readerFlash", "Đã khoá thẻ độc giả PSN1");
+        verify(response).sendRedirect(LIST_URL);
     }
 
     @Test

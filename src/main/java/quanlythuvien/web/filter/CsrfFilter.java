@@ -26,8 +26,9 @@ import java.util.Set;
  * <p>
  * Safe pages receive a token in the session and as the {@code csrfToken}
  * request attribute. Mutating methods must echo the same token in the request
- * body, otherwise the request is answered with 403. Static assets and mutating
- * requests without a session do not allocate a session.
+ * body, otherwise the request is answered with 403. Static assets, mutating
+ * requests without a session and safe requests other than the login form do
+ * not allocate a session.
  * </p>
  */
 public class CsrfFilter implements Filter {
@@ -61,7 +62,8 @@ public class CsrfFilter implements Filter {
         HttpServletRequest request = (HttpServletRequest) servletRequest;
         HttpServletResponse response = (HttpServletResponse) servletResponse;
 
-        if (WebPaths.isPublicAsset(WebPaths.resolvedPath(request))) {
+        String path = WebPaths.resolvedPath(request);
+        if (WebPaths.isPublicAsset(path)) {
             chain.doFilter(request, response);
             return;
         }
@@ -75,7 +77,16 @@ public class CsrfFilter implements Filter {
             return;
         }
 
-        String token = tokenFor(request.getSession(true));
+        // Only the login form needs a fresh session for guests; every other
+        // safe request reuses an existing session so crawlers cannot fill the heap.
+        boolean loginForm = "GET".equalsIgnoreCase(request.getMethod())
+                && WebPaths.LOGIN.equals(path);
+        HttpSession session = loginForm ? request.getSession(true) : request.getSession(false);
+        if (session == null) {
+            chain.doFilter(request, response);
+            return;
+        }
+        String token = tokenFor(session);
         request.setAttribute(SessionKeys.CSRF_TOKEN, token);
         chain.doFilter(request, response);
     }

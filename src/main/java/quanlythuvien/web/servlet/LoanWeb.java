@@ -19,7 +19,6 @@ import quanlythuvien.service.DeskService;
 import quanlythuvien.service.FineService;
 import quanlythuvien.service.LoanService;
 import quanlythuvien.service.NotificationCenter;
-import quanlythuvien.service.QrTokenService;
 import quanlythuvien.service.ReaderCodeService;
 import quanlythuvien.service.ReaderService;
 import quanlythuvien.service.fine.PerDayFineStrategy;
@@ -56,9 +55,9 @@ final class LoanWeb {
         ClockProvider clock = ClockProvider.system();
         ReaderService readerService = new ReaderService(new JdbcPersonDao(provider),
                 new JdbcReaderDao(provider), clock);
-        return new LoanService(new QrTokenService(), readerService,
+        return new LoanService(readerService,
                 new JdbcLoanDao(provider, new JdbcReservationDao(provider)),
-                clock, fineService(), NotificationCenter.shared());
+                clock, fineService());
     }
 
     /**

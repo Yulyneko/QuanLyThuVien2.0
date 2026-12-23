@@ -61,13 +61,7 @@ final class DocumentFormValidator {
         form.setCategoryId(optionalText(form.getCategoryId()));
         form.setPublisherId(optionalText(form.getPublisherId()));
         form.setDescription(optionalText(form.getDescription()));
-        if (type.storesBookDetails()) {
-            form.setIsbn(normalizeIsbn(form.getIsbn()));
-            form.setPageCount(normalizePageCount(form.getPageCount()));
-        } else {
-            form.setIsbn(null);
-            form.setPageCount(null);
-        }
+        DocumentDetailsValidator.normalize(form, type);
         form.setAuthorIds(normalizeAuthorIds(form.getAuthorIds()));
     }
 
@@ -152,14 +146,6 @@ final class DocumentFormValidator {
         return String.valueOf(year);
     }
 
-    private static String normalizeIsbn(String rawIsbn) {
-        String isbn = optionalText(rawIsbn);
-        if (isbn != null && isbn.length() > MAX_ISBN_LENGTH) {
-            throw new LibraryException("ISBN tối đa " + MAX_ISBN_LENGTH + " ký tự");
-        }
-        return isbn;
-    }
-
     private static List<String> normalizeAuthorIds(List<String> rawIds) {
         List<String> ids = new ArrayList<>();
         if (rawIds == null) {
@@ -179,21 +165,5 @@ final class DocumentFormValidator {
             throw new LibraryException("Tối đa " + MAX_AUTHORS + " tác giả");
         }
         return ids;
-    }
-
-    private static String normalizePageCount(String rawPageCount) {
-        if (rawPageCount == null || rawPageCount.isBlank()) {
-            return null;
-        }
-        int pageCount;
-        try {
-            pageCount = Integer.parseInt(rawPageCount.trim());
-        } catch (NumberFormatException e) {
-            throw new LibraryException("Số trang không hợp lệ", e);
-        }
-        if (pageCount <= 0) {
-            throw new LibraryException("Số trang phải lớn hơn 0");
-        }
-        return String.valueOf(pageCount);
     }
 }

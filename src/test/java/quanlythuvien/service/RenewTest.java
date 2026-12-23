@@ -18,6 +18,7 @@ import java.sql.Connection;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Optional;
 
@@ -44,6 +45,7 @@ class RenewTest {
     private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final Instant NOW = Instant.parse("2026-12-06T05:00:00Z");
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 6);
+    private static final LocalDateTime CLOCK_NOW = LocalDateTime.of(2026, 12, 6, 12, 0);
     private static final LocalDate DUE = LocalDate.of(2026, 12, 12);
     private static final int STUDENT_LOAN_DAYS = 14;
     private static final int STUDENT_MAX_RENEWALS = 2;
@@ -66,7 +68,7 @@ class RenewTest {
         ClockProvider clock = ClockProvider.of(Clock.fixed(NOW, ZONE));
         FineService fineService = new FineService(mock(FineDao.class), new PerDayFineStrategy(),
                 clock, new AuditService((conn, entry) -> { }));
-        service = new LoanService(new QrTokenService(), readerService, loanDao, clock, fineService);
+        service = new LoanService(readerService, loanDao, clock, fineService);
 
         when(loanDao.inTransaction(any())).thenAnswer(invocation -> {
             LoanDao.Work<?> work = invocation.getArgument(0);
@@ -75,7 +77,7 @@ class RenewTest {
         when(loanDao.lockForRenew(connection, LOAN_ID))
                 .thenReturn(Optional.of(new LoanDao.RenewalSnapshot(LOAN_ID, READER_ID, COPY_ID,
                         DUE, LoanStatus.BORROWED, 0, STUDENT_LOAN_DAYS, STUDENT_MAX_RENEWALS)));
-        when(personDao.find(READER_ID)).thenReturn(Optional.of(profile(READER_ID)));
+        when(personDao.find(connection, READER_ID)).thenReturn(Optional.of(profile(READER_ID)));
         when(personDao.find(LIBRARIAN)).thenReturn(Optional.empty());
         when(loanDao.actorRole(connection, READER_ID)).thenReturn(Optional.of(Role.READER));
         when(loanDao.actorRole(connection, OTHER_READER)).thenReturn(Optional.of(Role.READER));
@@ -186,9 +188,52 @@ class RenewTest {
                 .hasMessage("Bạn chỉ có thể gia hạn phiếu của mình");
     }
 
+    @Test
+    @DisplayName("the doc gia bi khoa thi khong duoc gia han")
+    void renew_InactiveCard_Rejected() throws Exception {
+        when(personDao.find(connection, READER_ID))
+                .thenReturn(Optional.of(profile(READER_ID, false, null)));
+
+        assertThatThrownBy(() -> service.renew(LOAN_ID, READER_ID))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Thẻ bạn đọc đã bị khóa");
+
+        verify(loanDao, never()).extend(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("tai khoan dang bi khoa tam thoi thi khong duoc gia han")
+    void renew_LockedAccount_Rejected() throws Exception {
+        when(personDao.find(connection, READER_ID))
+                .thenReturn(Optional.of(profile(READER_ID, true, CLOCK_NOW.plusMinutes(5))));
+
+        assertThatThrownBy(() -> service.renew(LOAN_ID, READER_ID))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Tài khoản đang bị khóa");
+
+        verify(loanDao, never()).extend(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("khoa tam thoi da het han thi van duoc gia han")
+    void renew_ExpiredAccountLock_Allowed() throws Exception {
+        when(personDao.find(connection, READER_ID))
+                .thenReturn(Optional.of(profile(READER_ID, true, CLOCK_NOW.minusMinutes(5))));
+
+        service.renew(LOAN_ID, READER_ID);
+
+        verify(loanDao).extend(connection, LOAN_ID, DUE.plusDays(STUDENT_LOAN_DAYS));
+    }
+
     private static ReaderProfile profile(String personId) {
+        return profile(personId, true, null);
+    }
+
+    private static ReaderProfile profile(String personId, boolean active,
+                                         LocalDateTime lockedUntil) {
         return new ReaderProfile(personId, "reader-" + personId, "Nguyen Van A", null, null, null,
-                "CARD-" + personId, ReaderType.STUDENT, LocalDate.of(2024, 9, 1), true, null, 3);
+                "CARD-" + personId, ReaderType.STUDENT, LocalDate.of(2024, 9, 1), active,
+                lockedUntil, 3);
     }
 
     private static Connection fakeConnection() {

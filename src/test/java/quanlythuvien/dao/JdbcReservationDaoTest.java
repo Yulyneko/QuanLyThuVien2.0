@@ -33,7 +33,8 @@ class JdbcReservationDaoTest {
             "SELECT r.id FROM reservation r "
                     + "WHERE r.status = 'PENDING' AND r.hold_expires_at IS NULL "
                     + "AND EXISTS (SELECT 1 FROM document_copy c "
-                    + "WHERE c.document_id = r.document_id AND c.status = 'AVAILABLE') "
+                    + "WHERE c.document_id = r.document_id "
+                    + "AND c.status IN ('AVAILABLE', 'RESERVED')) "
                     + "AND NOT EXISTS (SELECT 1 FROM reservation h "
                     + "WHERE h.document_id = r.document_id AND h.status = 'PENDING' "
                     + "AND h.hold_expires_at IS NOT NULL) "
@@ -102,13 +103,13 @@ class JdbcReservationDaoTest {
     @DisplayName("lockById maps the reservation row")
     void lockById_MapsReservationRow() throws Exception {
         resultSet.sequence("next", true);
-        resultSet.sequence("getString", RESERVATION_ID, READER_ID, "PENDING");
+        resultSet.sequence("getString", RESERVATION_ID, READER_ID, DOCUMENT_ID, "PENDING");
 
         Optional<ReservationDao.ReservationSnapshot> locked =
                 dao.lockById(connection.proxy(Connection.class), RESERVATION_ID);
 
         assertThat(locked).contains(new ReservationDao.ReservationSnapshot(
-                RESERVATION_ID, READER_ID, ReservationStatus.PENDING));
+                RESERVATION_ID, READER_ID, DOCUMENT_ID, ReservationStatus.PENDING));
     }
 
     @Test
@@ -151,7 +152,7 @@ class JdbcReservationDaoTest {
         assertThat(assigned).isEqualTo(2);
         List<String> sql = preparedSql();
         assertThat(sql.get(0)).contains("hold_expires_at IS NULL")
-                .contains("c.status = 'AVAILABLE'")
+                .contains("c.status IN ('AVAILABLE', 'RESERVED')")
                 .contains("NOT EXISTS");
         assertThat(sql.get(1)).isEqualTo(
                 "UPDATE reservation SET hold_expires_at = ? "
@@ -178,13 +179,30 @@ class JdbcReservationDaoTest {
     }
 
     @Test
-    @DisplayName("expireProcedure calls the schema procedure by name")
+    @DisplayName("expireProcedure calls the schema procedure with the caller clock")
     void expireProcedure_CallsStoredProcedure() throws Exception {
-        dao.expireProcedure(connection.proxy(Connection.class));
+        dao.expireProcedure(connection.proxy(Connection.class), NOW);
 
-        assertThat(preparedSql()).containsExactly("CALL sp_expire_reservation_holds()");
+        assertThat(preparedSql()).containsExactly("CALL sp_expire_reservation_holds(?)");
+        assertThat(statement.calls("setObject").get(0)).containsExactly(1, NOW);
         assertThat(statement.count("execute")).isEqualTo(1);
         assertThat(statement.count("executeQuery")).isZero();
+    }
+
+    @Test
+    @DisplayName("releaseReservedCopies only releases copies without a pending reservation")
+    void releaseReservedCopies_BindsDocumentAndReturnsCount() throws Exception {
+        statement.result("executeUpdate", 2);
+
+        int released = dao.releaseReservedCopies(connection.proxy(Connection.class), DOCUMENT_ID);
+
+        assertThat(released).isEqualTo(2);
+        assertThat(preparedSql()).containsExactly(
+                "UPDATE document_copy c SET c.status = 'AVAILABLE' "
+                        + "WHERE c.document_id = ? AND c.status = 'RESERVED' "
+                        + "AND NOT EXISTS (SELECT 1 FROM reservation r "
+                        + "WHERE r.document_id = c.document_id AND r.status = 'PENDING')");
+        assertThat(statement.calls("setString").get(0)).containsExactly(1, DOCUMENT_ID);
     }
 
     @Test

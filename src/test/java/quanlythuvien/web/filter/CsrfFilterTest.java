@@ -86,13 +86,14 @@ class CsrfFilterTest {
     void head_WithoutToken_Passes() throws Exception {
         given(request.getMethod()).willReturn("HEAD");
         given(request.getServletPath()).willReturn("/login");
-        given(request.getSession(true)).willReturn(session);
+        given(request.getSession(false)).willReturn(session);
         given(session.getAttribute(SessionKeys.CSRF_TOKEN)).willReturn(TOKEN);
 
         filter.doFilter(request, response, chain);
 
         verify(request).setAttribute(SessionKeys.CSRF_TOKEN, TOKEN);
         verify(chain).doFilter(request, response);
+        verify(request, never()).getSession(true);
     }
 
     @Test
@@ -176,7 +177,7 @@ class CsrfFilterTest {
     void safeReadMethods_Pass(String method) throws Exception {
         given(request.getMethod()).willReturn(method);
         given(request.getServletPath()).willReturn("/catalog");
-        given(request.getSession(true)).willReturn(session);
+        given(request.getSession(false)).willReturn(session);
         given(session.getAttribute(SessionKeys.CSRF_TOKEN)).willReturn(TOKEN);
 
         filter.doFilter(request, response, chain);
@@ -186,9 +187,83 @@ class CsrfFilterTest {
     }
 
     @Test
+    @DisplayName("anonymous GET on a public page does not allocate a session")
+    void get_PublicPageWithoutSession_DoesNotCreateSession() throws Exception {
+        given(request.getMethod()).willReturn("GET");
+        given(request.getServletPath()).willReturn("/catalog");
+        given(request.getSession(false)).willReturn(null);
+
+        filter.doFilter(request, response, chain);
+
+        verify(request, never()).getSession(true);
+        verify(request, never()).setAttribute(eq(SessionKeys.CSRF_TOKEN), anyString());
+        verify(chain).doFilter(request, response);
+    }
+
+    @Test
+    @DisplayName("anonymous GET on the public detail page does not allocate a session")
+    void get_PublicDetailWithoutSession_DoesNotCreateSession() throws Exception {
+        given(request.getMethod()).willReturn("GET");
+        given(request.getServletPath()).willReturn("/catalog/detail");
+        given(request.getSession(false)).willReturn(null);
+
+        filter.doFilter(request, response, chain);
+
+        verify(request, never()).getSession(true);
+        verify(request, never()).setAttribute(eq(SessionKeys.CSRF_TOKEN), anyString());
+        verify(chain).doFilter(request, response);
+    }
+
+    @Test
+    @DisplayName("GET on a protected path without a session does not allocate one")
+    void get_ProtectedPathWithoutSession_DoesNotCreateSession() throws Exception {
+        given(request.getMethod()).willReturn("GET");
+        given(request.getServletPath()).willReturn("/reader/loans");
+        given(request.getSession(false)).willReturn(null);
+
+        filter.doFilter(request, response, chain);
+
+        verify(request, never()).getSession(true);
+        verify(chain).doFilter(request, response);
+    }
+
+    @Test
+    @DisplayName("GET on a public page with an existing session creates its token once")
+    void get_PublicPageWithSession_CreatesTokenInExistingSession() throws Exception {
+        given(request.getMethod()).willReturn("GET");
+        given(request.getServletPath()).willReturn("/catalog/detail");
+        given(request.getSession(false)).willReturn(session);
+        given(session.getAttribute(SessionKeys.CSRF_TOKEN)).willReturn(null);
+
+        filter.doFilter(request, response, chain);
+
+        ArgumentCaptor<String> tokenCaptor = ArgumentCaptor.forClass(String.class);
+        verify(session).setAttribute(eq(SessionKeys.CSRF_TOKEN), tokenCaptor.capture());
+        verify(request).setAttribute(SessionKeys.CSRF_TOKEN, tokenCaptor.getValue());
+        verify(request, never()).getSession(true);
+        verify(chain).doFilter(request, response);
+    }
+
+    @Test
+    @DisplayName("GET on a public page with an existing session reuses its token")
+    void get_PublicPageWithExistingToken_ReusesToken() throws Exception {
+        given(request.getMethod()).willReturn("GET");
+        given(request.getServletPath()).willReturn("/catalog");
+        given(request.getSession(false)).willReturn(session);
+        given(session.getAttribute(SessionKeys.CSRF_TOKEN)).willReturn(TOKEN);
+
+        filter.doFilter(request, response, chain);
+
+        verify(session, never()).setAttribute(eq(SessionKeys.CSRF_TOKEN), anyString());
+        verify(request).setAttribute(SessionKeys.CSRF_TOKEN, TOKEN);
+        verify(request, never()).getSession(true);
+        verify(chain).doFilter(request, response);
+    }
+
+    @Test
     @DisplayName("Static assets do not create a session or token")
     void staticAsset_DoesNotCreateSession() throws Exception {
-        given(request.getServletPath()).willReturn("/css/app.css");
+        given(request.getServletPath()).willReturn("/assets/css/theme.css");
 
         filter.doFilter(request, response, chain);
 

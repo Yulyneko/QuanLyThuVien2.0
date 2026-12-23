@@ -8,13 +8,10 @@ import java.sql.SQLException;
 import java.util.Properties;
 
 /**
- * Database Connection Pool using HikariCP (Anti-Slop Factory compliant).
+ * Database connection pool using HikariCP.
  * <p>
- * Rules applied:
- * - Rule #6: Let agents test - configurable for Testcontainers
- * - Rule #7: Fight slop with deterministic tooling - no raw DriverManager
- * - Rule #10: Accumulate eval - connection metrics exposed
- * - Rule #11: Unified Forge - single pool for entire app
+ * Configurable for integration tests, metrics exposed for observability and a
+ * single pool shared by the whole application.
  * </p>
  */
 public class DatabaseConnection {
@@ -23,6 +20,10 @@ public class DatabaseConnection {
     private static final String DEFAULT_URL =
             "jdbc:mysql://localhost:3307/thuvien?useSSL=false&allowPublicKeyRetrieval=true"
                     + "&serverTimezone=Asia/Ho_Chi_Minh";
+    // Reset session variables on every pooled connection so audit triggers do not
+    // inherit an actor or the trigger-skip flag from a previous borrower.
+    static final String CONNECTION_INIT_SQL =
+            "SET @audit_actor = NULL, @skip_loan_triggers = 0";
     private HikariDataSource dataSource;
     private volatile boolean initialized = false;
 
@@ -49,6 +50,13 @@ public class DatabaseConnection {
             return;
         }
 
+        Properties props = poolProperties();
+        HikariConfig config = new HikariConfig(props);
+        this.dataSource = new HikariDataSource(config);
+        this.initialized = true;
+    }
+
+    static Properties poolProperties() {
         Properties props = new Properties();
         props.put("dataSourceClassName", "com.mysql.cj.jdbc.MysqlDataSource");
 
@@ -73,6 +81,7 @@ public class DatabaseConnection {
         props.put("maxLifetime", System.getProperty("db.pool.maxLifetime", "1800000")); // 30 min
         props.put("connectionTimeout", System.getProperty("db.pool.connectionTimeout", "30000")); // 30 sec
         props.put("leakDetectionThreshold", System.getProperty("db.pool.leakDetection", "60000")); // 1 min
+        props.put("connectionInitSql", CONNECTION_INIT_SQL);
 
         // Pool name for monitoring
         props.put("poolName", "QuanLyThuVien-Pool");
@@ -83,10 +92,7 @@ public class DatabaseConnection {
         props.put("dataSource.prepStmtCacheSqlLimit", "2048");
         props.put("dataSource.useServerPrepStmts", "true");
         props.put("dataSource.rewriteBatchedStatements", "true");
-
-        HikariConfig config = new HikariConfig(props);
-        this.dataSource = new HikariDataSource(config);
-        this.initialized = true;
+        return props;
     }
 
     /**
@@ -161,7 +167,7 @@ public class DatabaseConnection {
         }
     }
 
-    // ========== Test Support (Rule #6: Let agents test) ==========
+    // ========== Test support ==========
 
     /**
      * Override configuration for testing (e.g., Testcontainers).

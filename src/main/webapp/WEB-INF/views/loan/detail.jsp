@@ -54,8 +54,24 @@
                     </thead>
                     <tbody>
                     <c:forEach var="fine" items="${fines}">
+                        <c:choose>
+                            <c:when test="${readerView}">
+                                <c:url var="fineDetailUrl" value="/reader/fines/detail">
+                                    <c:param name="fineId" value="${fine.fineId}"/>
+                                </c:url>
+                            </c:when>
+                            <c:otherwise>
+                                <c:url var="fineDetailUrl" value="/librarian/fines/detail">
+                                    <c:param name="fineId" value="${fine.fineId}"/>
+                                </c:url>
+                            </c:otherwise>
+                        </c:choose>
                         <tr>
-                            <td><c:out value="${fine.fineId}"/></td>
+                            <td>
+                                <a href="<c:out value='${fineDetailUrl}'/>">
+                                    <c:out value="${fine.fineId}"/>
+                                </a>
+                            </td>
                             <td>
                                 <c:out value="${fine.typeLabel}"/>
                                 <c:if test="${not empty fine.damageLabel}">

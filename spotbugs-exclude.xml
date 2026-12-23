@@ -1,15 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <FindBugsFilter>
     <!--
-      SpotBugs Exclusions for Anti-Slop Factory
+      SpotBugs exclusions for QuanLyThuVien
       Only exclude false positives with justification
     -->
-
-    <!-- Generated code / builder patterns -->
-    <Match>
-        <Class name="~.*\$Builder"/>
-        <Bug pattern="URF_UNREAD_PUBLIC_OR_PROTECTED_FIELD"/>
-    </Match>
 
     <!-- Test classes: allow more lenient rules -->
     <Match>
@@ -26,23 +20,12 @@
         <Class name="~.*\.model\..*"/>
         <Bug pattern="URF_UNREAD_PUBLIC_OR_PROTECTED_FIELD"/>
     </Match>
-    <Match>
-        <Class name="~.*\.entity\..*"/>
-        <Bug pattern="URF_UNREAD_PUBLIC_OR_PROTECTED_FIELD"/>
-    </Match>
 
     <!-- DatabaseConnection: allow static connection for pool -->
     <Match>
         <Class name="quanlythuvien.util.DatabaseConnection"/>
         <Bug pattern="MS_SHOULD_BE_FINAL"/>
         <Bug pattern="SI_INSTANCE_BEFORE_CONSTRUCTOR_RETURN"/>
-    </Match>
-
-    <!-- Main entry point: allow System.exit -->
-    <Match>
-        <Class name="quanlythuvien.QuanLyThuVien"/>
-        <Method name="main"/>
-        <Bug pattern="DM_EXIT"/>
     </Match>
 
 </FindBugsFilter>

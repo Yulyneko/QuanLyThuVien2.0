@@ -16,6 +16,8 @@ import quanlythuvien.service.ReaderCodeService;
 import quanlythuvien.service.ReaderService;
 import quanlythuvien.util.DatabaseConnection;
 import quanlythuvien.web.SessionKeys;
+import quanlythuvien.web.SessionRegistry;
+import quanlythuvien.web.WebPaths;
 
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServlet;
@@ -79,7 +81,7 @@ public class ProfileServlet extends HttpServlet {
      */
     protected PasswordService passwordService() {
         ConnectionProvider provider = () -> DatabaseConnection.getInstance().getConnection();
-        return new PasswordService(provider, new AuthService());
+        return new PasswordService(provider, new AuthService(provider));
     }
 
     @Override
@@ -105,7 +107,10 @@ public class ProfileServlet extends HttpServlet {
         if (ACTION_CHANGE_CODE.equals(action)) {
             changeCode(request, user);
         } else if (ACTION_CHANGE_PASSWORD.equals(action)) {
-            changePassword(request, user);
+            if (changePassword(request, user)) {
+                response.sendRedirect(request.getContextPath() + WebPaths.LOGIN);
+                return;
+            }
         } else {
             response.sendError(HttpServletResponse.SC_BAD_REQUEST);
             return;
@@ -140,24 +145,27 @@ public class ProfileServlet extends HttpServlet {
      *
      * @param request current request
      * @param user    signed-in user
+     * @return true when the password was changed and the session revoked
      */
-    private void changePassword(HttpServletRequest request, SessionUser user) {
+    private boolean changePassword(HttpServletRequest request, SessionUser user) {
         String next = request.getParameter(PARAM_NEW_PASSWORD);
         String confirm = request.getParameter(PARAM_CONFIRM_PASSWORD);
         if (next != null && !next.equals(confirm)) {
             request.setAttribute(ATTR_PASSWORD_ERROR, "Mật khẩu xác nhận không khớp");
-            return;
+            return false;
         }
         try {
             passwordService().change(user.getPersonId(),
                     request.getParameter(PARAM_CURRENT_PASSWORD), next);
-            request.setAttribute(ATTR_FLASH, "Đã đổi mật khẩu");
+            SessionRegistry.invalidateUser(user.getPersonId());
+            return true;
         } catch (LibraryException e) {
             request.setAttribute(ATTR_PASSWORD_ERROR, e.getMessage());
         } catch (DataAccessException e) {
             log.error("Password change failed for {}", user.getPersonId(), e);
             request.setAttribute(ATTR_PASSWORD_ERROR, "Không đổi được mật khẩu, vui lòng thử lại");
         }
+        return false;
     }
 
     private void forwardProfile(HttpServletRequest request, HttpServletResponse response,

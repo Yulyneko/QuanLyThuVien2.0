@@ -3,6 +3,7 @@ package quanlythuvien.dao;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import quanlythuvien.model.DocumentForm;
+import quanlythuvien.service.LibraryException;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -19,16 +20,17 @@ import java.util.Optional;
 /**
  * JDBC implementation of {@link DocumentWriteDao}.
  * <p>
- * Creating or updating a book touches {@code document_item},
- * {@code book_detail} and {@code document_author}, so all statements share one
- * transaction. User values are always bound through placeholders.
+ * Creating or updating a document touches {@code document_item}, the
+ * kind-specific detail table ({@code book_detail}, {@code magazine_detail},
+ * {@code ebook_detail} or {@code research_report_detail}) and
+ * {@code document_author}, so all statements share one transaction. Changing
+ * the kind removes the stale detail rows of the other tables. User values are
+ * always bound through placeholders.
  * </p>
  */
 public final class JdbcDocumentWriteDao implements DocumentWriteDao {
 
     private static final Logger log = LoggerFactory.getLogger(JdbcDocumentWriteDao.class);
-
-    private static final String DOC_TYPE_BOOK = "BOOK";
 
     private static final String INSERT_DOCUMENT =
             "INSERT INTO document_item (id, doc_type, title, category_id, publisher_id, "
@@ -40,13 +42,6 @@ public final class JdbcDocumentWriteDao implements DocumentWriteDao {
                     + "publish_year = ?, price = ?, loan_policy_id = ?, description = ? "
                     + "WHERE id = ?";
 
-    private static final String UPSERT_BOOK_DETAIL =
-            "INSERT INTO book_detail (document_id, isbn, page_count) VALUES (?, ?, ?) "
-                    + "ON DUPLICATE KEY UPDATE isbn = VALUES(isbn), page_count = VALUES(page_count)";
-
-    private static final String DELETE_BOOK_DETAIL =
-            "DELETE FROM book_detail WHERE document_id = ?";
-
     private static final String DELETE_AUTHORS =
             "DELETE FROM document_author WHERE document_id = ?";
 
@@ -56,11 +51,22 @@ public final class JdbcDocumentWriteDao implements DocumentWriteDao {
     private static final String SELECT_AUTHOR_IDS =
             "SELECT author_id FROM document_author WHERE document_id = ? ORDER BY author_id";
 
+    private static final String SELECT_DOCUMENT_TYPE =
+            "SELECT doc_type FROM document_item WHERE id = ?";
+
+    private static final String COUNT_DOCUMENT_COPIES =
+            "SELECT COUNT(*) FROM document_copy WHERE document_id = ?";
+
     private static final String FIND_FORM_SQL =
             "SELECT d.id, d.doc_type, d.title, d.category_id, d.publisher_id, d.publish_year, "
-                    + "d.price, d.loan_policy_id, d.description, b.isbn, b.page_count "
+                    + "d.price, d.loan_policy_id, d.description, b.isbn, b.edition, b.page_count, "
+                    + "m.issue_number, m.frequency, e.file_format, e.file_size_mb, "
+                    + "e.download_link, r.institution, r.`field` AS report_field "
                     + "FROM document_item d "
                     + "LEFT JOIN book_detail b ON b.document_id = d.id "
+                    + "LEFT JOIN magazine_detail m ON m.document_id = d.id "
+                    + "LEFT JOIN ebook_detail e ON e.document_id = d.id "
+                    + "LEFT JOIN research_report_detail r ON r.document_id = d.id "
                     + "WHERE d.id = ?";
 
     private static final String SAVE_FAILED = "Không lưu được tài liệu";
@@ -87,7 +93,7 @@ public final class JdbcDocumentWriteDao implements DocumentWriteDao {
                 bindDocument(statement, form, 2);
                 statement.executeUpdate();
             }
-            saveBookDetail(connection, documentId, form);
+            DocumentDetailWriter.save(connection, documentId, form, false);
             saveAuthors(connection, documentId, form);
             return documentId;
         });
@@ -97,6 +103,7 @@ public final class JdbcDocumentWriteDao implements DocumentWriteDao {
     public void update(String documentId, DocumentForm form) {
         Objects.requireNonNull(form, "form");
         inTransaction(SAVE_FAILED, connection -> {
+            requireTypeChangeAllowed(connection, documentId, form);
             try (PreparedStatement statement = connection.prepareStatement(UPDATE_DOCUMENT)) {
                 bindDocument(statement, form, 1);
                 statement.setString(9, documentId);
@@ -104,11 +111,7 @@ public final class JdbcDocumentWriteDao implements DocumentWriteDao {
                     throw new DocumentMissingException(documentId);
                 }
             }
-            if (isBook(form)) {
-                upsertBookDetail(connection, documentId, form);
-            } else {
-                deleteBookDetail(connection, documentId);
-            }
+            DocumentDetailWriter.save(connection, documentId, form, true);
             saveAuthors(connection, documentId, form);
             return null;
         });
@@ -150,6 +153,30 @@ public final class JdbcDocumentWriteDao implements DocumentWriteDao {
         return ids;
     }
 
+    private static void requireTypeChangeAllowed(Connection connection, String documentId,
+                                                 DocumentForm form) throws SQLException {
+        String currentType = null;
+        try (PreparedStatement statement = connection.prepareStatement(SELECT_DOCUMENT_TYPE)) {
+            statement.setString(1, documentId);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (resultSet.next()) {
+                    currentType = resultSet.getString(1);
+                }
+            }
+        }
+        if (currentType == null || currentType.trim().equalsIgnoreCase(form.getDocType())) {
+            return;
+        }
+        try (PreparedStatement statement = connection.prepareStatement(COUNT_DOCUMENT_COPIES)) {
+            statement.setString(1, documentId);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (resultSet.next() && resultSet.getInt(1) > 0) {
+                    throw new LibraryException("Không thể đổi loại tài liệu khi đã có bản sao");
+                }
+            }
+        }
+    }
+
     /**
      * Binds the shared document columns in their SQL order.
      */
@@ -164,30 +191,6 @@ public final class JdbcDocumentWriteDao implements DocumentWriteDao {
         statement.setBigDecimal(startIndex + 5, price);
         statement.setString(startIndex + 6, form.getLoanPolicyId());
         statement.setString(startIndex + 7, form.getDescription());
-    }
-
-    private static void saveBookDetail(Connection connection, String documentId, DocumentForm form)
-            throws SQLException {
-        if (isBook(form)) {
-            upsertBookDetail(connection, documentId, form);
-        }
-    }
-
-    private static void upsertBookDetail(Connection connection, String documentId, DocumentForm form)
-            throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(UPSERT_BOOK_DETAIL)) {
-            statement.setString(1, documentId);
-            statement.setString(2, form.getIsbn());
-            setNullableInt(statement, 3, form.pageCountValue());
-            statement.executeUpdate();
-        }
-    }
-
-    private static void deleteBookDetail(Connection connection, String documentId) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(DELETE_BOOK_DETAIL)) {
-            statement.setString(1, documentId);
-            statement.executeUpdate();
-        }
     }
 
     private static void saveAuthors(Connection connection, String documentId, DocumentForm form)
@@ -217,10 +220,6 @@ public final class JdbcDocumentWriteDao implements DocumentWriteDao {
         }
     }
 
-    private static boolean isBook(DocumentForm form) {
-        return DOC_TYPE_BOOK.equalsIgnoreCase(form.getDocType());
-    }
-
     private static DocumentForm mapForm(ResultSet resultSet) throws SQLException {
         DocumentForm form = new DocumentForm();
         form.setDocumentId(resultSet.getString("id"));
@@ -234,8 +233,21 @@ public final class JdbcDocumentWriteDao implements DocumentWriteDao {
         form.setLoanPolicyId(resultSet.getString("loan_policy_id"));
         form.setDescription(resultSet.getString("description"));
         form.setIsbn(resultSet.getString("isbn"));
+        form.setEdition(resultSet.getString("edition"));
         form.setPageCount(nullableInt(resultSet, "page_count"));
+        form.setIssueNumber(resultSet.getString("issue_number"));
+        form.setFrequency(resultSet.getString("frequency"));
+        form.setFileFormat(resultSet.getString("file_format"));
+        form.setFileSizeMb(nullableDecimal(resultSet, "file_size_mb"));
+        form.setDownloadLink(resultSet.getString("download_link"));
+        form.setInstitution(resultSet.getString("institution"));
+        form.setResearchField(resultSet.getString("report_field"));
         return form;
+    }
+
+    private static String nullableDecimal(ResultSet resultSet, String column) throws SQLException {
+        BigDecimal value = resultSet.getBigDecimal(column);
+        return value == null ? null : value.toPlainString();
     }
 
     private static String nullableInt(ResultSet resultSet, String column) throws SQLException {

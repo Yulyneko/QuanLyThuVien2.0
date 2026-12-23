@@ -21,8 +21,9 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 class NotificationLogObserverTest {
 
     private static final String INSERT =
-            "INSERT INTO notification_log (event_type, title, message) VALUES (?, ?, ?)";
-    private static final Notification EVENT = new Notification("CHECKOUT",
+            "INSERT INTO notification_log (event_type, target_person_id, title, message) "
+                    + "VALUES (?, ?, ?, ?)";
+    private static final Notification EVENT = new Notification("CHECKOUT", "PSN1",
             "Phiếu mượn L00000001 đã tạo cho độc giả PSN1",
             LocalDateTime.of(2026, 12, 6, 12, 0));
 
@@ -38,7 +39,7 @@ class NotificationLogObserverTest {
         assertThat(connection.firstArgument("prepareStatement")).isEqualTo(INSERT);
         assertThat(statement.calls("setString"))
                 .extracting(args -> args[0] + "=" + args[1])
-                .containsExactly("1=CHECKOUT", "2=Mượn sách", "3=" + EVENT.message());
+                .containsExactly("1=CHECKOUT", "2=PSN1", "3=Mượn sách", "4=" + EVENT.message());
         assertThat(statement.count("executeUpdate")).isEqualTo(1);
     }
 

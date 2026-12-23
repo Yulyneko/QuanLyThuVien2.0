@@ -50,9 +50,9 @@ class AuthFilterTest {
     @ValueSource(strings = {
             "/login",
             "/logout",
-            "/css/app.css",
-            "/js/app.js",
-            "/images/logo.png"
+            "/assets/css/theme.css",
+            "/assets/js/app.js",
+            "/assets/images/logo.png"
     })
     @DisplayName("Public paths pass without a session")
     void publicPath_WithoutSession_Passes(String path) throws Exception {

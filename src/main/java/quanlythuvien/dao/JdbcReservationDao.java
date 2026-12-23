@@ -34,7 +34,7 @@ public final class JdbcReservationDao implements ReservationDao {
                     + "ORDER BY reservation_date LIMIT 1 FOR UPDATE";
 
     private static final String LOCK_BY_ID =
-            "SELECT id, reader_id, status FROM reservation WHERE id = ? FOR UPDATE";
+            "SELECT id, reader_id, document_id, status FROM reservation WHERE id = ? FOR UPDATE";
 
     private static final String LOCK_DOCUMENT =
             "SELECT doc_type FROM document_item WHERE id = ? FOR UPDATE";
@@ -63,13 +63,20 @@ public final class JdbcReservationDao implements ReservationDao {
 
     private static final String FIND_ROLE = "SELECT role FROM person WHERE id = ?";
 
-    private static final String CALL_EXPIRE = "CALL sp_expire_reservation_holds()";
+    private static final String CALL_EXPIRE = "CALL sp_expire_reservation_holds(?)";
+
+    private static final String RELEASE_RESERVED_COPIES =
+            "UPDATE document_copy c SET c.status = 'AVAILABLE' "
+                    + "WHERE c.document_id = ? AND c.status = 'RESERVED' "
+                    + "AND NOT EXISTS (SELECT 1 FROM reservation r "
+                    + "WHERE r.document_id = c.document_id AND r.status = 'PENDING')";
 
     private static final String OLDEST_OPEN_HOLD =
             "SELECT r.id FROM reservation r "
                     + "WHERE r.status = 'PENDING' AND r.hold_expires_at IS NULL "
                     + "AND EXISTS (SELECT 1 FROM document_copy c "
-                    + "WHERE c.document_id = r.document_id AND c.status = 'AVAILABLE') "
+                    + "WHERE c.document_id = r.document_id "
+                    + "AND c.status IN ('AVAILABLE', 'RESERVED')) "
                     + "AND NOT EXISTS (SELECT 1 FROM reservation h "
                     + "WHERE h.document_id = r.document_id AND h.status = 'PENDING' "
                     + "AND h.hold_expires_at IS NOT NULL) "
@@ -174,6 +181,7 @@ public final class JdbcReservationDao implements ReservationDao {
                 return Optional.of(new ReservationSnapshot(
                         resultSet.getString("id"),
                         resultSet.getString("reader_id"),
+                        resultSet.getString("document_id"),
                         ReservationStatus.valueOf(resultSet.getString("status"))));
             }
         }
@@ -262,9 +270,19 @@ public final class JdbcReservationDao implements ReservationDao {
     }
 
     @Override
-    public void expireProcedure(Connection connection) throws SQLException {
+    public void expireProcedure(Connection connection, LocalDateTime now) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(CALL_EXPIRE)) {
+            statement.setObject(1, now);
             statement.execute();
+        }
+    }
+
+    @Override
+    public int releaseReservedCopies(Connection connection, String documentId)
+            throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(RELEASE_RESERVED_COPIES)) {
+            statement.setString(1, documentId);
+            return statement.executeUpdate();
         }
     }
 

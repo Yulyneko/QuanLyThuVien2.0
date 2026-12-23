@@ -8,19 +8,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light">
     <title>Đăng nhập - Quản lý thư viện</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&amp;family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,400&amp;display=swap">
     <c:url var="themeCss" value="/assets/css/theme.css"/>
     <link rel="stylesheet" href="<c:out value='${themeCss}'/>">
+    <c:url var="favicon" value="/assets/img/favicon.png"/>
+    <link rel="icon" type="image/png" href="<c:out value='${favicon}'/>">
 </head>
 <body class="auth-page">
 <main class="auth">
     <section class="auth-plate">
         <span class="stamp">Phòng đọc số</span>
+        <c:url var="logoUrl" value="/assets/img/logo.png"/>
+        <img class="auth-logo" src="<c:out value='${logoUrl}'/>" alt="" width="84" height="93">
         <h1>Quản lý thư viện</h1>
-        <p>Tra cứu kho sách, mượn trả tại kệ bằng mã QR, theo dõi đặt trước và xử lý phạt trong một hệ thống.</p>
+        <p>Tra cứu kho sách, mượn trả tại quầy bằng mã độc giả, theo dõi đặt trước và xử lý phạt trong một hệ thống.</p>
         <div class="rule" aria-hidden="true"></div>
     </section>
     <section class="auth-form">

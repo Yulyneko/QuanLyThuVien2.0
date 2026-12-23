@@ -30,6 +30,7 @@ class JdbcFineDaoTest {
 
     private static final String LOAN_ID = "L00000001";
     private static final String FINE_ID = "F00000001";
+    private static final String READER_ID = "PSN1";
     private static final String LIBRARIAN = "LIB1";
     private static final LocalDate PAYMENT_DATE = LocalDate.of(2026, 12, 6);
     private static final LocalDateTime WAIVED_AT = LocalDateTime.of(2026, 12, 6, 12, 0);
@@ -115,7 +116,7 @@ class JdbcFineDaoTest {
     @DisplayName("lockFine khoa dong phat va doc trang thai")
     void lockFine_LocksRow() throws Exception {
         resultSet.sequence("next", true, false);
-        resultSet.result("getString", FINE_ID);
+        resultSet.sequence("getString", FINE_ID, LOAN_ID, null, READER_ID);
         resultSet.result("getBoolean", false);
 
         Optional<FineDao.FineRow> locked =
@@ -123,8 +124,12 @@ class JdbcFineDaoTest {
 
         assertThat(locked).isPresent();
         assertThat(locked.get().paid()).isFalse();
+        assertThat(locked.get().waivedBy()).isNull();
+        assertThat(locked.get().readerId()).isEqualTo(READER_ID);
         assertThat(preparedSql()).containsExactly(
-                "SELECT id, loan_id, paid, waived_by FROM fine_record WHERE id = ? FOR UPDATE");
+                "SELECT f.id, f.loan_id, f.paid, f.waived_by, l.reader_id "
+                        + "FROM fine_record f JOIN loan l ON l.id = f.loan_id "
+                        + "WHERE f.id = ? FOR UPDATE");
     }
 
     @Test
@@ -174,32 +179,6 @@ class JdbcFineDaoTest {
         assertThatThrownBy(() -> dao.lockLoan(connection.proxy(Connection.class), LOAN_ID))
                 .isInstanceOf(LibraryException.class)
                 .hasMessage("Không tìm thấy phiếu mượn");
-    }
-
-    @Test
-    @DisplayName("restoreTriggers bat lai co trigger tren connection")
-    void restoreTriggers_RestoresFlag() throws Exception {
-        dao.restoreTriggers(connection.proxy(Connection.class));
-
-        assertThat(preparedSql()).containsExactly("SET @skip_loan_triggers = 0");
-    }
-
-    @Test
-    @DisplayName("restoreTriggers dong connection khi khong bat lai duoc trigger")
-    void restoreTriggers_WhenRestoreFails_AbortsConnection() {
-        connection.failWith("prepareStatement", new SQLException("connection is gone"));
-
-        dao.restoreTriggers(connection.proxy(Connection.class));
-
-        assertThat(connection.count("abort")).isEqualTo(1);
-    }
-
-    @Test
-    @DisplayName("suppressTriggers tat trigger audit tren connection giao dich")
-    void suppressTriggers_SetsSessionFlag() throws Exception {
-        dao.suppressTriggers(connection.proxy(Connection.class));
-
-        assertThat(preparedSql()).containsExactly("SET @skip_loan_triggers = 1");
     }
 
     @Test

@@ -36,10 +36,10 @@ class SchemaParityTest {
     private static final Pattern CREATE_TRIGGER = Pattern.compile("(?im)^\\s*CREATE\\s+TRIGGER\\b");
     private static final Pattern CREATE_PROCEDURE = Pattern.compile("(?im)^\\s*CREATE\\s+PROCEDURE\\b");
 
-    private static final int EXPECTED_TABLES = 28;
-    private static final int EXPECTED_VIEWS = 2;
+    private static final int EXPECTED_TABLES = 27;
+    private static final int EXPECTED_VIEWS = 1;
     private static final int EXPECTED_TRIGGERS = 12;
-    private static final int EXPECTED_PROCEDURES = 3;
+    private static final int EXPECTED_PROCEDURES = 2;
 
     @Test
     @DisplayName("main copy has the v4.1 structure counts")

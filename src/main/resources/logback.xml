@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <configuration>
-    <!-- Anti-Slop Factory: Structured logging for observability -->
+    <!-- Structured logging for observability -->
     <property name="LOG_PATTERN" value="%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"/>
     <property name="LOG_DIR" value="${LOG_DIR:-logs}"/>
 
@@ -62,15 +62,13 @@
     </appender>
 
     <!-- Logger Configurations -->
-    <logger name="quanlythuvien" level="DEBUG" additivity="false">
+    <logger name="quanlythuvien" level="INFO" additivity="false">
         <appender-ref ref="ASYNC_CONSOLE"/>
         <appender-ref ref="ASYNC_FILE"/>
         <appender-ref ref="ASYNC_ERROR_FILE"/>
     </logger>
 
-    <logger name="org.hibernate" level="WARN"/>
     <logger name="com.zaxxer.hikari" level="INFO"/>
-    <logger name="org.testcontainers" level="INFO"/>
 
     <!-- Root Logger -->
     <root level="INFO">

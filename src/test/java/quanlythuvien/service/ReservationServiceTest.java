@@ -162,7 +162,7 @@ class ReservationServiceTest {
     }
 
     @Test
-    @DisplayName("expireHolds returns the expireDue count and runs procedure, holds, expiry")
+    @DisplayName("expireHolds returns the expireDue count and expires before assigning holds")
     void expireHolds_ReturnsDueCountInSweepOrder() throws Exception {
         when(reservationDao.assignHolds(connection, HOLD_UNTIL)).thenReturn(1);
         when(reservationDao.expireDue(connection, CLOCK_NOW)).thenReturn(3);
@@ -171,9 +171,9 @@ class ReservationServiceTest {
 
         assertThat(expired).isEqualTo(3);
         InOrder order = inOrder(reservationDao);
-        order.verify(reservationDao).expireProcedure(connection);
-        order.verify(reservationDao).assignHolds(connection, HOLD_UNTIL);
         order.verify(reservationDao).expireDue(connection, CLOCK_NOW);
+        order.verify(reservationDao).assignHolds(connection, HOLD_UNTIL);
+        verify(reservationDao, never()).expireProcedure(any(), any());
     }
 
     @Test
@@ -184,7 +184,8 @@ class ReservationServiceTest {
         service.expireHolds();
 
         verify(reservationDao).assignHolds(connection, HOLD_UNTIL);
-        verify(reservationDao).expireProcedure(connection);
+        verify(reservationDao).expireDue(connection, CLOCK_NOW);
+        verify(reservationDao, never()).expireProcedure(any(), any());
     }
 
     @Test
@@ -197,6 +198,7 @@ class ReservationServiceTest {
         service.cancel(RESERVATION_ID, READER_ID);
 
         verify(reservationDao).cancel(connection, RESERVATION_ID);
+        verify(reservationDao).releaseReservedCopies(connection, DOCUMENT_ID);
     }
 
     @Test
@@ -231,7 +233,7 @@ class ReservationServiceTest {
     void cancel_NonPending_IsRejected() throws Exception {
         when(reservationDao.lockById(connection, RESERVATION_ID))
                 .thenReturn(Optional.of(new ReservationDao.ReservationSnapshot(
-                        RESERVATION_ID, READER_ID, ReservationStatus.EXPIRED)));
+                        RESERVATION_ID, READER_ID, DOCUMENT_ID, ReservationStatus.EXPIRED)));
 
         assertThatThrownBy(() -> service.cancel(RESERVATION_ID, READER_ID))
                 .isInstanceOf(LibraryException.class)
@@ -262,7 +264,7 @@ class ReservationServiceTest {
 
     private static ReservationDao.ReservationSnapshot pendingSnapshot(String readerId) {
         return new ReservationDao.ReservationSnapshot(
-                RESERVATION_ID, readerId, ReservationStatus.PENDING);
+                RESERVATION_ID, readerId, DOCUMENT_ID, ReservationStatus.PENDING);
     }
 
     private static Connection fakeConnection() {

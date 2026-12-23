@@ -8,6 +8,7 @@ import quanlythuvien.model.Notification;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.util.Objects;
 
 /**
@@ -24,7 +25,8 @@ public final class NotificationLogObserver implements LibraryObserver {
     private static final Logger log = LoggerFactory.getLogger(NotificationLogObserver.class);
 
     private static final String INSERT =
-            "INSERT INTO notification_log (event_type, title, message) VALUES (?, ?, ?)";
+            "INSERT INTO notification_log (event_type, target_person_id, title, message) "
+                    + "VALUES (?, ?, ?, ?)";
 
     private static final String CHECKOUT_TITLE = "Mượn sách";
     private static final String FINE_PAID_TITLE = "Thu phạt";
@@ -46,11 +48,21 @@ public final class NotificationLogObserver implements LibraryObserver {
         try (Connection connection = provider.getConnection();
              PreparedStatement statement = connection.prepareStatement(INSERT)) {
             statement.setString(1, notification.eventType());
-            statement.setString(2, titleOf(notification.eventType()));
-            statement.setString(3, notification.message());
+            setTarget(statement, notification.targetPersonId());
+            statement.setString(3, titleOf(notification.eventType()));
+            statement.setString(4, notification.message());
             statement.executeUpdate();
         } catch (SQLException e) {
             log.warn("Không ghi được notification_log cho {}", notification.eventType(), e);
+        }
+    }
+
+    private static void setTarget(PreparedStatement statement, String targetPersonId)
+            throws SQLException {
+        if (targetPersonId == null || targetPersonId.isBlank()) {
+            statement.setNull(2, Types.VARCHAR);
+        } else {
+            statement.setString(2, targetPersonId.trim());
         }
     }
 

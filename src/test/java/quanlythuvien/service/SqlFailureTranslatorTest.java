@@ -47,6 +47,17 @@ class SqlFailureTranslatorTest {
     }
 
     @Test
+    @DisplayName("a message mentioning email under another constraint keeps the generic message")
+    void readerFailure_WithEmailWordButOtherConstraint_TranslatesGeneric() {
+        Optional<LibraryException> translated = SqlFailureTranslator.readerFailure(
+                integrity("Duplicate entry 'a@example.com' for key 'uq_person_phone'"));
+
+        assertThat(translated).isPresent();
+        assertThat(translated.get())
+                .hasMessage("Thông tin độc giả không hợp lệ hoặc bị trùng dữ liệu");
+    }
+
+    @Test
     @DisplayName("an unknown integrity failure keeps a generic reader message")
     void readerFailure_WithUnknownConstraint_TranslatesGeneric() {
         Optional<LibraryException> translated = SqlFailureTranslator.readerFailure(

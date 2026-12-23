@@ -1,7 +1,8 @@
 /* ==========================================================================
    Quan ly thu vien - Library reading-room theme
    Nguon: docs/design-system/quan-ly-thu-vien (ui-ux-pro-max, pattern App Shell,
-   palette warm amber/parchment, typography Cormorant Garamond + Crimson Pro).
+   palette warm amber/parchment, typography Georgia (tieu de) + Segoe UI (noi dung),
+   font cuc bo khong tai web font.
    Moi cap mau chu/nen deu dat WCAG AA (>= 4.5:1).
    ========================================================================== */
 
@@ -32,8 +33,8 @@
     --green: var(--color-accent);
     --danger: var(--color-destructive);
 
-    --font-display: "Cormorant Garamond", "Palatino Linotype", Palatino, Georgia, serif;
-    --font-body: "Crimson Pro", Georgia, "Times New Roman", serif;
+    --font-display: Georgia, "Times New Roman", serif;
+    --font-body: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
 
     --space-1: 4px;
     --space-2: 8px;
@@ -161,24 +162,18 @@ main.content > h1::after {
 
 .brand {
     display: inline-flex;
-    align-items: baseline;
-    gap: var(--space-3);
+    align-items: center;
+    gap: var(--space-2);
     font-family: var(--font-display);
     font-size: 1.32rem;
     font-weight: 600;
     letter-spacing: .02em;
     color: #FFF7E6;
 }
-.brand::before {
-    content: "";
-    align-self: center;
-    width: 18px;
-    height: 22px;
-    border-radius: 2px 2px 0 0;
-    background:
-        linear-gradient(90deg, transparent 45%, rgba(255, 247, 230, .55) 50%, transparent 55%),
-        linear-gradient(180deg, var(--brass-light), #8A6A1F);
-    box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .25);
+.brand-logo {
+    height: 38px;
+    width: auto;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .35));
 }
 
 .topbar .user {
@@ -247,6 +242,22 @@ main.content > h1::after {
 }
 .sidebar a:hover svg,
 .sidebar a.is-active svg { color: var(--mahogany); }
+.sidebar .nav-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    min-width: 1.35rem;
+    height: 1.35rem;
+    padding: 0 var(--space-1);
+    margin-left: auto;
+    border-radius: 999px;
+    background: var(--mahogany);
+    color: #FFF7E6;
+    font-size: .72rem;
+    font-weight: 700;
+    line-height: 1;
+}
 
 .sidebar .nav-group {
     font-size: .68rem;
@@ -350,7 +361,7 @@ main.content > h1::after {
 }
 .filters input::placeholder { color: #8A7A66; }
 
-/* lien ket hanh phu trong thanh loc (vd: Cho muon bang QR) */
+/* lien ket hanh phu trong thanh loc */
 .filters > a {
     display: inline-flex;
     align-items: center;
@@ -510,7 +521,7 @@ form.inline-form { display: inline; margin: 0; }
     transition: background-color .18s var(--ease), border-color .18s var(--ease);
 }
 .topbar .user .link-button:hover { background: rgba(255, 247, 230, .16); border-color: #FFF7E6; }
-p.qr-token strong { font-family: Consolas, "Courier New", monospace; font-size: 1.6em; letter-spacing: 0.2em; }
+p.reader-code strong { font-family: Consolas, "Courier New", monospace; font-size: 1.6em; letter-spacing: 0.2em; }
 .row-actions input[type="text"] { width: 116px; }
 tbody td input[type="text"] { width: 140px; }
 tbody td input[type="number"] { width: 84px; }
@@ -620,6 +631,62 @@ td .badge, td .tag { vertical-align: middle; }
 }
 .detail dd { margin: 0; }
 
+/* ---------- bia sach ---------- */
+.book-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-4);
+    color: inherit;
+    text-decoration: none;
+}
+.book-link:hover .book-title { text-decoration: underline; }
+.book-title { max-width: 280px; font-weight: 600; }
+.table-books td { white-space: normal; vertical-align: middle; }
+.table-books .book-desc { max-width: 480px; color: #4A3A28; }
+.book-cover {
+    display: block;
+    background: #F0E6D2;
+    border-radius: 2px 5px 5px 2px;
+    object-fit: cover;
+    box-shadow: 0 2px 6px rgba(63, 43, 20, .25), 0 0 0 1px rgba(63, 43, 20, .12);
+}
+.book-cover--md {
+    flex: 0 0 auto;
+    width: 88px;
+    height: 132px;
+    transition: transform .18s var(--ease), box-shadow .18s var(--ease);
+}
+.book-link:hover .book-cover--md {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 16px rgba(63, 43, 20, .32), 0 0 0 1px rgba(63, 43, 20, .12);
+}
+.detail--book {
+    display: grid;
+    grid-template-columns: 190px minmax(0, 1fr);
+    column-gap: var(--space-6);
+    align-items: start;
+}
+.book-cover-figure {
+    position: relative;
+    margin: 0;
+    justify-self: center;
+}
+.book-cover--lg {
+    width: 190px;
+    height: auto;
+    aspect-ratio: 2 / 3;
+}
+.book-cover-figure::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 2px 5px 5px 2px;
+    background: linear-gradient(90deg, rgba(0, 0, 0, .2) 0%, rgba(255, 255, 255, .12) 4%, rgba(255, 255, 255, 0) 11%);
+    pointer-events: none;
+}
+.detail--book > dl { grid-column: 2; }
+.detail--book > form { grid-column: 1 / -1; }
+
 /* ---------- alerts ---------- */
 .error,
 .alert {
@@ -723,11 +790,15 @@ td .badge, td .tag { vertical-align: middle; }
     .content { padding: var(--space-5) var(--space-4) var(--space-6); }
     .detail dl { grid-template-columns: 1fr; gap: var(--space-1) 0; }
     .detail dd { margin-bottom: var(--space-3); }
+    .detail--book { grid-template-columns: 1fr; row-gap: var(--space-5); }
+    .detail--book > dl { grid-column: 1; }
+    .book-cover--lg { width: 150px; }
 }
 
 @media (max-width: 560px) {
     .topbar { flex-wrap: wrap; padding: var(--space-3) var(--space-4); }
     .brand { font-size: 1.15rem; }
+    .brand-logo { height: 30px; }
     .filters { padding: var(--space-3); }
     .filters input[type="search"] { min-width: 0; flex-basis: 100%; }
     .filters > a:first-of-type { margin-left: 0; }
@@ -943,6 +1014,13 @@ body.auth-page::before {
     border: 1px solid rgba(241, 217, 168, .52);
     border-radius: 999px;
 }
+.auth-logo {
+    align-self: flex-start;
+    height: 88px;
+    width: auto;
+    margin-bottom: var(--space-3);
+    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .45));
+}
 .auth-plate h1 {
     margin: 0 0 12px;
     font-size: clamp(1.9rem, 1.4rem + 1.4vw, 2.5rem);
@@ -986,6 +1064,7 @@ body.auth-page::before {
     body.auth-page { background-attachment: scroll; }
     .auth { grid-template-columns: 1fr; }
     .auth-plate { min-height: 0; padding: 28px 24px 24px; }
+    .auth-logo { height: 64px; }
     .auth-plate h1 { font-size: 1.7rem; }
     .auth-plate p { display: none; }
     .auth-form { padding: 28px 24px; }

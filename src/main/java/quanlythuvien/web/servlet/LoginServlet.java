@@ -5,7 +5,9 @@ import org.slf4j.LoggerFactory;
 import quanlythuvien.model.Role;
 import quanlythuvien.model.SessionUser;
 import quanlythuvien.service.AuthService;
+import quanlythuvien.util.DatabaseConnection;
 import quanlythuvien.web.SessionKeys;
+import quanlythuvien.web.SessionRegistry;
 import quanlythuvien.web.WebPaths;
 
 import javax.servlet.ServletException;
@@ -62,15 +64,25 @@ public class LoginServlet extends HttpServlet {
         HttpSession session = request.getSession(true);
         session.setAttribute(SessionKeys.USER,
                 new SessionUser(result.id(), result.fullName(), role));
+        SessionRegistry.register(result.id(), session);
         log.info("Login succeeded for person {}", result.id());
 
         response.sendRedirect(request.getContextPath() + homeFor(role));
     }
 
+    /**
+     * Authentication service for this request; tests may override it.
+     *
+     * @return service backed by the pooled database
+     */
+    protected AuthService authService() {
+        return new AuthService(() -> DatabaseConnection.getInstance().getConnection());
+    }
+
     private AuthService.LoginResult authenticate(String username, String password) {
         try {
             String normalized = username == null ? "" : username.trim();
-            return new AuthService().login(normalized, password);
+            return authService().login(normalized, password);
         } catch (IllegalArgumentException ignored) {
             log.debug("Login rejected: invalid credentials input");
             return null;

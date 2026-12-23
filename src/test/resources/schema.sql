@@ -2,8 +2,8 @@
 -- SCHEMA CSDL v4 - DO AN QUAN LY THU VIEN (web Java)
 -- Thay the hoan toan schema v3 (cu), bam theo Phan-tich-nghiep-vu v4 muc 14:
 --   + Bang moi: loan_policy, document_copy, zone, shelf, slot, audit_log,
---               qr_token (phien QR ngan han, dung 1 lan - BR-50..52)
---   + BO pickup_order / pickup_order_item: quet QR tu lay, tu tra tai ke
+--               reader_code (ma doc gia 8 ky tu tai quay)
+--   + BO pickup_order / pickup_order_item: nhan tra tai quay
 --   + Bang sua: document_item (price, loan_policy_id, bo cot dem),
 --               loan (document_id -> copy_id), fine_record (+fine_type...),
 --               person (+username, +password_hash, +role),
@@ -19,8 +19,11 @@ CREATE DATABASE IF NOT EXISTS thuvien
     CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE thuvien;
 
+-- Don dep doi tuong cu da bi thay the (view/procedure khong tu mat khi reset bang).
+DROP VIEW IF EXISTS v_document_availability;
+DROP PROCEDURE IF EXISTS sp_inspect_return;
+
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS qr_token;
 DROP TABLE IF EXISTS audit_log;
 DROP TABLE IF EXISTS notification_log;
 DROP TABLE IF EXISTS budget;
@@ -39,6 +42,7 @@ DROP TABLE IF EXISTS shelf;
 DROP TABLE IF EXISTS zone;
 DROP TABLE IF EXISTS loan_policy;
 DROP TABLE IF EXISTS librarian_detail;
+DROP TABLE IF EXISTS reader_code;
 DROP TABLE IF EXISTS reader_detail;
 DROP TABLE IF EXISTS person;
 DROP TABLE IF EXISTS research_report_detail;
@@ -131,7 +135,6 @@ CREATE TABLE slot (
 
 -- Bang goc: MOI loai tai lieu deu co dung 1 dong o day
 -- BR-04: KHONG luu total_copies/available_copies -> dem tu document_copy
--- (xem view v_document_availability cuoi file)
 CREATE TABLE document_item (
     id             VARCHAR(20)  PRIMARY KEY,
     doc_type       ENUM('BOOK','MAGAZINE','EBOOK','RESEARCH_REPORT') NOT NULL,
@@ -228,7 +231,7 @@ CREATE TABLE reader_detail (
     CONSTRAINT ck_reader_quota CHECK (max_books_allowed > 0)
 );
 
--- Ma doc gia 8 ky tu gan voi tai khoan (thay QR dung mot lan).
+-- Ma doc gia 8 ky tu gan voi tai khoan.
 -- Doc gia xem trong ho so, doi toi da 1 lan/ngay (changed_on).
 CREATE TABLE reader_code (
     person_id   VARCHAR(20) PRIMARY KEY,
@@ -248,7 +251,7 @@ CREATE TABLE librarian_detail (
 );
 
 -- =====================================================================
--- MODULE TV2 - BAN SAO, MUON, TRA, PHAT (QUET QR TU PHUC VU)
+-- MODULE TV2 - BAN SAO, MUON, TRA, PHAT (GIAO NHAN TAI QUAY)
 -- =====================================================================
 
 -- BR-02 barcode duy nhat; BR-05 moi ban sao dung 1 vi tri (slot)
@@ -268,27 +271,6 @@ CREATE TABLE document_copy (
     CONSTRAINT fk_copy_document FOREIGN KEY (document_id) REFERENCES document_item(id),
     CONSTRAINT fk_copy_slot     FOREIGN KEY (slot_id) REFERENCES slot(id),
     INDEX idx_copy_document_status (document_id, status)
-);
-
--- =====================================================================
--- QR token (BR-50..52): phien ngan han, dung 1 lan.
--- Dat sau document_copy vi co FK toi ca person lan document_copy.
--- Chi luu HASH sha256 cua token; khong luu token that, khong ghi log.
--- purpose: LOGIN = quet the de dang nhap; CHECKOUT = quet the + QR ban sao.
--- =====================================================================
-CREATE TABLE qr_token (
-    id          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    token_hash  CHAR(64)     NOT NULL,              -- SHA-256 cua chuoi 8 ky tu
-    person_id   VARCHAR(20)  NOT NULL,
-    purpose     ENUM('LOGIN','CHECKOUT') NOT NULL DEFAULT 'CHECKOUT',
-    copy_id     VARCHAR(20)  NULL,                  -- QR ban sao (copy_id khi CHECKOUT)
-    expires_at  DATETIME     NOT NULL,
-    used_at     DATETIME     NULL,
-    created_at  TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_qr_token_person FOREIGN KEY (person_id) REFERENCES person(id),
-    CONSTRAINT fk_qr_token_copy   FOREIGN KEY (copy_id)   REFERENCES document_copy(id),
-    INDEX idx_qr_token_hash (token_hash),
-    INDEX idx_qr_token_expiry (expires_at)
 );
 
 -- loan tro toi BAN SAO (copy_id), khong phai dau sach
@@ -348,7 +330,7 @@ CREATE TABLE fine_record (
     waived_by     VARCHAR(20),
     waived_at     DATETIME,
     created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_fine_loan      FOREIGN KEY (loan_id) REFERENCES loan(id) ON DELETE CASCADE,
+    CONSTRAINT fk_fine_loan      FOREIGN KEY (loan_id) REFERENCES loan(id) ON DELETE RESTRICT,
     CONSTRAINT fk_fine_collector FOREIGN KEY (collected_by) REFERENCES person(id),
     CONSTRAINT fk_fine_waiver    FOREIGN KEY (waived_by) REFERENCES person(id),
     CONSTRAINT ck_fine_base   CHECK (base_price > 0),
@@ -397,7 +379,7 @@ CREATE TABLE purchase_order (
     INDEX idx_po_status (status)
 );
 
--- document_id NULL = tieu de moi, se tao document_item khi nhan hang (BR-44)
+-- document_id NULL: ngoai pham vi dong bo (ProcurementService chi nhan tai lieu co san)
 CREATE TABLE purchase_order_item (
     id                VARCHAR(20) PRIMARY KEY,
     purchase_order_id VARCHAR(20) NOT NULL,
@@ -454,18 +436,8 @@ CREATE TABLE audit_log (
 );
 
 -- =====================================================================
--- VIEW - du lieu dan xuat (BR-04) va vi tri doc duoc
+-- VIEW - vi tri doc duoc (ghep ban sao voi o ke)
 -- =====================================================================
-
-CREATE OR REPLACE VIEW v_document_availability AS
-SELECT d.id AS document_id,
-       d.title,
-       d.doc_type,
-       COUNT(c.id) AS total_copies,
-       COUNT(CASE WHEN c.status = 'AVAILABLE' THEN 1 END) AS available_copies
-FROM document_item d
-LEFT JOIN document_copy c ON c.document_id = d.id
-GROUP BY d.id, d.title, d.doc_type;
 
 CREATE OR REPLACE VIEW v_copy_location AS
 SELECT c.id AS copy_id,
@@ -496,14 +468,14 @@ END//
 DELIMITER ;
 
 -- =====================================================================
--- TRIGGER #2 (da duyet) - QR checkout
+-- TRIGGER #2 (da duyet) - bao ve luat muon
 -- BEFORE: kiem tra ban sao, the, han muc theo loai doc gia, con no phat.
 -- AFTER: chuyen ban sao sang ON_LOAN.
 -- Dat @skip_loan_triggers = 1 khi nap du lieu lich su (xem seed-data.sql).
 -- =====================================================================
 DELIMITER //
-DROP TRIGGER IF EXISTS trg_qr_checkout//
-CREATE TRIGGER trg_qr_checkout
+DROP TRIGGER IF EXISTS trg_loan_guard//
+CREATE TRIGGER trg_loan_guard
 BEFORE INSERT ON loan
 FOR EACH ROW
 BEGIN
@@ -566,8 +538,8 @@ BEGIN
         END IF;
     END IF;
 END//
-DROP TRIGGER IF EXISTS trg_qr_checkout_sync//
-CREATE TRIGGER trg_qr_checkout_sync
+DROP TRIGGER IF EXISTS trg_loan_guard_sync//
+CREATE TRIGGER trg_loan_guard_sync
 AFTER INSERT ON loan
 FOR EACH ROW
 BEGIN
@@ -577,7 +549,7 @@ BEGIN
 END//
 
 -- =====================================================================
--- TRIGGER #3 (da duyet) - GUI TRA QUA QR
+-- TRIGGER #3 (da duyet) - YEU CAU TRA SACH
 -- BEFORE: ghi return_requested_at = NOW() (dung tinh phat BR-20),
 --         chan trả lại phieu da dong.
 -- AFTER: chuyen ban sao sang PENDING_INSPECTION.
@@ -630,118 +602,10 @@ BEGIN
 
         SET v_days = GREATEST(0, DATEDIFF(v_end, v_due));
         SET NEW.days_late = v_days;
-        SET NEW.amount = ROUND(LEAST(NEW.base_price * 0.005 * v_days, NEW.base_price), 2);
+        SET NEW.amount = ROUND(LEAST(NEW.base_price * 0.005 * v_days, NEW.base_price), 0);
     END IF;
 END//
 
--- =====================================================================
--- PROCEDURE #5 (da duyet) - HAU KIEM TRA SACH
--- Goi: CALL sp_inspect_return('L010','P005','GOOD',NULL);
--- p_condition: GOOD / DAMAGED / LOST ; p_damage_level: LIGHT/HEAVY/UNUSABLE
--- Tu tao phat tre (trigger #4), phat hong BR-28, phat mat 110% gia.
--- Gui RETURN_INSPECTED cho khach; qua 24h gui canh bao cho thu thu + admin.
--- =====================================================================
-DROP PROCEDURE IF EXISTS sp_inspect_return//
-CREATE PROCEDURE sp_inspect_return(
-    IN p_loan_id     VARCHAR(20),
-    IN p_inspector_id VARCHAR(20),
-    IN p_condition    VARCHAR(20),
-    IN p_damage_level VARCHAR(10)
-)
-BEGIN
-    DECLARE v_status   VARCHAR(30);
-    DECLARE v_copy     VARCHAR(20);
-    DECLARE v_reader   VARCHAR(20);
-    DECLARE v_due      DATE;
-    DECLARE v_req      DATETIME;
-    DECLARE v_price    DECIMAL(12,2);
-    DECLARE v_days     INT;
-    DECLARE v_fine     DECIMAL(12,2) DEFAULT 0;
-    DECLARE v_copy_new VARCHAR(30);
-    DECLARE v_msg      VARCHAR(500);
-
-    SELECT l.status, l.copy_id, l.reader_id, l.due_date, l.return_requested_at, d.price
-      INTO v_status, v_copy, v_reader, v_due, v_req, v_price
-      FROM loan l
-      JOIN document_copy c ON c.id = l.copy_id
-      JOIN document_item d ON d.id = c.document_id
-     WHERE l.id = p_loan_id;
-
-    IF v_status IS NULL THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Khong tim thay phieu muon';
-    END IF;
-    IF v_status <> 'PENDING_INSPECTION' THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Phieu khong o trang thai cho hau kiem';
-    END IF;
-    IF p_condition NOT IN ('GOOD','DAMAGED','LOST') THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Tinh trang ban sao khong hop le';
-    END IF;
-
-    SET v_days = GREATEST(0, DATEDIFF(DATE(COALESCE(v_req, NOW())), v_due));
-
-    IF v_days > 0 THEN
-        INSERT INTO fine_record (id, loan_id, fine_type, base_price, days_late, amount)
-        VALUES (CONCAT('F', SUBSTRING(p_loan_id, 2)), p_loan_id, 'OVERDUE', v_price, v_days, 0);
-        SET v_fine = v_fine + ROUND(LEAST(v_price * 0.005 * v_days, v_price), 2);
-    END IF;
-
-    IF p_condition = 'DAMAGED' THEN
-        IF p_damage_level NOT IN ('LIGHT','HEAVY','UNUSABLE') THEN
-            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Thieu muc do hong (LIGHT/HEAVY/UNUSABLE)';
-        END IF;
-        INSERT INTO fine_record (id, loan_id, fine_type, damage_level, base_price, days_late, amount)
-        VALUES (CONCAT('FD', SUBSTRING(p_loan_id, 2)), p_loan_id, 'DAMAGE', p_damage_level,
-                v_price, 0,
-                CASE p_damage_level WHEN 'LIGHT' THEN ROUND(v_price * 0.20, 2)
-                                    WHEN 'HEAVY' THEN ROUND(v_price * 0.50, 2)
-                                    ELSE v_price END);
-        SET v_fine = v_fine + CASE p_damage_level WHEN 'LIGHT' THEN ROUND(v_price * 0.20, 2)
-                                                 WHEN 'HEAVY' THEN ROUND(v_price * 0.50, 2)
-                                                 ELSE v_price END;
-        SET v_copy_new = 'DAMAGED';
-    ELSEIF p_condition = 'LOST' THEN
-        INSERT INTO fine_record (id, loan_id, fine_type, base_price, days_late, amount)
-        VALUES (CONCAT('FL', SUBSTRING(p_loan_id, 2)), p_loan_id, 'LOST', v_price, 0,
-                ROUND(v_price * 1.10, 2));
-        SET v_fine = v_fine + ROUND(v_price * 1.10, 2);
-        SET v_copy_new = 'LOST';
-    ELSE
-        SET v_copy_new = 'AVAILABLE';
-    END IF;
-
-    UPDATE loan
-       SET status = 'RETURNED', return_date = CURDATE(),
-           inspected_by = p_inspector_id, inspected_at = NOW()
-     WHERE id = p_loan_id;
-
-    UPDATE document_copy
-       SET status = v_copy_new,
-           condition_note = CASE WHEN p_condition = 'GOOD' THEN NULL ELSE p_condition END
-     WHERE id = v_copy;
-
-    SET v_msg = CONCAT('Phieu ', p_loan_id, ' ');
-    IF v_days = 0 THEN
-        SET v_msg = CONCAT(v_msg, 'tra dung han');
-    ELSE
-        SET v_msg = CONCAT(v_msg, 'tra tre ', v_days, ' ngay');
-    END IF;
-    IF v_fine > 0 THEN
-        SET v_msg = CONCAT(v_msg, ', phat ', FORMAT(v_fine, 0), ' d');
-    ELSE
-        SET v_msg = CONCAT(v_msg, ', khong co phat');
-    END IF;
-
-    INSERT INTO notification_log (event_type, target_person_id, title, message, created_at)
-    VALUES ('RETURN_INSPECTED', v_reader, 'Ket qua hau kiem tra sach', v_msg, NOW());
-
-    IF TIMESTAMPDIFF(HOUR, v_req, NOW()) > 24 THEN
-        INSERT INTO notification_log (event_type, target_person_id, title, message, created_at)
-        SELECT 'INSPECTION_OVERDUE', p.id, 'Hau kiem qua 24 gio',
-               CONCAT('Phieu ', p_loan_id, ' gui tra luc ', v_req, ' chua duoc hau kiem'), NOW()
-          FROM person p
-         WHERE p.`role` IN ('LIBRARIAN','ADMIN');
-    END IF;
-END//
 
 -- =====================================================================
 -- TRIGGER #6 (da duyet) - Canh tranh tray thai ban sao (lifecycle)
@@ -755,6 +619,7 @@ BEGIN
     IF COALESCE(@skip_loan_triggers, 0) = 0 AND OLD.status <> NEW.status THEN
         IF CONCAT(OLD.status, '->', NEW.status) NOT IN (
             'AVAILABLE->ON_LOAN', 'AVAILABLE->RESERVED',
+            'AVAILABLE->MAINTENANCE', 'AVAILABLE->DISCARDED',
             'ON_LOAN->PENDING_INSPECTION', 'ON_LOAN->LOST', 'ON_LOAN->DAMAGED',
             'PENDING_INSPECTION->AVAILABLE', 'PENDING_INSPECTION->RESERVED',
             'PENDING_INSPECTION->DAMAGED',
@@ -826,7 +691,15 @@ FOR EACH ROW
 BEGIN
     IF COALESCE(@skip_loan_triggers, 0) = 0 AND OLD.status <> NEW.status THEN
         INSERT INTO audit_log (actor_id, action, entity_type, entity_id, old_value, new_value)
-        VALUES (@audit_actor, 'APPROVE_PURCHASE_ORDER', 'PURCHASE_ORDER', NEW.id,
+        VALUES (@audit_actor,
+                CASE NEW.status
+                    WHEN 'SUBMITTED' THEN 'SUBMIT_PURCHASE_ORDER'
+                    WHEN 'APPROVED'  THEN 'APPROVE_PURCHASE_ORDER'
+                    WHEN 'RECEIVED'  THEN 'RECEIVE_PURCHASE_ORDER'
+                    WHEN 'CANCELLED' THEN 'CANCEL_PURCHASE_ORDER'
+                    ELSE 'UPDATE_PURCHASE_ORDER'
+                END,
+                'PURCHASE_ORDER', NEW.id,
                 OLD.status, CONCAT(NEW.status, '|approved_by:', COALESCE(NEW.approved_by, '')));
     END IF;
 END//
@@ -836,10 +709,10 @@ AFTER UPDATE ON fine_record
 FOR EACH ROW
 BEGIN
     IF COALESCE(@skip_loan_triggers, 0) = 0
-       AND (OLD.waived_by <> NEW.waived_by
+       AND (NOT (OLD.waived_by <=> NEW.waived_by)
             OR COALESCE(OLD.waived_reason, '') <> COALESCE(NEW.waived_reason, '')) THEN
         INSERT INTO audit_log (actor_id, action, entity_type, entity_id, old_value, new_value)
-        VALUES (@audit_actor, 'WAIVE_FINE', 'FINE_RECORD', NEW.id,
+        VALUES (@audit_actor, 'FINE_WAIVED', 'FINE_RECORD', NEW.id,
                 CONCAT('paid:', OLD.paid, '|reason:', COALESCE(OLD.waived_reason, '')),
                 CONCAT('paid:', NEW.paid, '|reason:', COALESCE(NEW.waived_reason, ''),
                        '|by:', COALESCE(NEW.waived_by, '')));
@@ -876,10 +749,10 @@ END//
 
 -- =====================================================================
 -- PROCEDURE #9 (da duyet) - HET HAN GIU DAT TRUOC 72h (BR-34)
--- Goi dinh ky hoac truoc luong quet QR muon.
+-- Goi dinh ky hoac truoc khi giao nhan tai quay.
 -- =====================================================================
 DROP PROCEDURE IF EXISTS sp_expire_reservation_holds//
-CREATE PROCEDURE sp_expire_reservation_holds()
+CREATE PROCEDURE sp_expire_reservation_holds(IN p_now DATETIME)
 BEGIN
     DECLARE v_done   INT DEFAULT 0;
     DECLARE v_doc    VARCHAR(20);
@@ -891,37 +764,57 @@ BEGIN
           FROM reservation r
           JOIN document_copy c ON c.document_id = r.document_id
          WHERE r.status = 'PENDING' AND r.hold_expires_at IS NULL
-           AND c.status = 'AVAILABLE';
+           AND c.status IN ('AVAILABLE', 'RESERVED')
+           AND NOT EXISTS (SELECT 1 FROM reservation h
+                            WHERE h.document_id = r.document_id
+                              AND h.status = 'PENDING'
+                              AND h.hold_expires_at IS NOT NULL);
     DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_done = 1;
 
     INSERT INTO notification_log (event_type, target_person_id, title, message, created_at)
     SELECT 'RESERVATION_EXPIRED', reader_id, 'Dat truoc het han',
-           CONCAT('Dat truoc ', id, ' da het han giu 72 gio'), NOW()
+           CONCAT('Dat truoc ', id, ' da het han giu 72 gio'), p_now
       FROM reservation
      WHERE status = 'PENDING' AND hold_expires_at IS NOT NULL
-       AND hold_expires_at <= NOW();
+       AND hold_expires_at <= p_now;
 
     UPDATE reservation SET status = 'EXPIRED'
      WHERE status = 'PENDING' AND hold_expires_at IS NOT NULL
-       AND hold_expires_at <= NOW();
+       AND hold_expires_at <= p_now;
+
+    UPDATE document_copy c SET c.status = 'AVAILABLE'
+     WHERE c.status = 'RESERVED'
+       AND NOT EXISTS (SELECT 1 FROM reservation r
+                        WHERE r.document_id = c.document_id AND r.status = 'PENDING');
 
     OPEN cur_docs;
     loop_docs: LOOP
         FETCH cur_docs INTO v_doc;
         IF v_done = 1 THEN LEAVE loop_docs; END IF;
 
-        SELECT id, reader_id INTO v_res, v_reader
-          FROM reservation
-         WHERE document_id = v_doc AND status = 'PENDING' AND hold_expires_at IS NULL
-         ORDER BY reservation_date
-         LIMIT 1;
+        SET v_res = NULL;
+        SET v_reader = NULL;
+        BEGIN
+            DECLARE v_missing INT DEFAULT 0;
+            DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_missing = 1;
+            SELECT id, reader_id INTO v_res, v_reader
+              FROM reservation
+             WHERE document_id = v_doc AND status = 'PENDING' AND hold_expires_at IS NULL
+             ORDER BY reservation_date, id
+             LIMIT 1;
+        END;
 
         IF v_res IS NOT NULL THEN
-            UPDATE reservation SET hold_expires_at = DATE_ADD(NOW(), INTERVAL 72 HOUR)
+            UPDATE reservation SET hold_expires_at = DATE_ADD(p_now, INTERVAL 72 HOUR)
              WHERE id = v_res;
+            UPDATE document_copy
+               SET status = 'RESERVED'
+             WHERE document_id = v_doc AND status = 'AVAILABLE'
+             ORDER BY id
+             LIMIT 1;
             INSERT INTO notification_log (event_type, target_person_id, title, message, created_at)
             VALUES ('RESERVATION_READY', v_reader, 'Dat truoc san sang',
-                    CONCAT('Dat truoc ', v_res, ' duoc giu 72 gio, co the quet QR lay sach'), NOW());
+                    CONCAT('Dat truoc ', v_res, ' duoc giu 72 gio, co the nhan tai quay'), p_now);
         END IF;
     END LOOP;
     CLOSE cur_docs;

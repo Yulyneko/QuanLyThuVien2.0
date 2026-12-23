@@ -96,7 +96,7 @@ class JdbcLoanDaoTest {
     @Test
     @DisplayName("a service rejection rolls back and is rethrown unchanged")
     void inTransaction_OnRuntimeFailure_RollsBackAndRethrows() {
-        LibraryException rejection = new LibraryException("Mã QR không hợp lệ");
+        LibraryException rejection = new LibraryException("Phiếu mượn không hợp lệ");
 
         assertThatThrownBy(() -> dao.inTransaction(work -> {
             throw rejection;

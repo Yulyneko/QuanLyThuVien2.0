@@ -13,6 +13,7 @@ import quanlythuvien.model.ReaderForm;
 import quanlythuvien.model.ReaderProfile;
 import quanlythuvien.model.ReaderType;
 
+import java.sql.Connection;
 import java.sql.SQLIntegrityConstraintViolationException;
 import java.time.Clock;
 import java.time.Instant;
@@ -83,6 +84,17 @@ class ReaderServiceTest {
     }
 
     @Test
+    @DisplayName("unpaid fine blocks borrowing with its own reason")
+    void unpaidFine_CannotBorrow() {
+        personDao.put(profile(ReaderType.STUDENT, true));
+        readerDao.unpaidFines = 1L;
+
+        assertThat(service.canBorrow(READER_ID)).isFalse();
+        assertThat(service.borrowBlockReason(profile(ReaderType.STUDENT, true)))
+                .contains("Độc giả còn phạt chưa thanh toán");
+    }
+
+    @Test
     @DisplayName("remaining quota never drops below zero")
     void remainingQuota_IsFlooredAtZero() {
         personDao.put(profile(ReaderType.STUDENT, true));
@@ -148,7 +160,7 @@ class ReaderServiceTest {
         service.create(form);
 
         assertThat(form.getPasswordHash()).isNotBlank();
-        assertThat(new AuthService().verifyPassword(form.getPasswordHash(), "matkhau123"))
+        assertThat(PasswordHasher.verify(form.getPasswordHash(), "matkhau123"))
                 .isTrue();
         assertThat(readerDao.created).isTrue();
     }
@@ -173,7 +185,7 @@ class ReaderServiceTest {
 
         service.update(READER_ID, form, ACTOR);
 
-        assertThat(new AuthService().verifyPassword(form.getPasswordHash(), "moikhoa123"))
+        assertThat(PasswordHasher.verify(form.getPasswordHash(), "moikhoa123"))
                 .isTrue();
     }
 
@@ -288,6 +300,11 @@ class ReaderServiceTest {
         }
 
         @Override
+        public Optional<ReaderProfile> find(Connection connection, String personId) {
+            return find(personId);
+        }
+
+        @Override
         public List<ReaderProfile> search(String keyword, int page, int size) {
             lastPage = page;
             return new ArrayList<>(rows.values());
@@ -302,6 +319,7 @@ class ReaderServiceTest {
     private static final class FakeReaderDao implements ReaderDao {
 
         private int activeLoans;
+        private long unpaidFines;
         private boolean active = true;
         private boolean created;
         private int lastMaxBooks;
@@ -313,6 +331,21 @@ class ReaderServiceTest {
         @Override
         public int activeLoanCount(String readerId) {
             return activeLoans;
+        }
+
+        @Override
+        public int activeLoanCount(Connection connection, String readerId) {
+            return activeLoans;
+        }
+
+        @Override
+        public long countUnpaidFines(String readerId) {
+            return unpaidFines;
+        }
+
+        @Override
+        public long countUnpaidFines(Connection connection, String readerId) {
+            return unpaidFines;
         }
 
         @Override

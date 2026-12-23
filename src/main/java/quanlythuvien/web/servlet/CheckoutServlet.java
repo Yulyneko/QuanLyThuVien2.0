@@ -38,7 +38,9 @@ public class CheckoutServlet extends HttpServlet {
     private static final String ACTION_LOOKUP = "lookup";
     private static final String ACTION_HANDOVER = "handover";
     private static final String ACTION_RETURN = "return";
+    private static final String ACTION_BORROW = "borrow";
     private static final String PARAM_CODE = "code";
+    private static final String PARAM_COPY_ID = "copyId";
     private static final String PARAM_RESERVATION_ID = "reservationId";
     private static final String PARAM_LOAN_ID = "loanId";
     private static final String PARAM_DAMAGE_LEVEL = "damageLevel";
@@ -82,6 +84,8 @@ public class CheckoutServlet extends HttpServlet {
                 handover(request, response);
             } else if (ACTION_RETURN.equals(action)) {
                 receiveReturn(request, response);
+            } else if (ACTION_BORROW.equals(action)) {
+                borrow(request, response);
             } else {
                 response.sendError(HttpServletResponse.SC_BAD_REQUEST);
             }
@@ -115,6 +119,19 @@ public class CheckoutServlet extends HttpServlet {
             List<String> loanIds = deskService().handoverReserved(code, reservationIds,
                     actorId(request));
             LoanWeb.flash(request, "Đã tạo phiếu mượn: " + String.join(", ", loanIds));
+            LoanWeb.redirect(request, response, DESK_PATH);
+        } catch (LibraryException e) {
+            rejectDesk(request, response, code, e);
+        }
+    }
+
+    private void borrow(HttpServletRequest request, HttpServletResponse response)
+            throws IOException, ServletException {
+        String code = sessionCode(request);
+        String copyId = LoanWeb.text(request.getParameter(PARAM_COPY_ID));
+        try {
+            String loanId = deskService().borrowAtDesk(code, copyId, actorId(request));
+            LoanWeb.flash(request, "Đã tạo phiếu mượn: " + loanId);
             LoanWeb.redirect(request, response, DESK_PATH);
         } catch (LibraryException e) {
             rejectDesk(request, response, code, e);

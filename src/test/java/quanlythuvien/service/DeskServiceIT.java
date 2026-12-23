@@ -10,6 +10,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import quanlythuvien.dao.ConnectionProvider;
+import quanlythuvien.dao.DataAccessException;
 import quanlythuvien.dao.DeskDao;
 import quanlythuvien.dao.JdbcAuditDao;
 import quanlythuvien.dao.JdbcDeskDao;
@@ -22,7 +23,6 @@ import quanlythuvien.model.DamageLevel;
 import quanlythuvien.service.fine.PerDayFineStrategy;
 import quanlythuvien.model.DeskView;
 import quanlythuvien.model.FineSummary;
-import quanlythuvien.service.fine.PerDayFineStrategy;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -34,6 +34,11 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -279,6 +284,70 @@ class DeskServiceIT {
             assertThat(fine.getDaysLate()).isEqualTo(6);
             assertThat(fine.getAmount()).isEqualByComparingTo(new BigDecimal("3000.00"));
         });
+    }
+
+    @Test
+    @DisplayName("muon truc tiep ban sao AVAILABLE tai quay tao phieu va chuyen ban sao ON_LOAN")
+    void borrowAtDesk_AvailableCopy_CreatesLoan() throws Exception {
+        String code = codes.getOrCreate(READER_TWO);
+
+        String loanId = desk.borrowAtDesk(code, COPY_ONE, LIBRARIAN);
+
+        try (Connection connection = dataSource.getConnection()) {
+            assertThat(loanStatus(connection, loanId)).isEqualTo("BORROWED");
+            assertThat(dueDate(connection, loanId)).isEqualTo(TODAY.plusDays(LOAN_DAYS));
+            assertThat(copyStatus(connection, COPY_ONE)).isEqualTo("ON_LOAN");
+            assertThat(loanCount(connection)).isEqualTo(1);
+        }
+    }
+
+    @Test
+    @DisplayName("muon truc tiep ban sao khong con AVAILABLE bi tu choi, khong tao phieu")
+    void borrowAtDesk_UnavailableCopy_IsRejected() throws Exception {
+        String code = codes.getOrCreate(READER_TWO);
+        desk.borrowAtDesk(code, COPY_ONE, LIBRARIAN);
+
+        assertThatThrownBy(() -> desk.borrowAtDesk(code, COPY_ONE, LIBRARIAN))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Bản sao không sẵn sàng để mượn");
+
+        try (Connection connection = dataSource.getConnection()) {
+            assertThat(loanCount(connection)).isEqualTo(1);
+        }
+    }
+
+    @Test
+    @DisplayName("hai thread cung muon mot ban sao: dung mot thang, mot bi tu choi")
+    void borrowAtDesk_Concurrent_OneWinsAndOneIsRejected() throws Exception {
+        String codeOne = codes.getOrCreate(READER_ONE);
+        String codeTwo = codes.getOrCreate(READER_TWO);
+        CyclicBarrier barrier = new CyclicBarrier(2);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<Boolean> first = pool.submit(() -> attemptBorrow(codeOne, COPY_ONE, barrier));
+            Future<Boolean> second = pool.submit(() -> attemptBorrow(codeTwo, COPY_ONE, barrier));
+
+            assertThat(List.of(first.get(30, TimeUnit.SECONDS), second.get(30, TimeUnit.SECONDS)))
+                    .containsExactlyInAnyOrder(true, false);
+        } finally {
+            pool.shutdownNow();
+        }
+
+        try (Connection connection = dataSource.getConnection()) {
+            assertThat(copyStatus(connection, COPY_ONE)).isEqualTo("ON_LOAN");
+            assertThat(loanCount(connection)).isEqualTo(1);
+        }
+    }
+
+    private boolean attemptBorrow(String code, String copyId, CyclicBarrier barrier)
+            throws Exception {
+        barrier.await(20, TimeUnit.SECONDS);
+        try {
+            desk.borrowAtDesk(code, copyId, LIBRARIAN);
+            return true;
+        } catch (LibraryException | DataAccessException rejected) {
+            return false;
+        }
     }
 
     private static DeskService newDesk() {

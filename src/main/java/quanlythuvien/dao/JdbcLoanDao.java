@@ -21,7 +21,7 @@ import java.util.Optional;
  * <p>
  * Checkout locks the copy row, follows the reservation, promotes a reserved
  * copy back to {@code AVAILABLE} and inserts the loan on one connection. The
- * schema triggers {@code trg_qr_checkout}, {@code trg_qr_checkout_sync} and
+ * schema triggers {@code trg_loan_guard}, {@code trg_loan_guard_sync} and
  * {@code trg_copy_state_guard} remain the last line of defence.
  * </p>
  */
@@ -50,7 +50,8 @@ public class JdbcLoanDao implements LoanDao {
                     + "VALUES (?, ?, ?, ?, ?, 'BORROWED')";
 
     private static final String LOCK_LOAN =
-            "SELECT id, copy_id, status, return_requested_at FROM loan WHERE id = ? FOR UPDATE";
+            "SELECT id, reader_id, copy_id, status, return_requested_at "
+                    + "FROM loan WHERE id = ? FOR UPDATE";
 
     private static final String MARK_PENDING =
             "UPDATE loan SET status = 'PENDING_INSPECTION', return_requested_at = ? WHERE id = ?";
@@ -80,6 +81,12 @@ public class JdbcLoanDao implements LoanDao {
 
     private static final String COUNT_PENDING_RESERVATIONS =
             "SELECT COUNT(*) FROM reservation WHERE document_id = ? AND status = 'PENDING'";
+
+    private static final String RELEASE_RESERVED_COPIES =
+            "UPDATE document_copy c SET c.status = 'AVAILABLE' "
+                    + "WHERE c.document_id = ? AND c.status = 'RESERVED' "
+                    + "AND NOT EXISTS (SELECT 1 FROM reservation r "
+                    + "WHERE r.document_id = c.document_id AND r.status = 'PENDING')";
 
     private static final String EXTEND_LOAN =
             "UPDATE loan SET due_date = ?, renew_count = renew_count + 1 WHERE id = ?";
@@ -217,7 +224,8 @@ public class JdbcLoanDao implements LoanDao {
                         resultSet.getString("id"),
                         resultSet.getString("copy_id"),
                         LoanStatus.valueOf(resultSet.getString("status")),
-                        resultSet.getObject("return_requested_at", LocalDateTime.class)));
+                        resultSet.getObject("return_requested_at", LocalDateTime.class),
+                        resultSet.getString("reader_id")));
             }
         }
     }
@@ -283,6 +291,15 @@ public class JdbcLoanDao implements LoanDao {
     public long countPendingReservations(Connection connection, String documentId)
             throws SQLException {
         return countBy(connection, COUNT_PENDING_RESERVATIONS, documentId);
+    }
+
+    @Override
+    public int releaseReservedCopies(Connection connection, String documentId)
+            throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(RELEASE_RESERVED_COPIES)) {
+            statement.setString(1, documentId);
+            return statement.executeUpdate();
+        }
     }
 
     @Override

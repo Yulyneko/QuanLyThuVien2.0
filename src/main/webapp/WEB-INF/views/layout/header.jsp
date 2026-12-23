@@ -9,18 +9,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light">
     <title><c:out value="${empty pageTitle ? 'Thư viện' : pageTitle}"/> - Quản lý thư viện</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&amp;family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,400&amp;display=swap">
     <c:url var="themeCss" value="/assets/css/theme.css"/>
     <link rel="stylesheet" href="<c:out value='${themeCss}'/>">
+    <c:url var="favicon" value="/assets/img/favicon.png"/>
+    <link rel="icon" type="image/png" href="<c:out value='${favicon}'/>">
 </head>
 <body>
 <a class="skip-link" href="#main-content">Bỏ qua điều hướng</a>
 <header class="topbar">
     <c:url var="catalogHome" value="/catalog"/>
-    <a class="brand" href="<c:out value='${catalogHome}'/>">Quản lý thư viện</a>
+    <c:url var="logoUrl" value="/assets/img/logo.png"/>
+    <a class="brand" href="<c:out value='${catalogHome}'/>">
+        <img class="brand-logo" src="<c:out value='${logoUrl}'/>" alt="" width="33" height="36">
+        <span>Quản lý thư viện</span>
+    </a>
     <div class="user">
         <c:choose>
             <c:when test="${not empty currentUser}">

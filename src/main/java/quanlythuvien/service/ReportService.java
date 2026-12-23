@@ -16,8 +16,9 @@ import java.util.Objects;
  * Business rules for the librarian reports.
  * <p>
  * The service owns the clock so overdue rows follow {@link ClockProvider}, the
- * same source as checkout and fine assessment, and it clamps every caller
- * supplied limit before reaching the DAO.
+ * same source as checkout and fine assessment, clamps every caller supplied
+ * limit before reaching the DAO, and keeps report paging in SQL through the
+ * DAO's {@code LIMIT}/{@code OFFSET} queries and row counts.
  * </p>
  */
 public final class ReportService {
@@ -96,7 +97,13 @@ public final class ReportService {
      * @return page of rows
      */
     public Page<TopBook> topBooksPage(int page, int size) {
-        return pageOf(reportDao.topBooks(MAX_LIMIT), page, size);
+        int pageSize = pageSize(size);
+        long total = reportDao.countTopBooks();
+        int pageNumber = pageNumber(page, pageSize, total);
+        List<TopBook> rows = total == 0
+                ? List.of()
+                : reportDao.topBooksPage(pageSize, offset(pageNumber, pageSize));
+        return new Page<>(rows, pageNumber, pageSize, total);
     }
 
     /**
@@ -107,17 +114,27 @@ public final class ReportService {
      * @return page of rows
      */
     public Page<OverdueLoan> overduePage(int page, int size) {
-        return pageOf(overdue(), page, size);
+        int pageSize = pageSize(size);
+        LocalDate today = clock.today();
+        long total = reportDao.countOverdue(today);
+        int pageNumber = pageNumber(page, pageSize, total);
+        List<OverdueLoan> rows = total == 0
+                ? List.of()
+                : reportDao.overduePage(today, pageSize, offset(pageNumber, pageSize));
+        return new Page<>(rows, pageNumber, pageSize, total);
     }
 
-    private static <T> Page<T> pageOf(List<T> rows, int page, int size) {
-        int pageSize = size > 0 ? Math.min(size, MAX_LIMIT) : DEFAULT_PAGE_SIZE;
-        int total = rows.size();
-        int maxPage = total > 0 ? (total + pageSize - 1) / pageSize : 1;
-        int pageNumber = Math.min(Math.max(page, 1), maxPage);
-        int from = (int) Math.min((long) (pageNumber - 1) * pageSize, total);
-        int to = Math.min(from + pageSize, total);
-        return new Page<>(rows.subList(from, to), pageNumber, pageSize, total);
+    private static int pageSize(int size) {
+        return size > 0 ? Math.min(size, MAX_LIMIT) : DEFAULT_PAGE_SIZE;
+    }
+
+    private static int pageNumber(int page, int pageSize, long total) {
+        long maxPage = total > 0 ? (total + pageSize - 1) / pageSize : 1;
+        return (int) Math.min(Math.max(page, 1), maxPage);
+    }
+
+    private static int offset(int pageNumber, int pageSize) {
+        return (int) Math.min(((long) pageNumber - 1) * pageSize, Integer.MAX_VALUE);
     }
 
     /**

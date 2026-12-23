@@ -1,7 +1,5 @@
 package quanlythuvien.dao;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import quanlythuvien.model.FineFilter;
 import quanlythuvien.model.FineSummary;
 import quanlythuvien.model.FineType;
@@ -31,8 +29,6 @@ import java.util.Optional;
  */
 public final class JdbcFineDao implements FineDao {
 
-    private static final Logger log = LoggerFactory.getLogger(JdbcFineDao.class);
-
     private static final String TRANSACTION_FAILED = "Không hoàn tất được giao dịch phạt";
     private static final String READ_FAILED = "Không đọc được danh sách phạt";
     private static final String LOOKUP_FAILED = "Không đọc được phiếu phạt";
@@ -50,16 +46,14 @@ public final class JdbcFineDao implements FineDao {
     private static final String LOCK_LOAN =
             "SELECT id FROM loan WHERE id = ? FOR UPDATE";
 
-    private static final String SKIP_TRIGGERS = "SET @skip_loan_triggers = 1";
-
-    private static final String RESTORE_TRIGGERS = "SET @skip_loan_triggers = 0";
-
     private static final String INSERT_FINE =
             "INSERT INTO fine_record (id, loan_id, fine_type, damage_level, base_price, "
                     + "days_late, amount) VALUES (?, ?, ?, ?, ?, ?, ?)";
 
     private static final String LOCK_FINE =
-            "SELECT id, loan_id, paid, waived_by FROM fine_record WHERE id = ? FOR UPDATE";
+            "SELECT f.id, f.loan_id, f.paid, f.waived_by, l.reader_id "
+                    + "FROM fine_record f JOIN loan l ON l.id = f.loan_id "
+                    + "WHERE f.id = ? FOR UPDATE";
 
     private static final String MARK_PAID =
             "UPDATE fine_record SET paid = TRUE, payment_date = ?, collected_by = ? WHERE id = ?";
@@ -182,31 +176,6 @@ public final class JdbcFineDao implements FineDao {
     }
 
     @Override
-    public void suppressTriggers(Connection connection) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(SKIP_TRIGGERS)) {
-            statement.executeUpdate();
-        }
-    }
-
-    @Override
-    public void restoreTriggers(Connection connection) {
-        try (PreparedStatement statement = connection.prepareStatement(RESTORE_TRIGGERS)) {
-            statement.executeUpdate();
-        } catch (SQLException e) {
-            log.warn("Could not restore the trigger flag; closing the poisoned connection", e);
-            abortQuietly(connection);
-        }
-    }
-
-    private static void abortQuietly(Connection connection) {
-        try {
-            connection.abort(Runnable::run);
-        } catch (SQLException abortFailure) {
-            log.warn("Could not abort the poisoned connection", abortFailure);
-        }
-    }
-
-    @Override
     public String insert(Connection connection, FineInsert fine) throws SQLException {
         String fineId = GeneratedIds.fineId();
         try (PreparedStatement statement = connection.prepareStatement(INSERT_FINE)) {
@@ -234,7 +203,8 @@ public final class JdbcFineDao implements FineDao {
                         resultSet.getString("id"),
                         resultSet.getString("loan_id"),
                         resultSet.getBoolean("paid"),
-                        resultSet.getString("waived_by")));
+                        resultSet.getString("waived_by"),
+                        resultSet.getString("reader_id")));
             }
         }
     }

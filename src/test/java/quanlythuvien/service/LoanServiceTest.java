@@ -3,8 +3,7 @@ package quanlythuvien.service;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.mockito.InOrder;
-import quanlythuvien.dao.DataAccessException;
+import org.mockito.ArgumentCaptor;
 import quanlythuvien.dao.FineDao;
 import quanlythuvien.dao.LoanDao;
 import quanlythuvien.dao.PersonDao;
@@ -12,13 +11,11 @@ import quanlythuvien.dao.ReaderDao;
 import quanlythuvien.model.CopyStatus;
 import quanlythuvien.model.DamageLevel;
 import quanlythuvien.model.LoanStatus;
-import quanlythuvien.model.ReaderProfile;
-import quanlythuvien.model.ReaderType;
+import quanlythuvien.model.Role;
 import quanlythuvien.service.fine.PerDayFineStrategy;
 
 import java.lang.reflect.Proxy;
 import java.sql.Connection;
-import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -33,37 +30,27 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Checkout, return request and inspection rules. The DAO runs a mocked
+ * Return request and post-return inspection rules. The DAO runs a mocked
  * transaction executor and the clock is fixed so dates are deterministic.
  */
-@DisplayName("LoanService - QR checkout, return request and inspection")
+@DisplayName("LoanService - yeu cau tra va hau kiem")
 class LoanServiceTest {
 
-    private static final String READER_ID = "PSN1";
     private static final String COPY_ID = "CP1";
     private static final String DOCUMENT_ID = "DOC1";
-    private static final String TOKEN = "ABCD2345";
     private static final String ACTOR = "LIB1";
     private static final String LOAN_ID = "L00000001";
-    private static final String RESERVATION_ID = "R00000001";
     private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final Instant NOW = Instant.parse("2026-12-06T05:00:00Z");
     private static final LocalDateTime CLOCK_NOW = LocalDateTime.of(2026, 12, 6, 12, 0);
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 6);
-    private static final int STUDENT_LOAN_DAYS = 14;
 
-    private FakeQrTokenService qrTokenService;
-    private PersonDao personDao;
-    private ReaderDao readerDao;
-    private ReaderService readerService;
     private LoanDao loanDao;
     private Connection connection;
     private FakeFineService fineService;
@@ -71,171 +58,50 @@ class LoanServiceTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        qrTokenService = new FakeQrTokenService();
-        personDao = mock(PersonDao.class);
-        readerDao = mock(ReaderDao.class);
-        readerService = new ReaderService(personDao, readerDao,
-                ClockProvider.of(Clock.fixed(NOW, ZONE)));
         loanDao = mock(LoanDao.class);
         connection = fakeConnection();
         fineService = new FakeFineService();
-        service = new LoanService(qrTokenService, readerService, loanDao,
+        ReaderService readerService = new ReaderService(mock(PersonDao.class),
+                mock(ReaderDao.class), ClockProvider.of(Clock.fixed(NOW, ZONE)));
+        service = new LoanService(readerService, loanDao,
                 ClockProvider.of(Clock.fixed(NOW, ZONE)), fineService);
 
         when(loanDao.inTransaction(any())).thenAnswer(invocation -> {
             LoanDao.Work<?> work = invocation.getArgument(0);
             return work.run(connection);
         });
-        when(personDao.find(READER_ID)).thenReturn(Optional.of(studentProfile()));
-        when(readerDao.activeLoanCount(READER_ID)).thenReturn(0);
-        when(loanDao.lockCopy(connection, COPY_ID))
-                .thenReturn(Optional.of(new LoanDao.CopySnapshot(COPY_ID, DOCUMENT_ID,
-                        CopyStatus.AVAILABLE, STUDENT_LOAN_DAYS, 2)));
-        when(loanDao.lockReader(connection, READER_ID)).thenReturn(Optional.of(READER_ID));
         when(loanDao.documentOfCopy(connection, COPY_ID)).thenReturn(Optional.of(DOCUMENT_ID));
-        when(loanDao.countPendingReservations(connection, DOCUMENT_ID)).thenReturn(0L);
-        when(loanDao.findPendingReservation(connection, DOCUMENT_ID, READER_ID, CLOCK_NOW))
-                .thenReturn(Optional.empty());
-        when(loanDao.insert(connection, READER_ID, COPY_ID, TODAY,
-                TODAY.plusDays(STUDENT_LOAN_DAYS))).thenReturn(LOAN_ID);
+        when(loanDao.actorRole(connection, ACTOR)).thenReturn(Optional.of(Role.LIBRARIAN));
     }
 
     @Test
-    @DisplayName("bad QR token fails with the exact message and inserts nothing")
-    void checkout_WithBadToken_ThrowsAndDoesNotInsert() throws Exception {
-        qrTokenService.givenValid(false);
+    @DisplayName("requestReturn allows the owning reader")
+    void requestReturn_ByOwner_MarksPendingInspection() throws Exception {
+        String owner = "P002";
+        when(loanDao.lockLoan(connection, LOAN_ID))
+                .thenReturn(Optional.of(new LoanDao.LoanSnapshot(LOAN_ID, COPY_ID,
+                        LoanStatus.BORROWED, null, owner)));
 
-        assertThatThrownBy(() -> service.checkout(READER_ID, COPY_ID, TOKEN, ACTOR))
+        service.requestReturn(LOAN_ID, owner);
+
+        verify(loanDao).markPendingInspection(connection, LOAN_ID, CLOCK_NOW);
+    }
+
+    @Test
+    @DisplayName("requestReturn rejects another reader at the service layer")
+    void requestReturn_ByOtherReader_Rejected() throws Exception {
+        String owner = "P002";
+        String other = "P003";
+        when(loanDao.actorRole(connection, other)).thenReturn(Optional.of(Role.READER));
+        when(loanDao.lockLoan(connection, LOAN_ID))
+                .thenReturn(Optional.of(new LoanDao.LoanSnapshot(LOAN_ID, COPY_ID,
+                        LoanStatus.BORROWED, null, owner)));
+
+        assertThatThrownBy(() -> service.requestReturn(LOAN_ID, other))
                 .isInstanceOf(LibraryException.class)
-                .hasMessage("Mã QR không hợp lệ");
+                .hasMessage("Bạn chỉ có thể trả phiếu của mình");
 
-        assertThat(qrTokenService.consumeCalls()).isEqualTo(1);
-        verify(loanDao, never()).insert(any(), anyString(), anyString(), any(), any());
-    }
-
-    @Test
-    @DisplayName("a missing copy is reported before the token is consumed")
-    void checkout_WithUnknownCopy_ThrowsBeforeToken() throws Exception {
-        when(loanDao.lockCopy(connection, COPY_ID)).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> service.checkout(READER_ID, COPY_ID, TOKEN, ACTOR))
-                .isInstanceOf(LibraryException.class)
-                .hasMessage("Không tìm thấy bản sao");
-
-        assertThat(qrTokenService.consumeCalls()).isZero();
-        verify(loanDao, never()).insert(any(), anyString(), anyString(), any(), any());
-    }
-
-    @Test
-    @DisplayName("exhausted quota is rejected before any insert and on the transaction connection")
-    void checkout_WithExhaustedQuota_ThrowsAndDoesNotInsert() throws Exception {
-        when(readerDao.activeLoanCount(READER_ID)).thenReturn(3);
-
-        assertThatThrownBy(() -> service.checkout(READER_ID, COPY_ID, TOKEN, ACTOR))
-                .isInstanceOf(LibraryException.class)
-                .hasMessage("Độc giả đã hết hạn mức mượn");
-
-        assertThat(qrTokenService.consumeCalls()).isEqualTo(1);
-        assertThat(qrTokenService.lastConnection()).isSameAs(connection);
-        verify(loanDao, never()).insert(any(), anyString(), anyString(), any(), any());
-    }
-
-    @Test
-    @DisplayName("a locked card reports the card message, not the quota message")
-    void checkout_WithLockedCard_ThrowsCardMessage() throws Exception {
-        when(personDao.find(READER_ID)).thenReturn(Optional.of(lockedProfile()));
-
-        assertThatThrownBy(() -> service.checkout(READER_ID, COPY_ID, TOKEN, ACTOR))
-                .isInstanceOf(LibraryException.class)
-                .hasMessage("Thẻ độc giả đang bị khoá");
-
-        verify(loanDao, never()).insert(any(), anyString(), anyString(), any(), any());
-    }
-
-    @Test
-    @DisplayName("a missing reader row is rejected after the copy lock, before the token")
-    void checkout_WithUnknownReader_ThrowsBeforeToken() throws Exception {
-        when(loanDao.lockReader(connection, READER_ID)).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> service.checkout(READER_ID, COPY_ID, TOKEN, ACTOR))
-                .isInstanceOf(LibraryException.class)
-                .hasMessage("Không tìm thấy độc giả");
-
-        assertThat(qrTokenService.consumeCalls()).isZero();
-        verify(loanDao, never()).insert(any(), anyString(), anyString(), any(), any());
-    }
-
-    @Test
-    @DisplayName("the reader row is locked on the transaction connection before the quota count")
-    void checkout_LocksReaderBeforeQuotaCount() throws Exception {
-        service.checkout(READER_ID, COPY_ID, TOKEN, ACTOR);
-
-        InOrder order = inOrder(loanDao, readerDao);
-        order.verify(loanDao).lockCopy(connection, COPY_ID);
-        order.verify(loanDao).lockReader(connection, READER_ID);
-        order.verify(readerDao).activeLoanCount(READER_ID);
-    }
-
-    @Test
-    @DisplayName("a copy reserved for another reader is rejected")
-    void checkout_WithCopyReservedByAnother_Throws() throws Exception {
-        when(loanDao.lockCopy(connection, COPY_ID))
-                .thenReturn(Optional.of(new LoanDao.CopySnapshot(COPY_ID, DOCUMENT_ID,
-                        CopyStatus.RESERVED, STUDENT_LOAN_DAYS, 2)));
-        when(loanDao.findPendingReservation(connection, DOCUMENT_ID, READER_ID, CLOCK_NOW))
-                .thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> service.checkout(READER_ID, COPY_ID, TOKEN, ACTOR))
-                .isInstanceOf(LibraryException.class)
-                .hasMessageContaining("đặt trước");
-
-        assertThat(qrTokenService.lastConnection()).isSameAs(connection);
-        verify(loanDao, never()).promoteToAvailable(any(), anyString());
-        verify(loanDao, never()).insert(any(), anyString(), anyString(), any(), any());
-    }
-
-    @Test
-    @DisplayName("a copy reserved by the reader is promoted, hold fulfilled, then inserted")
-    void checkout_WithOwnReservation_PromotesThenInserts() throws Exception {
-        when(loanDao.lockCopy(connection, COPY_ID))
-                .thenReturn(Optional.of(new LoanDao.CopySnapshot(COPY_ID, DOCUMENT_ID,
-                        CopyStatus.RESERVED, STUDENT_LOAN_DAYS, 2)));
-        when(loanDao.findPendingReservation(connection, DOCUMENT_ID, READER_ID, CLOCK_NOW))
-                .thenReturn(Optional.of(RESERVATION_ID));
-
-        String loanId = service.checkout(READER_ID, COPY_ID, TOKEN, ACTOR);
-
-        assertThat(loanId).isEqualTo(LOAN_ID);
-        InOrder order = inOrder(loanDao);
-        order.verify(loanDao).promoteToAvailable(connection, COPY_ID);
-        order.verify(loanDao).fulfillReservation(connection, RESERVATION_ID);
-        order.verify(loanDao).insert(connection, READER_ID, COPY_ID, TODAY,
-                TODAY.plusDays(STUDENT_LOAN_DAYS));
-        verify(loanDao).findPendingReservation(connection, DOCUMENT_ID, READER_ID, CLOCK_NOW);
-    }
-
-    @Test
-    @DisplayName("an available copy is inserted directly and returns the loan id")
-    void checkout_WithAvailableCopy_ReturnsLoanId() throws Exception {
-        String loanId = service.checkout(READER_ID, COPY_ID, TOKEN, ACTOR);
-
-        assertThat(loanId).isEqualTo(LOAN_ID);
-        assertThat(qrTokenService.lastConnection()).isSameAs(connection);
-        verify(loanDao, never()).promoteToAvailable(any(), anyString());
-        verify(loanDao).insert(connection, READER_ID, COPY_ID, TODAY,
-                TODAY.plusDays(STUDENT_LOAN_DAYS));
-    }
-
-    @Test
-    @DisplayName("a trigger failure is translated into a user-facing LibraryException")
-    void checkout_WithTriggerFailure_TranslatesToLibraryException() throws Exception {
-        doThrow(new DataAccessException("checkout",
-                new SQLException("Ban sao khong AVAILABLE, khong the muon", "45000", 1644)))
-                .when(loanDao).inTransaction(any());
-
-        assertThatThrownBy(() -> service.checkout(READER_ID, COPY_ID, TOKEN, ACTOR))
-                .isInstanceOf(LibraryException.class)
-                .hasMessage("Bản sao không sẵn sàng để mượn");
+        verify(loanDao, never()).markPendingInspection(any(), anyString(), any());
     }
 
     @Test
@@ -339,6 +205,20 @@ class LoanServiceTest {
     }
 
     @Test
+    @DisplayName("inspect charges the receipt date when the reader kept the copy over 48h")
+    void inspect_HandoverMoreThan48HoursLater_UsesActualReturnDate() throws Exception {
+        LocalDateTime requestedAt = LocalDateTime.of(2026, 12, 4, 10, 0);
+        when(loanDao.lockLoan(connection, LOAN_ID))
+                .thenReturn(Optional.of(new LoanDao.LoanSnapshot(LOAN_ID, COPY_ID,
+                        LoanStatus.PENDING_INSPECTION, requestedAt)));
+
+        service.inspect(LOAN_ID, false, ACTOR);
+
+        assertThat(captureInspection().returnDate()).isEqualTo(TODAY);
+        assertThat(fineService.returnDates()).containsExactly(TODAY);
+    }
+
+    @Test
     @DisplayName("inspect keeps an intact copy on hold when a reservation is waiting")
     void inspect_IntactCopyWithPendingHold_BecomesReserved() throws Exception {
         when(loanDao.lockLoan(connection, LOAN_ID))
@@ -380,20 +260,10 @@ class LoanServiceTest {
     }
 
     private LoanDao.Inspection captureInspection() throws Exception {
-        org.mockito.ArgumentCaptor<LoanDao.Inspection> captor =
-                org.mockito.ArgumentCaptor.forClass(LoanDao.Inspection.class);
+        ArgumentCaptor<LoanDao.Inspection> captor =
+                ArgumentCaptor.forClass(LoanDao.Inspection.class);
         verify(loanDao).completeInspection(eq(connection), captor.capture());
         return captor.getValue();
-    }
-
-    private static ReaderProfile studentProfile() {
-        return new ReaderProfile(READER_ID, "reader1", "Nguyen Van A", null, null, null,
-                "CARD-001", ReaderType.STUDENT, LocalDate.of(2024, 9, 1), true, null, 3);
-    }
-
-    private static ReaderProfile lockedProfile() {
-        return new ReaderProfile(READER_ID, "reader1", "Nguyen Van A", null, null, null,
-                "CARD-001", ReaderType.STUDENT, LocalDate.of(2024, 9, 1), false, null, 3);
     }
 
     /**
@@ -457,35 +327,6 @@ class LoanServiceTest {
 
         List<LocalDate> returnDates() {
             return returnDates;
-        }
-    }
-
-    /**
-     * Deterministic token consumer; Byte Buddy cannot instrument concrete
-     * services on the Java 25 test JVM, so this overrides the real method.
-     */
-    private static final class FakeQrTokenService extends QrTokenService {
-        private boolean valid = true;
-        private int consumeCalls;
-        private Connection lastConnection;
-
-        void givenValid(boolean value) {
-            this.valid = value;
-        }
-
-        int consumeCalls() {
-            return consumeCalls;
-        }
-
-        Connection lastConnection() {
-            return lastConnection;
-        }
-
-        @Override
-        public boolean consume(Connection connection, String token, String personId) {
-            consumeCalls++;
-            lastConnection = connection;
-            return valid;
         }
     }
 }

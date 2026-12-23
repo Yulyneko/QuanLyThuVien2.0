@@ -145,6 +145,26 @@ class PurchaseReceiveIT {
     }
 
     @Test
+    @DisplayName("audit ghi dung action cho tung buoc submit/approve/receive va cancel")
+    void audit_UsesTransitionActionNotNewStatus() throws Exception {
+        ProcurementService service = newService();
+        String orderId = draft(service, DOC_ONE, ORDER_QUANTITY);
+        service.submit(orderId, ADMIN_ID);
+        service.approve(orderId, ADMIN_ID);
+        service.receive(orderId, ADMIN_ID);
+
+        String cancelledOrderId = draft(service, DOC_TWO, 1);
+        service.cancel(cancelledOrderId, "het nhu cau", ADMIN_ID);
+
+        try (Connection connection = dataSource.getConnection()) {
+            assertThat(auditActions(connection, orderId)).containsExactlyInAnyOrder(
+                    "SUBMIT_PURCHASE_ORDER", "APPROVE_PURCHASE_ORDER", "RECEIVE_PURCHASE_ORDER");
+            assertThat(auditActions(connection, cancelledOrderId))
+                    .containsExactly("CANCEL_PURCHASE_ORDER");
+        }
+    }
+
+    @Test
     @DisplayName("het cho ke thi rollback ca transaction, khong tao ban sao va khong tru ngan sach")
     void receive_WhenSlotIsFull_RollsBackEverything() throws Exception {
         ProcurementService service = newService();
@@ -269,17 +289,27 @@ class PurchaseReceiveIT {
 
     private static List<String> auditActors(Connection connection, String orderId)
             throws SQLException {
-        List<String> actors = new ArrayList<>();
+        return auditColumn(connection, "actor_id", orderId);
+    }
+
+    private static List<String> auditActions(Connection connection, String orderId)
+            throws SQLException {
+        return auditColumn(connection, "action", orderId);
+    }
+
+    private static List<String> auditColumn(Connection connection, String column, String orderId)
+            throws SQLException {
+        List<String> values = new ArrayList<>();
         try (PreparedStatement statement = connection.prepareStatement(
-                "SELECT actor_id FROM audit_log WHERE entity_id = ?")) {
+                "SELECT " + column + " FROM audit_log WHERE entity_id = ?")) {
             statement.setString(1, orderId);
             try (ResultSet resultSet = statement.executeQuery()) {
                 while (resultSet.next()) {
-                    actors.add(resultSet.getString(1));
+                    values.add(resultSet.getString(1));
                 }
             }
         }
-        return actors;
+        return values;
     }
 
     private static void execute(Connection connection, String sql, Object... params)

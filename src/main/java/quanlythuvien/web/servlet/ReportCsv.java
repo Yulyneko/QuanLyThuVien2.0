@@ -122,7 +122,13 @@ final class ReportCsv {
             return "";
         }
         String safe = value;
-        if (!safe.isEmpty() && "=+-@\t\r".indexOf(safe.charAt(0)) >= 0) {
+        int firstMeaningful = 0;
+        while (firstMeaningful < safe.length()
+                && Character.isWhitespace(safe.charAt(firstMeaningful))) {
+            firstMeaningful++;
+        }
+        if (firstMeaningful < safe.length()
+                && "=+-@\t\r".indexOf(safe.charAt(firstMeaningful)) >= 0) {
             safe = "'" + safe;
         }
         boolean quote = safe.indexOf(',') >= 0 || safe.indexOf('"') >= 0

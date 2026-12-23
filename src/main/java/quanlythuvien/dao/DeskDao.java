@@ -30,6 +30,19 @@ public interface DeskDao extends LoanDao {
             throws SQLException;
 
     /**
+     * Finds and locks the earliest pending reservation of a document, ordered
+     * by reservation time then id, so the desk hands copies to the queue head
+     * first.
+     *
+     * @param connection transaction connection
+     * @param documentId document primary key
+     * @return earliest pending reservation id, or empty when none is pending
+     * @throws SQLException when the query fails
+     */
+    Optional<String> earliestPendingReservation(Connection connection, String documentId)
+            throws SQLException;
+
+    /**
      * Picks a copy the desk may hand to the reader for a reserved document.
      * <p>
      * A reader with a live hold gets the {@code RESERVED} copy first and an

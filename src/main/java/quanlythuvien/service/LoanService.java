@@ -9,7 +9,6 @@ import quanlythuvien.model.DamageLevel;
 import quanlythuvien.model.FineSummary;
 import quanlythuvien.model.LoanStatus;
 import quanlythuvien.model.LoanSummary;
-import quanlythuvien.model.Notification;
 import quanlythuvien.model.Page;
 import quanlythuvien.model.ReaderProfile;
 import quanlythuvien.model.ReaderType;
@@ -24,14 +23,13 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * QR checkout, return request and post-return inspection.
+ * Return requests, post-return inspection and loan renewals.
  * <p>
- * Checkout runs in one transaction owned by the service: the copy row is
- * locked, the QR token is consumed for this reader, quota is checked and the
- * copy state is validated before the reservation update and the loan insert.
- * Dates come from the injected {@link ClockProvider}; the database triggers
- * remain the final authority and their rejections are translated into
- * {@link LibraryException} messages.
+ * Inspection runs in one transaction owned by the service: the loan row is
+ * locked, the copy state is validated and the fine is assessed before the
+ * loan is closed. Dates come from the injected {@link ClockProvider}; the
+ * database triggers remain the final authority and their rejections are
+ * translated into {@link LibraryException} messages.
  * </p>
  */
 public final class LoanService {
@@ -41,96 +39,25 @@ public final class LoanService {
     /** Page size used by the loan screens. */
     public static final int DEFAULT_PAGE_SIZE = 20;
 
-    private final QrTokenService qrTokenService;
     private final ReaderService readerService;
     private final LoanDao loanDao;
     private final ClockProvider clock;
     private final FineService fineService;
-    private final NotificationCenter notifications;
-
-    /**
-     * Creates the service with a private no-op notification center.
-     *
-     * @param qrTokenService single-use token consumer
-     * @param readerService  quota and reader profile lookups
-     * @param loanDao        loan writes and reads
-     * @param clock          clock used for loan dates
-     * @param fineService    fine assessment called by the inspection
-     */
-    public LoanService(QrTokenService qrTokenService, ReaderService readerService,
-                       LoanDao loanDao, ClockProvider clock, FineService fineService) {
-        this(qrTokenService, readerService, loanDao, clock, fineService, NotificationCenter.create());
-    }
 
     /**
      * Creates the service.
      *
-     * @param qrTokenService single-use token consumer
-     * @param readerService  quota and reader profile lookups
-     * @param loanDao        loan writes and reads
-     * @param clock          clock used for loan dates
-     * @param fineService    fine assessment called by the inspection
-     * @param notifications  center that receives checkout events
+     * @param readerService quota and reader profile lookups
+     * @param loanDao       loan writes and reads
+     * @param clock         clock used for loan dates
+     * @param fineService   fine assessment called by the inspection
      */
-    public LoanService(QrTokenService qrTokenService, ReaderService readerService,
-                       LoanDao loanDao, ClockProvider clock, FineService fineService,
-                       NotificationCenter notifications) {
-        this.qrTokenService = Objects.requireNonNull(qrTokenService, "qrTokenService");
+    public LoanService(ReaderService readerService, LoanDao loanDao,
+                       ClockProvider clock, FineService fineService) {
         this.readerService = Objects.requireNonNull(readerService, "readerService");
         this.loanDao = Objects.requireNonNull(loanDao, "loanDao");
         this.clock = Objects.requireNonNull(clock, "clock");
         this.fineService = Objects.requireNonNull(fineService, "fineService");
-        this.notifications = Objects.requireNonNull(notifications, "notifications");
-    }
-
-    /**
-     * Checks a copy out to a reader after validating the QR token.
-     *
-     * @param readerId reader primary key
-     * @param copyId   copy primary key
-     * @param rawToken raw QR token scanned or typed for this reader
-     * @param actorId  librarian performing the checkout
-     * @return the new loan id
-     * @throws LibraryException when the copy, token, quota or copy state is
-     *                          rejected; nothing is inserted in that case
-     */
-    public String checkout(String readerId, String copyId, String rawToken, String actorId) {
-        String reader = requiredText(readerId, "Mã độc giả không được để trống");
-        String copy = requiredText(copyId, "Mã bản sao không được để trống");
-        String loanId = run(connection -> {
-            LoanDao.CopySnapshot snapshot = loanDao.lockCopy(connection, copy)
-                    .orElseThrow(() -> new LibraryException("Không tìm thấy bản sao"));
-            loanDao.lockReader(connection, reader)
-                    .orElseThrow(() -> new LibraryException("Không tìm thấy độc giả"));
-            if (!qrTokenService.consume(connection, rawToken, reader)) {
-                throw new LibraryException("Mã QR không hợp lệ");
-            }
-            ReaderProfile profile = readerService.profile(reader)
-                    .orElseThrow(() -> new LibraryException("Không tìm thấy độc giả"));
-            Optional<String> blocked = readerService.borrowBlockReason(profile);
-            if (blocked.isPresent()) {
-                throw new LibraryException(blocked.get());
-            }
-            Optional<String> hold =
-                    loanDao.findPendingReservation(connection, snapshot.documentId(), reader,
-                            clock.localDateTime());
-            boolean ownHold = snapshot.status() == CopyStatus.RESERVED && hold.isPresent();
-            requireBorrowableCopy(snapshot.status(), ownHold);
-            if (ownHold) {
-                loanDao.promoteToAvailable(connection, copy);
-            }
-            if (hold.isPresent()) {
-                loanDao.fulfillReservation(connection, hold.get());
-            }
-            LocalDate today = clock.today();
-            LocalDate dueDate = today.plusDays(loanTerm(snapshot));
-            return loanDao.insert(connection, reader, copy, today, dueDate);
-        });
-        log.info("Loan {} checked out for reader {} by {}", loanId, reader, actorId);
-        notifications.publish(new Notification("CHECKOUT",
-                "Phiếu mượn " + loanId + " đã tạo cho độc giả " + reader,
-                clock.localDateTime()));
-        return loanId;
     }
 
     /**
@@ -143,9 +70,12 @@ public final class LoanService {
      */
     public void requestReturn(String loanId, String actorId) {
         String id = requiredText(loanId, "Mã phiếu mượn không được để trống");
+        String actor = requiredText(actorId, "Mã người dùng không được để trống");
         run(connection -> {
             LoanDao.LoanSnapshot loan = loanDao.lockLoan(connection, id)
                     .orElseThrow(() -> new LibraryException("Không tìm thấy phiếu mượn"));
+            LoanRules.requireReturnAuthority(loan.readerId(), actor,
+                    loanDao.actorRole(connection, actor));
             if (loan.status() == LoanStatus.PENDING_INSPECTION) {
                 throw new LibraryException("Phiếu mượn đã ở trạng thái chờ kiểm tra");
             }
@@ -153,7 +83,7 @@ public final class LoanService {
             loanDao.markPendingInspection(connection, id, clock.localDateTime());
             return null;
         });
-        log.info("Return requested for loan {} by {}", id, actorId);
+        log.info("Return requested for loan {} by {}", id, actor);
     }
 
     /**
@@ -215,8 +145,7 @@ public final class LoanService {
      *         requested through the reader screens
      */
     private LocalDate returnDateOf(LoanDao.LoanSnapshot loan) {
-        LocalDateTime requestedAt = loan.returnRequestedAt();
-        return requestedAt == null ? clock.today() : requestedAt.toLocalDate();
+        return LoanRules.effectiveReturnDate(loan.returnRequestedAt(), clock.localDateTime());
     }
 
     /**
@@ -259,10 +188,13 @@ public final class LoanService {
             LoanRules.requireBorrowed(loan.status());
             LoanRules.requireRenewalAuthority(loan.readerId(), actor,
                     loanDao.actorRole(connection, actor));
+            ReaderProfile profile = readerService.profile(connection, loan.readerId())
+                    .orElseThrow(() -> new LibraryException("Không tìm thấy độc giả"));
+            requireActiveCard(profile);
             LoanRules.requireNotOverdue(clock.today(), loan.dueDate());
             requireNoUnpaidFine(connection, loan.readerId());
             requireNoPendingHold(connection, loan.copyId());
-            BorrowPolicy readerPolicy = policyFor(loan.readerId());
+            BorrowPolicy readerPolicy = policyFor(profile);
             int renewalLimit = Math.min(readerPolicy.maxRenewals(), loan.maxRenewals());
             LoanRules.requireRenewalsLeft(loan.renewCount(), renewalLimit);
             LocalDate extended = loan.dueDate().plusDays(loan.loanDays());
@@ -330,38 +262,18 @@ public final class LoanService {
         }
     }
 
-    private static void requireBorrowableCopy(CopyStatus status, boolean ownHold) {
-        if (status == CopyStatus.AVAILABLE || ownHold) {
-            return;
+    private void requireActiveCard(ReaderProfile profile) {
+        if (!profile.isActive()) {
+            throw new LibraryException("Thẻ bạn đọc đã bị khóa");
         }
-        if (status == CopyStatus.RESERVED) {
-            throw new LibraryException("Bản sao đang được đặt trước cho độc giả khác");
+        // Checked against the service clock so an expired lock does not block renewal.
+        LocalDateTime lockedUntil = profile.getLockedUntil();
+        if (lockedUntil != null && lockedUntil.isAfter(clock.localDateTime())) {
+            throw new LibraryException("Tài khoản đang bị khóa");
         }
-        throw new LibraryException("Bản sao không sẵn sàng để mượn");
     }
 
-    /**
-     * Loan length promised by the document policy.
-     * <p>
-     * {@code loan_policy.loan_days} is the term of the shelf zone the title
-     * lives in: a semester textbook may stay out for a whole term while a
-     * research title is lent for a few days. The reader policy still caps how
-     * many books may be out and how often a loan may be renewed.
-     * </p>
-     *
-     * @param snapshot locked copy with its document policy
-     * @return loan term in days
-     */
-    private static int loanTerm(LoanDao.CopySnapshot snapshot) {
-        if (snapshot.loanDays() <= 0) {
-            throw new LibraryException("Chính sách mượn của tài liệu không hợp lệ");
-        }
-        return snapshot.loanDays();
-    }
-
-    private BorrowPolicy policyFor(String readerId) {
-        ReaderProfile profile = readerService.profile(readerId)
-                .orElseThrow(() -> new LibraryException("Không tìm thấy độc giả"));
+    private BorrowPolicy policyFor(ReaderProfile profile) {
         ReaderType type = profile.getReaderType();
         if (type == null) {
             throw new LibraryException("Loại độc giả không hợp lệ");

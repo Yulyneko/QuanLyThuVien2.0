@@ -40,7 +40,7 @@ class JdbcReaderDaoTest {
     }
 
     @Test
-    @DisplayName("the quota source query counts only borrowed and overdue loans")
+    @DisplayName("the quota source query counts borrowed, overdue and pending-inspection loans")
     void activeLoanCount_BindsReaderAndBothOutStatuses() {
         resultSet.sequence("next", true);
         resultSet.on("getInt", args -> 3);
@@ -49,10 +49,25 @@ class JdbcReaderDaoTest {
 
         assertThat(count).isEqualTo(3);
         assertThat(preparedSql()).anyMatch(sql ->
-                sql.contains("FROM loan WHERE reader_id = ? AND status IN (?, ?)"));
+                sql.contains("FROM loan WHERE reader_id = ? AND status IN (?, ?, ?)"));
         assertThat(statement.calls("setString").get(0)).containsExactly(1, READER_ID);
         assertThat(statement.calls("setString").get(1)).containsExactly(2, "BORROWED");
         assertThat(statement.calls("setString").get(2)).containsExactly(3, "OVERDUE");
+        assertThat(statement.calls("setString").get(3)).containsExactly(4, "PENDING_INSPECTION");
+    }
+
+    @Test
+    @DisplayName("unpaid fine count ignores paid and waived fines")
+    void countUnpaidFines_BindsReader() {
+        resultSet.sequence("next", true);
+        resultSet.on("getLong", args -> 2L);
+
+        long count = dao.countUnpaidFines(READER_ID);
+
+        assertThat(count).isEqualTo(2L);
+        assertThat(preparedSql()).anyMatch(sql -> sql.contains(
+                "WHERE l.reader_id = ? AND f.paid = FALSE AND f.waived_by IS NULL"));
+        assertThat(statement.calls("setString").get(0)).containsExactly(1, READER_ID);
     }
 
     @Test

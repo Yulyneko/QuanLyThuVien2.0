@@ -18,6 +18,7 @@
 <c:url var="myLoansUrl" value="/reader/loans"/>
 <c:url var="myReservationsUrl" value="/reader/reservations"/>
 <c:url var="myFinesUrl" value="/reader/fines"/>
+<c:url var="notificationsUrl" value="/notifications"/>
 <c:url var="loginUrl" value="/login"/>
 <nav class="sidebar" aria-label="Điều hướng chính">
     <p class="nav-group">Tra cứu</p>
@@ -31,10 +32,6 @@
         <a href="<c:out value='${adminDashboard}'/>"<c:if test="${self eq adminDashboard}"> class="is-active" aria-current="page"</c:if>>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
             <span>Dashboard</span>
-        </a>
-        <a href="<c:out value='${librarianDashboard}'/>"<c:if test="${self eq librarianDashboard}"> class="is-active" aria-current="page"</c:if>>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 19.5V5a1 1 0 0 1 1-1h6v16H5.5A1.5 1.5 0 0 1 4 19.5z"/><path d="M13 4h6a1 1 0 0 1 1 1v14.5a1.5 1.5 0 0 1-1.5 1.5H13"/></svg>
-            <span>Nghiệp vụ thư viện</span>
         </a>
     </c:if>
 
@@ -101,6 +98,17 @@
         <a href="<c:out value='${myFinesUrl}'/>"<c:if test="${self eq myFinesUrl}"> class="is-active" aria-current="page"</c:if>>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M14.5 9.2a2.6 2.6 0 0 0-2.3-1.2c-1.5 0-2.4.8-2.4 1.9 0 2.6 5 1.3 5 3.9 0 1.2-1 2-2.6 2a2.8 2.8 0 0 1-2.5-1.3"/><path d="M12 6.6v10.8"/></svg>
             <span>Phạt của tôi</span>
+        </a>
+    </c:if>
+
+    <c:if test="${not empty currentUser}">
+        <p class="nav-group">Thông báo</p>
+        <a href="<c:out value='${notificationsUrl}'/>"<c:if test="${self eq notificationsUrl}"> class="is-active" aria-current="page"</c:if>>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 4 1.5 5.5 2 6H4c.5-.5 2-2 2-6z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>
+            <span>Thông báo của tôi</span>
+            <c:if test="${notificationUnreadCount > 0}">
+                <span class="nav-badge" title="Số thông báo chưa đọc"><c:out value="${notificationUnreadCount}"/></span>
+            </c:if>
         </a>
     </c:if>
 

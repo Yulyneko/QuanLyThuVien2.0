@@ -176,6 +176,17 @@ public interface LoanDao {
     long countPendingReservations(Connection connection, String documentId) throws SQLException;
 
     /**
+     * Moves {@code RESERVED} copies of a document back to {@code AVAILABLE}
+     * once no pending reservation remains for that document.
+     *
+     * @param connection transaction connection
+     * @param documentId document primary key
+     * @return number of copies released
+     * @throws SQLException when the update fails
+     */
+    int releaseReservedCopies(Connection connection, String documentId) throws SQLException;
+
+    /**
      * Extends the due date and increments {@code renew_count}.
      *
      * @param connection transaction connection
@@ -253,22 +264,37 @@ public interface LoanDao {
     /**
      * Loan row locked by a transition.
      *
-     * @param loanId loan primary key
-     * @param copyId copy primary key
-     * @param status current status
+     * @param loanId           loan primary key
+     * @param copyId           copy primary key
+     * @param status           current status
+     * @param returnRequestedAt timestamp the reader asked for a return
+     * @param readerId         borrowing reader
      */
     record LoanSnapshot(String loanId, String copyId, LoanStatus status,
-                        LocalDateTime returnRequestedAt) {
+                        LocalDateTime returnRequestedAt, String readerId) {
 
         /**
-         * Snapshot without the return request timestamp.
+         * Snapshot without the return request timestamp or reader.
          *
          * @param loanId loan primary key
          * @param copyId copy primary key
          * @param status current loan status
          */
         public LoanSnapshot(String loanId, String copyId, LoanStatus status) {
-            this(loanId, copyId, status, null);
+            this(loanId, copyId, status, null, null);
+        }
+
+        /**
+         * Snapshot without the reader id.
+         *
+         * @param loanId           loan primary key
+         * @param copyId           copy primary key
+         * @param status           current loan status
+         * @param returnRequestedAt timestamp the reader asked for a return
+         */
+        public LoanSnapshot(String loanId, String copyId, LoanStatus status,
+                            LocalDateTime returnRequestedAt) {
+            this(loanId, copyId, status, returnRequestedAt, null);
         }
     }
 
