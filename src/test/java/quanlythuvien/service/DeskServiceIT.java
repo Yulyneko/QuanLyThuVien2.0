@@ -64,12 +64,15 @@ class DeskServiceIT {
     private static final String COPY_TWO = "ITDCP2";
     private static final String READER_ONE = "ITDP1";
     private static final String READER_TWO = "ITDP2";
+    private static final String READER_THREE = "ITDP3";
     private static final String LIBRARIAN = "ITDLIB1";
     private static final String USER_ONE = "itdreader1";
     private static final String USER_TWO = "itdreader2";
+    private static final String USER_THREE = "itdreader3";
     private static final String LIB_USER = "itdlibrarian";
     private static final String CARD_ONE = "ITDCARD1";
     private static final String CARD_TWO = "ITDCARD2";
+    private static final String CARD_THREE = "ITDCARD3";
     private static final String BARCODE_ONE = "ITD-BC-1";
     private static final String BARCODE_TWO = "ITD-BC-2";
     private static final String RES_ONE = "ITDRES1";
@@ -128,6 +131,7 @@ class DeskServiceIT {
                     COPY_TWO, BARCODE_TWO, BOOK_TWO, SLOT_ID);
             insertReader(connection, READER_ONE, USER_ONE, CARD_ONE, "IT Desk One");
             insertReader(connection, READER_TWO, USER_TWO, CARD_TWO, "IT Desk Two");
+            insertReader(connection, READER_THREE, USER_THREE, CARD_THREE, "IT Desk Three");
             execute(connection, "INSERT IGNORE INTO person "
                             + "(id, person_type, `role`, username, password_hash, full_name) "
                             + "VALUES (?, 'LIBRARIAN', 'LIBRARIAN', ?, 'x', 'IT Desk Librarian')",
@@ -362,28 +366,29 @@ class DeskServiceIT {
     @Test
     @DisplayName("mot nguoi cho, hai thu thu tra hai ban song song: dung mot ban RESERVED")
     void returnAtDesk_ConcurrentTwoCopiesOnePending_KeepsOneReserved() throws Exception {
-        String code = codes.getOrCreate(READER_ONE);
+        String codeOne = codes.getOrCreate(READER_ONE);
+        String codeTwo = codes.getOrCreate(READER_TWO);
         try (Connection connection = dataSource.getConnection()) {
             execute(connection, "UPDATE document_copy SET document_id = ? WHERE id = ?",
                     BOOK_ONE, COPY_TWO);
             execute(connection, "DELETE FROM reservation WHERE id = ?", RES_ONE);
         }
         for (int round = 0; round < 5; round++) {
-            String firstLoan = desk.borrowAtDesk(code, COPY_ONE, LIBRARIAN);
-            String secondLoan = desk.borrowAtDesk(code, COPY_TWO, LIBRARIAN);
+            String firstLoan = desk.borrowAtDesk(codeOne, COPY_ONE, LIBRARIAN);
+            String secondLoan = desk.borrowAtDesk(codeTwo, COPY_TWO, LIBRARIAN);
             try (Connection connection = dataSource.getConnection()) {
                 execute(connection, "INSERT INTO reservation "
                                 + "(id, reader_id, document_id, reservation_date, hold_expires_at, "
                                 + "status) VALUES (?, ?, ?, ?, NULL, 'PENDING')",
-                        RES_ONE, READER_TWO, BOOK_ONE, LocalDateTime.of(2026, 12, 12, 9, 0));
+                        RES_ONE, READER_THREE, BOOK_ONE, LocalDateTime.of(2026, 12, 12, 9, 0));
             }
             CyclicBarrier barrier = new CyclicBarrier(2);
             ExecutorService pool = Executors.newFixedThreadPool(2);
             try {
                 Future<Boolean> first =
-                        pool.submit(() -> attemptReturn(code, firstLoan, barrier));
+                        pool.submit(() -> attemptReturn(codeOne, firstLoan, barrier));
                 Future<Boolean> second =
-                        pool.submit(() -> attemptReturn(code, secondLoan, barrier));
+                        pool.submit(() -> attemptReturn(codeTwo, secondLoan, barrier));
                 assertThat(List.of(first.get(30, TimeUnit.SECONDS),
                         second.get(30, TimeUnit.SECONDS))).containsOnly(true);
             } finally {
@@ -467,16 +472,16 @@ class DeskServiceIT {
             execute(connection, "DELETE FROM fine_record WHERE loan_id IN "
                             + "(SELECT id FROM loan WHERE copy_id IN (?, ?))",
                     COPY_ONE, COPY_TWO);
-            execute(connection, "DELETE FROM notification_log WHERE target_person_id IN (?, ?)",
-                    READER_ONE, READER_TWO);
+            execute(connection, "DELETE FROM notification_log WHERE target_person_id IN (?, ?, ?)",
+                    READER_ONE, READER_TWO, READER_THREE);
             execute(connection, "DELETE FROM loan WHERE copy_id IN (?, ?)", COPY_ONE, COPY_TWO);
             execute(connection, "DELETE FROM reservation WHERE id IN (?, ?)", RES_ONE, RES_TWO);
             execute(connection, "DELETE FROM document_copy WHERE document_id IN (?, ?)",
                     BOOK_ONE, BOOK_TWO);
             execute(connection, "DELETE FROM document_item WHERE id IN (?, ?)",
                     BOOK_ONE, BOOK_TWO);
-            execute(connection, "DELETE FROM person WHERE id IN (?, ?, ?)",
-                    READER_ONE, READER_TWO, LIBRARIAN);
+            execute(connection, "DELETE FROM person WHERE id IN (?, ?, ?, ?)",
+                    READER_ONE, READER_TWO, READER_THREE, LIBRARIAN);
             execute(connection, "DELETE FROM slot WHERE id = ?", SLOT_ID);
             execute(connection, "DELETE FROM shelf WHERE id = ?", SHELF_ID);
             execute(connection, "DELETE FROM zone WHERE id = ?", ZONE_ID);

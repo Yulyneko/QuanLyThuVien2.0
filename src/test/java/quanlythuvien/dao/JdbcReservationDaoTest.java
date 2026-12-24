@@ -123,7 +123,7 @@ class JdbcReservationDaoTest {
         assertThat(available).isEqualTo(3);
         assertThat(preparedSql()).containsExactly(
                 "SELECT COUNT(*) FROM document_copy "
-                        + "WHERE document_id = ? AND status = 'AVAILABLE'");
+                        + "WHERE document_id = ? AND status = 'AVAILABLE' LOCK IN SHARE MODE");
     }
 
     @Test

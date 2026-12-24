@@ -44,7 +44,7 @@ public final class JdbcReservationDao implements ReservationDao {
 
     private static final String COUNT_AVAILABLE =
             "SELECT COUNT(*) FROM document_copy "
-                    + "WHERE document_id = ? AND status = 'AVAILABLE'";
+                    + "WHERE document_id = ? AND status = 'AVAILABLE' LOCK IN SHARE MODE";
 
     private static final String COUNT_PENDING =
             "SELECT COUNT(*) FROM reservation "

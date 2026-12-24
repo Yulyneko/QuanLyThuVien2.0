@@ -73,10 +73,12 @@ public class JdbcLoanDao implements LoanDao {
                     + "WHERE l.reader_id = ? AND f.paid = FALSE AND f.waived_by IS NULL";
 
     private static final String COUNT_PENDING_RESERVATIONS =
-            "SELECT COUNT(*) FROM reservation WHERE document_id = ? AND status = 'PENDING'";
+            "SELECT COUNT(*) FROM reservation WHERE document_id = ? "
+                    + "AND status = 'PENDING' LOCK IN SHARE MODE";
 
     private static final String COUNT_RESERVED_COPIES =
-            "SELECT COUNT(*) FROM document_copy WHERE document_id = ? AND status = 'RESERVED'";
+            "SELECT COUNT(*) FROM document_copy WHERE document_id = ? "
+                    + "AND status = 'RESERVED' LOCK IN SHARE MODE";
 
     private static final String EXTEND_LOAN =
             "UPDATE loan SET due_date = ?, renew_count = renew_count + 1 WHERE id = ?";

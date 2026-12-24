@@ -232,6 +232,9 @@ public class DeskService {
         run(connection -> {
             LoanDao.LoanSnapshot loan = loanDao.lockLoan(connection, id)
                     .orElseThrow(() -> new LibraryException("Không tìm thấy phiếu mượn"));
+            String documentId = loanDao.documentOfCopy(connection, loan.copyId())
+                    .orElseThrow(() -> new LibraryException("Không tìm thấy bản sao"));
+            loanDao.lockDocument(connection, documentId);
             LocalDate returnDate;
             if (loan.status() == LoanStatus.PENDING_INSPECTION) {
                 returnDate = LoanRules.effectiveReturnDate(loan.returnRequestedAt(),

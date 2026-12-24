@@ -219,7 +219,8 @@ class JdbcLoanDaoTest {
         assertThat(dao.countPendingReservations(connection.proxy(Connection.class), "DOC1"))
                 .isEqualTo(1L);
         assertThat(preparedSql()).containsExactly(
-                "SELECT COUNT(*) FROM reservation WHERE document_id = ? AND status = 'PENDING'");
+                "SELECT COUNT(*) FROM reservation WHERE document_id = ? "
+                        + "AND status = 'PENDING' LOCK IN SHARE MODE");
     }
 
     @Test
@@ -232,7 +233,7 @@ class JdbcLoanDaoTest {
                 .isEqualTo(2L);
         assertThat(preparedSql()).containsExactly(
                 "SELECT COUNT(*) FROM document_copy "
-                        + "WHERE document_id = ? AND status = 'RESERVED'");
+                        + "WHERE document_id = ? AND status = 'RESERVED' LOCK IN SHARE MODE");
     }
 
     @Test
