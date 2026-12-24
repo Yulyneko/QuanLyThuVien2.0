@@ -122,7 +122,7 @@ public class FineService {
                               DamageLevel damageLevel) throws SQLException {
         FineDao.LoanFine loan = fineDao.loanForFine(connection, loanId)
                 .orElseThrow(() -> new LibraryException("Không tìm thấy phiếu mượn"));
-        // A lost copy is charged the replacement rate (110%) instead of overdue days.
+        // A lost copy is charged the replacement rate (200%) instead of overdue days.
         if (damageLevel != DamageLevel.LOST) {
             assessOverdue(connection, loan, returnedOn);
         }

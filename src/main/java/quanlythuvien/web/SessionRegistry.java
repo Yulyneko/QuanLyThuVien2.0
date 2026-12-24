@@ -1,6 +1,7 @@
 package quanlythuvien.web;
 
 import javax.servlet.http.HttpSession;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -10,8 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class SessionRegistry {
 
-    private static final ConcurrentHashMap<String, Set<HttpSession>> SESSIONS =
-            new ConcurrentHashMap<>();
+    private static final Map<String, Set<HttpSession>> SESSIONS = new ConcurrentHashMap<>();
 
     private SessionRegistry() {
     }

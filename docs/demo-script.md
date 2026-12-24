@@ -68,7 +68,7 @@ Tài khoản: `admin` / `librarian1` / `reader1` — mật khẩu chung `123456`
 3. Màn hình hiện số tiền phạt vừa tính; mở `/librarian/fines` để đối chiếu.
 4. Mở `/librarian/loans`, bấm mã một phiếu để xem trang chi tiết (bạn đọc mở `/reader/loans/detail?loanId=...`, phiếu người khác trả 403).
 
-**Nói:** "Trả sách đi qua `PENDING_INSPECTION` rồi hoàn tất ngay tại quầy: phạt trễ 0,5 %/ngày có trần 100 %, phạt hỏng theo mức 20/50/100 %, mất 110 %. Bản sao về `DAMAGED` hoặc `AVAILABLE` tuỳ tình trạng và hàng đợi đặt trước.
+**Nói:** "Trả sách đi qua `PENDING_INSPECTION` rồi hoàn tất ngay tại quầy: phạt trễ 0,5 %/ngày có trần 100 %, phạt hỏng theo mức 20/50/100 %, mất 200 % (không cộng phạt trễ; trần tổng 200 %). Bản sao về `DAMAGED` hoặc `AVAILABLE` tuỳ tình trạng và hàng đợi đặt trước.
 
 ## Bước 7 — Miễn phạt và mua sắm (TV4)
 

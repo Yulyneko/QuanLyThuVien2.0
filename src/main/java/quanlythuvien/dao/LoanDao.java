@@ -176,8 +176,18 @@ public interface LoanDao {
     long countPendingReservations(Connection connection, String documentId) throws SQLException;
 
     /**
-     * Moves {@code RESERVED} copies of a document back to {@code AVAILABLE}
-     * once no pending reservation remains for that document.
+     * Counts copies of a document currently held as {@code RESERVED}.
+     *
+     * @param connection transaction connection
+     * @param documentId document primary key
+     * @return number of copies in {@code RESERVED}
+     * @throws SQLException when the query fails
+     */
+    long countReservedCopies(Connection connection, String documentId) throws SQLException;
+
+    /**
+     * Moves excess {@code RESERVED} copies of a document back to
+     * {@code AVAILABLE} so the number held never exceeds the pending queue.
      *
      * @param connection transaction connection
      * @param documentId document primary key

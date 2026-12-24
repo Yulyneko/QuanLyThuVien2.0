@@ -179,30 +179,56 @@ class JdbcReservationDaoTest {
     }
 
     @Test
-    @DisplayName("expireProcedure calls the schema procedure with the caller clock")
-    void expireProcedure_CallsStoredProcedure() throws Exception {
-        dao.expireProcedure(connection.proxy(Connection.class), NOW);
-
-        assertThat(preparedSql()).containsExactly("CALL sp_expire_reservation_holds(?)");
-        assertThat(statement.calls("setObject").get(0)).containsExactly(1, NOW);
-        assertThat(statement.count("execute")).isEqualTo(1);
-        assertThat(statement.count("executeQuery")).isZero();
-    }
-
-    @Test
-    @DisplayName("releaseReservedCopies only releases copies without a pending reservation")
-    void releaseReservedCopies_BindsDocumentAndReturnsCount() throws Exception {
-        statement.result("executeUpdate", 2);
+    @DisplayName("releaseReservedCopies releases reserved copies beyond the pending queue")
+    void releaseReservedCopies_ReleasesOnlyExcessReservedCopies() throws Exception {
+        resultSet.sequence("next", true, true, true, false);
+        resultSet.result("getInt", 1);
+        resultSet.sequence("getString", "C1", "C2");
+        statement.result("executeUpdate", 1);
 
         int released = dao.releaseReservedCopies(connection.proxy(Connection.class), DOCUMENT_ID);
 
-        assertThat(released).isEqualTo(2);
+        assertThat(released).isEqualTo(1);
         assertThat(preparedSql()).containsExactly(
-                "UPDATE document_copy c SET c.status = 'AVAILABLE' "
-                        + "WHERE c.document_id = ? AND c.status = 'RESERVED' "
-                        + "AND NOT EXISTS (SELECT 1 FROM reservation r "
-                        + "WHERE r.document_id = c.document_id AND r.status = 'PENDING')");
+                "SELECT COUNT(*) FROM reservation "
+                        + "WHERE document_id = ? AND status = 'PENDING'",
+                "SELECT id FROM document_copy WHERE document_id = ? AND status = 'RESERVED' "
+                        + "ORDER BY id FOR UPDATE",
+                "UPDATE document_copy SET status = 'AVAILABLE' "
+                        + "WHERE id = ? AND status = 'RESERVED'");
         assertThat(statement.calls("setString").get(0)).containsExactly(1, DOCUMENT_ID);
+        assertThat(statement.calls("setString").get(1)).containsExactly(1, DOCUMENT_ID);
+        assertThat(statement.calls("setString").get(2)).containsExactly(1, "C2");
+    }
+
+    @Test
+    @DisplayName("releaseReservedCopies releases nothing when reserved fits the pending queue")
+    void releaseReservedCopies_WhenNotExcess_DoesNothing() throws Exception {
+        resultSet.sequence("next", true, true, false);
+        resultSet.result("getInt", 2);
+        resultSet.result("getString", "C1");
+
+        int released = dao.releaseReservedCopies(connection.proxy(Connection.class), DOCUMENT_ID);
+
+        assertThat(released).isZero();
+        assertThat(statement.count("executeUpdate")).isZero();
+    }
+
+    @Test
+    @DisplayName("releaseExcessReservedCopies sweeps every document holding reserved copies")
+    void releaseExcessReservedCopies_SweepsReservedDocuments() throws Exception {
+        resultSet.sequence("next", true, false, true, true, false);
+        resultSet.result("getInt", 0);
+        resultSet.sequence("getString", DOCUMENT_ID, "C1");
+        statement.result("executeUpdate", 1);
+
+        int released = dao.releaseExcessReservedCopies(connection.proxy(Connection.class));
+
+        assertThat(released).isEqualTo(1);
+        assertThat(preparedSql().get(0)).isEqualTo(
+                "SELECT DISTINCT document_id FROM document_copy WHERE status = 'RESERVED' "
+                        + "ORDER BY document_id");
+        assertThat(statement.calls("setString").get(2)).containsExactly(1, "C1");
     }
 
     @Test

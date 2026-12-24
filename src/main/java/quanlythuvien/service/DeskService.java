@@ -230,7 +230,7 @@ public class DeskService {
                 returnDate = LoanRules.effectiveReturnDate(loan.returnRequestedAt(),
                         clock.localDateTime());
             } else {
-                requireTransition(loan.status(), LoanStatus.PENDING_INSPECTION);
+                LoanRules.requireTransition(loan.status(), LoanStatus.PENDING_INSPECTION);
                 LocalDateTime now = clock.localDateTime();
                 loanDao.markPendingInspection(connection, id, now);
                 returnDate = now.toLocalDate();
@@ -274,33 +274,19 @@ public class DeskService {
         String loanId = loanDao.insert(connection, readerId, copy.copyId(), today,
                 today.plusDays(loanTerm(copy)));
         loanDao.fulfillReservation(connection, reservationId);
-        if (loanDao.countPendingReservations(connection, reservation.documentId()) == 0L) {
-            loanDao.releaseReservedCopies(connection, reservation.documentId());
-        }
+        loanDao.releaseReservedCopies(connection, reservation.documentId());
         return loanId;
     }
 
     private void closePendingInspection(Connection connection, LoanDao.LoanSnapshot loan,
                                         String loanId, DamageLevel damageLevel, String inspector,
                                         LocalDate returnDate) throws SQLException {
-        CopyStatus target = inspectedCopyStatus(connection, loan, damageLevel);
-        requireCopyTransition(target);
+        CopyStatus target = LoanRules.inspectedCopyStatus(loanDao, connection,
+                loan.copyId(), damageLevel);
+        LoanRules.requireCopyTransition(target);
         loanDao.completeInspection(connection, new LoanDao.Inspection(loanId, loan.copyId(),
                 target, inspector, returnDate, clock.localDateTime()));
         fineService.assess(connection, loanId, returnDate, damageLevel);
-    }
-
-    private CopyStatus inspectedCopyStatus(Connection connection, LoanDao.LoanSnapshot loan,
-                                           DamageLevel damageLevel) throws SQLException {
-        if (damageLevel != null) {
-            return damageLevel == DamageLevel.LOST ? CopyStatus.LOST : CopyStatus.DAMAGED;
-        }
-        String documentId = loanDao.documentOfCopy(connection, loan.copyId())
-                .orElseThrow(() -> new LibraryException("Không tìm thấy bản sao"));
-        if (loanDao.countPendingReservations(connection, documentId) > 0L) {
-            return CopyStatus.RESERVED;
-        }
-        return CopyStatus.AVAILABLE;
     }
 
     private String requireReaderByCode(String rawCode) {
@@ -336,22 +322,6 @@ public class DeskService {
             throw new LibraryException("Bản sao đang được đặt trước cho độc giả khác");
         }
         throw new LibraryException("Bản sao không sẵn sàng để mượn");
-    }
-
-    private static void requireTransition(LoanStatus from, LoanStatus to) {
-        try {
-            from.requireTransitionTo(to);
-        } catch (IllegalStateException e) {
-            throw new LibraryException(e.getMessage(), e);
-        }
-    }
-
-    private static void requireCopyTransition(CopyStatus target) {
-        try {
-            CopyStatus.PENDING_INSPECTION.requireTransitionTo(target);
-        } catch (IllegalStateException e) {
-            throw new LibraryException(e.getMessage(), e);
-        }
     }
 
     private static String requiredText(String value, String message) {

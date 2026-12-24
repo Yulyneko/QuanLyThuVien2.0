@@ -134,6 +134,7 @@ class DeskServiceTest {
                 new LoanDao.LoanSnapshot(LOAN_ID, COPY_ID, LoanStatus.BORROWED, null)));
         when(loanDao.documentOfCopy(connection, COPY_ID)).thenReturn(Optional.of(DOCUMENT_ID));
         when(loanDao.countPendingReservations(connection, DOCUMENT_ID)).thenReturn(0L);
+        when(loanDao.countReservedCopies(connection, DOCUMENT_ID)).thenReturn(0L);
     }
 
     @Test
@@ -410,6 +411,7 @@ class DeskServiceTest {
     @DisplayName("an intact return with a pending reservation reserves the copy")
     void returnAtDesk_IntactWithPendingReservation_ReservesCopy() throws Exception {
         when(loanDao.countPendingReservations(connection, DOCUMENT_ID)).thenReturn(1L);
+        when(loanDao.countReservedCopies(connection, DOCUMENT_ID)).thenReturn(0L);
 
         service.returnAtDesk(CODE, LOAN_ID, null, ACTOR);
 
@@ -417,6 +419,20 @@ class DeskServiceTest {
                 ArgumentCaptor.forClass(LoanDao.Inspection.class);
         verify(loanDao).completeInspection(eq(connection), captor.capture());
         assertThat(captor.getValue().copyStatus()).isEqualTo(CopyStatus.RESERVED);
+    }
+
+    @Test
+    @DisplayName("an intact return frees the copy when the waiter already has a reserved copy")
+    void returnAtDesk_IntactWithEnoughReservedCopies_ReleasesCopy() throws Exception {
+        when(loanDao.countPendingReservations(connection, DOCUMENT_ID)).thenReturn(1L);
+        when(loanDao.countReservedCopies(connection, DOCUMENT_ID)).thenReturn(1L);
+
+        service.returnAtDesk(CODE, LOAN_ID, null, ACTOR);
+
+        ArgumentCaptor<LoanDao.Inspection> captor =
+                ArgumentCaptor.forClass(LoanDao.Inspection.class);
+        verify(loanDao).completeInspection(eq(connection), captor.capture());
+        assertThat(captor.getValue().copyStatus()).isEqualTo(CopyStatus.AVAILABLE);
     }
 
     @Test

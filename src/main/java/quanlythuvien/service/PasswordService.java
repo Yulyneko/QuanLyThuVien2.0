@@ -54,32 +54,43 @@ public class PasswordService {
         String id = required(personId, "Thiếu mã tài khoản");
         String current = requiredPassword(currentPassword, "Nhập mật khẩu hiện tại");
         String next = requiredPassword(newPassword, "Nhập mật khẩu mới");
+        validateNewPassword(current, next);
+        String stored = readStoredHash(id);
+        // PBKDF2 runs outside the pool so a slow hash never holds a connection.
+        if (!authService.verifyPassword(stored, current)) {
+            throw new LibraryException("Mật khẩu hiện tại không đúng");
+        }
+        persistHash(id, authService.hashPassword(next));
+    }
+
+    private static void validateNewPassword(String current, String next) {
         if (next.length() < MIN_LENGTH) {
             throw new LibraryException("Mật khẩu mới phải có ít nhất " + MIN_LENGTH + " ký tự");
         }
         if (next.equals(current)) {
             throw new LibraryException("Mật khẩu mới phải khác mật khẩu hiện tại");
         }
-        String stored;
+    }
+
+    private String readStoredHash(String personId) {
         try (Connection connection = provider.getConnection()) {
-            stored = readHash(connection, id);
+            String stored = readHash(connection, personId);
+            if (stored == null) {
+                throw new LibraryException("Không tìm thấy tài khoản");
+            }
+            return stored;
         } catch (SQLException e) {
             throw new DataAccessException("Không đổi được mật khẩu", e);
         }
-        if (stored == null) {
-            throw new LibraryException("Không tìm thấy tài khoản");
-        }
-        // PBKDF2 runs outside the pool so a slow hash never holds a connection.
-        if (!authService.verifyPassword(stored, current)) {
-            throw new LibraryException("Mật khẩu hiện tại không đúng");
-        }
-        String newHash = authService.hashPassword(next);
+    }
+
+    private void persistHash(String personId, String newHash) {
         try (Connection connection = provider.getConnection()) {
             try {
                 connection.setAutoCommit(false);
-                AuditActor.set(connection, id);
+                AuditActor.set(connection, personId);
                 try {
-                    writeHash(connection, id, newHash);
+                    writeHash(connection, personId, newHash);
                     connection.commit();
                 } catch (SQLException | RuntimeException e) {
                     try {

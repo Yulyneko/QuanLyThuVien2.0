@@ -225,10 +225,25 @@ class LoanServiceTest {
                 .thenReturn(Optional.of(new LoanDao.LoanSnapshot(LOAN_ID, COPY_ID,
                         LoanStatus.PENDING_INSPECTION)));
         when(loanDao.countPendingReservations(connection, DOCUMENT_ID)).thenReturn(1L);
+        when(loanDao.countReservedCopies(connection, DOCUMENT_ID)).thenReturn(0L);
 
         service.inspect(LOAN_ID, false, ACTOR);
 
         assertThat(captureInspection().copyStatus()).isEqualTo(CopyStatus.RESERVED);
+    }
+
+    @Test
+    @DisplayName("inspect frees an intact copy when a copy is already held for the waiter")
+    void inspect_IntactCopyWithEnoughReservedCopies_BecomesAvailable() throws Exception {
+        when(loanDao.lockLoan(connection, LOAN_ID))
+                .thenReturn(Optional.of(new LoanDao.LoanSnapshot(LOAN_ID, COPY_ID,
+                        LoanStatus.PENDING_INSPECTION)));
+        when(loanDao.countPendingReservations(connection, DOCUMENT_ID)).thenReturn(1L);
+        when(loanDao.countReservedCopies(connection, DOCUMENT_ID)).thenReturn(1L);
+
+        service.inspect(LOAN_ID, false, ACTOR);
+
+        assertThat(captureInspection().copyStatus()).isEqualTo(CopyStatus.AVAILABLE);
     }
 
     @Test

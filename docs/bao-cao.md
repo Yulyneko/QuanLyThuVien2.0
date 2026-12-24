@@ -272,7 +272,7 @@ Chương này xác định ai dùng hệ thống, họ cần làm gì, và mô t
 | Mượn | Lập phiếu mượn theo mã độc giả và mã bản sao; kiểm tra hạn mức, nợ phạt, thẻ hết hạn, tài liệu đang bị giữ cho người khác |
 | Giao nhận tại quầy | Mỗi tài khoản có mã độc giả 8 ký tự cố định; thủ thư nhập mã để xem sách đặt trước và sách đang mượn, cho mượn sách có bản sẵn bằng mã bản sao, giao hoặc nhận trả trong một màn hình |
 | Trả | Ghi nhận trả, tính phạt trễ theo số ngày và phần trăm giá bìa, chuyển bản sao sang `PENDING_INSPECTION` |
-| Hậu kiểm | Thủ thư đánh giá tình trạng: tốt (về `AVAILABLE`), hư hỏng nhẹ/nặng (phạt 20 %/50 %), không dùng được (100 %), mất sách (bản sao `LOST`, phạt 110 %) |
+| Hậu kiểm | Thủ thư đánh giá tình trạng: tốt (về `AVAILABLE`), hư hỏng nhẹ/nặng (phạt 20 %/50 %), không dùng được (100 %), mất sách (bản sao `LOST`, phạt 200 %) |
 | Đặt trước | Giữ chỗ khi hết bản sao; hàng đợi FIFO; hạn giữ 72 giờ; hết hạn thì nhường cho người kế tiếp |
 | Phạt | Sinh phạt tự động khi trả trễ, hư hỏng hoặc mất; thu phạt một lần; miễn phạt phải có lý do và ghi nhật ký |
 | Mua sắm | Lập đơn nhiều dòng, duyệt đơn, nhận hàng sinh bản sao mới, trừ ngân sách, kiểm tra sức chứa ô kệ |
@@ -345,8 +345,8 @@ Bảy ca dưới đây được chọn vì chúng chứa quyết định nghiệ
 | Mã, tên | UC-03 — Trả sách và hậu kiểm |
 | Tác nhân | Bạn đọc (gửi trả), thủ thư (ghi nhận và hậu kiểm) |
 | Điều kiện trước | Phiếu đang `BORROWED`, `OVERDUE` hoặc `PENDING_INSPECTION` |
-| Luồng chính | 1. Bạn đọc gửi yêu cầu trả, phiếu sang `PENDING_INSPECTION`. 2. Thủ thư nhận sách, chọn tình trạng. 3. Hệ thống tính phạt trễ theo số ngày và phạt hư hỏng theo tỉ lệ giá bìa (nếu mất sách thì chỉ thu phạt mất 110 %, không cộng phạt trễ); nếu yêu cầu trả quá 48 giờ mà sách chưa được giao thì ngày nhận thực tế thay cho ngày yêu cầu. 4. Đóng phiếu, đổi trạng thái bản sao. 5. Hiển thị tổng tiền phạt vừa phát sinh. |
-| Luồng phụ | 2a. Bản sao còn tốt: về `AVAILABLE`, không tạo phạt hư hỏng. 2b. Bản sao mất: phiếu `LOST`, bản sao `LOST`, phạt 110 % giá trị và bỏ qua phạt trễ để không thu trùng. |
+| Luồng chính | 1. Bạn đọc gửi yêu cầu trả, phiếu sang `PENDING_INSPECTION`. 2. Thủ thư nhận sách, chọn tình trạng. 3. Hệ thống tính phạt trễ theo số ngày và phạt hư hỏng theo tỉ lệ giá bìa (nếu mất sách thì chỉ thu phạt mất 200 %, không cộng phạt trễ; trần tổng của một phiếu là 200 %: 100 % trễ cộng 100 % hỏng); nếu yêu cầu trả quá 48 giờ mà sách chưa được giao thì ngày nhận thực tế thay cho ngày yêu cầu. 4. Đóng phiếu, đổi trạng thái bản sao. 5. Hiển thị tổng tiền phạt vừa phát sinh. |
+| Luồng phụ | 2a. Bản sao còn tốt: về `AVAILABLE`, không tạo phạt hư hỏng. 2b. Bản sao mất: phiếu `LOST`, bản sao `LOST`, phạt 200 % giá trị và bỏ qua phạt trễ để không thu trùng. |
 | Ngoại lệ | Phiếu không ở trạng thái chờ hậu kiểm; phiếu không tồn tại. |
 | Điều kiện sau | Phiếu `RETURNED` hoặc `LOST`; bản sao `AVAILABLE`, `DAMAGED` hoặc `LOST`; phạt trễ (không áp dụng khi mất sách) và phạt hư hỏng/mất (nếu có) đã ghi, mỗi loại tối đa một dòng. |
 
@@ -357,8 +357,8 @@ Bảy ca dưới đây được chọn vì chúng chứa quyết định nghiệ
 | Mã, tên | UC-04 — Đặt trước tài liệu |
 | Tác nhân | Bạn đọc |
 | Điều kiện trước | Đã đăng nhập; tài liệu là bản in, không phải tài liệu điện tử |
-| Luồng chính | 1. Bạn đọc chọn đặt trước khi hết bản sao. 2. Hệ thống kiểm tra loại tài liệu và đặt trước trùng. 3. Ghi đặt trước trạng thái `PENDING`, xếp theo thời điểm. 4. Khi có bản sao trả về, người đầu hàng đợi được cấp hạn giữ 72 giờ. |
-| Luồng phụ | 4a. Người giữ chỗ không đến nhận: hết hạn, hệ thống nhường cho người kế tiếp và ghi thông báo. |
+| Luồng chính | 1. Bạn đọc chọn đặt trước khi hết bản sao. 2. Hệ thống kiểm tra loại tài liệu và đặt trước trùng. 3. Ghi đặt trước trạng thái `PENDING`, xếp theo thời điểm. 4. Khi có bản sao trả về, người đầu hàng đợi được cấp hạn giữ 72 giờ; bản trả về chỉ chuyển `RESERVED` khi số `PENDING` lớn hơn số bản đang `RESERVED`. |
+| Luồng phụ | 4a. Người giữ chỗ không đến nhận: hết hạn, hệ thống nhường cho người kế tiếp và ghi thông báo; khi huỷ, hết hạn hoặc giao xong, số bản `RESERVED` vượt quá số `PENDING` được thả bớt về `AVAILABLE`. |
 | Ngoại lệ | Tài liệu điện tử; đặt trước trùng; tài khoản bị khoá. |
 | Điều kiện sau | Có bản ghi `reservation`; thứ tự hàng đợi không đổi; thông báo hết hạn được ghi vào `notification_log`. |
 
@@ -473,7 +473,7 @@ Bản sao đi qua tám trạng thái. Hai điểm cần lưu ý: bản sao `RESE
 
 ![Hình 4.6. Vòng đời phiếu mượn](diagrams/lifecycle-loan.png)
 
-Phiếu mượn đi từ `BORROWED` sang `OVERDUE` khi quá hạn — trạng thái được làm mới bởi nhịp quét của `AppContextListener` — rồi `PENDING_INSPECTION`, cuối cùng là `RETURNED`, hoặc `LOST` khi mất sách. Bản sao của phiếu đó về `AVAILABLE`, `DAMAGED` hoặc `LOST`. Mất sách tạo phạt `LOST` bằng 110 % giá trị và không cộng thêm phạt trễ; mức 0,5 % giá bìa mỗi ngày với trần 100 % giá trị tài liệu chỉ áp dụng khi trả muộn mà sách không bị mất.
+Phiếu mượn đi từ `BORROWED` sang `OVERDUE` khi quá hạn — trạng thái được làm mới bởi nhịp quét của `AppContextListener` — rồi `PENDING_INSPECTION`, cuối cùng là `RETURNED`, hoặc `LOST` khi mất sách. Bản sao của phiếu đó về `AVAILABLE`, `DAMAGED` hoặc `LOST`. Mất sách tạo phạt `LOST` bằng 200 % giá trị — bằng trần tổng của phạt trễ (100 %) cộng phạt hư hỏng (100 %) — và không cộng thêm phạt trễ, để không có động cơ giữ sách quá hạn thay vì khai mất; mức 0,5 % giá bìa mỗi ngày với trần 100 % giá trị tài liệu chỉ áp dụng khi trả muộn mà sách không bị mất.
 
 **Phần thiết kế — Component, Deployment, CSDL và triển khai.**
 
@@ -488,7 +488,7 @@ Phiếu mượn đi từ `BORROWED` sang `OVERDUE` khi quá hạn — trạng th
 | Tầng | Thành phần | Trách nhiệm | Không được làm |
 |------|-----------|-------------|----------------|
 | Trình bày | 33 tệp JSP: 29 trang trong `WEB-INF/views`, 3 layout, `index.jsp` | Hiển thị, định dạng, escape dữ liệu | Không gọi DAO, không chứa nghiệp vụ |
-| Điều khiển | 17 servlet khai báo trong `web.xml` | Đọc và kiểm tra dữ liệu form, gọi service, chọn view, đặt thông báo | Không viết SQL, không tự quyết định luật nghiệp vụ |
+| Điều khiển | 23 servlet khai báo trong `web.xml` | Đọc và kiểm tra dữ liệu form, gọi service, chọn view, đặt thông báo | Không viết SQL, không tự quyết định luật nghiệp vụ |
 | Nghiệp vụ | 28 lớp trực tiếp trong gói `service` (chưa kể 12 lớp trong các gói con `policy`, `fine`, `doctype`) | Kiểm tra luật, phối hợp nhiều DAO, quyết định commit/rollback | Không biết gì về `HttpServletRequest` |
 | Dữ liệu | 18 lớp `Jdbc*Dao` + 18 interface DAO | SQL, ánh xạ `ResultSet` sang record, quản lý transaction | Không ném ngoại lệ servlet, không định dạng hiển thị |
 
@@ -504,7 +504,7 @@ Hệ thống chạy trên ba nút: máy khách là trình duyệt; máy chủ �
 
 ## 4.6. Thiết kế cơ sở dữ liệu
 
-Schema gồm 27 bảng, 1 view, 2 procedure và 12 trigger (Hình 4.9). Các bảng được chia theo module (Bảng 4.3).
+Schema gồm 27 bảng, 1 view, 1 procedure (khoá tài khoản hết hạn) và 12 trigger (Hình 4.9). Hết hạn giữ đặt trước chạy hoàn toàn trong Java bằng `ReservationService.expireHolds` theo `ClockProvider`. Các bảng được chia theo module (Bảng 4.3).
 
 ![Hình 4.9. Sơ đồ quan hệ thực thể](diagrams/erd.png)
 
@@ -599,7 +599,7 @@ Giao diện theo hướng **phòng đọc thư viện**: nền giấy ngà, mả
 |----------|---------|---------|
 | Bố cục | App shell: thanh trên + điều hướng trái + vùng nội dung | Điều hướng đổi thành thanh ngang cuộn được ở màn hình ≤ 960 px |
 | Màu nhấn | `#7C2D12` (mahogany), `#8A6A1F` (đồng thau), `#1E4F3C` (xanh thư viện) | Mọi cặp chữ/nền đạt WCAG AA ≥ 4,5:1 |
-| Chữ | Cormorant Garamond (tiêu đề), Crimson Pro (nội dung), cỡ gốc 16 px, line-height 1,55 | Tải qua Google Fonts, có font dự phòng serif khi offline |
+| Chữ | Georgia/serif (tiêu đề), Segoe UI/system-ui sans-serif (nội dung), cỡ gốc 16 px, line-height 1,55 | Font cục bộ, không tải Google Fonts CDN |
 | Ảnh nền | 4 ảnh thư viện 1600 px, nén JPEG q80 (355–454 KB/ảnh) | Hero trang chủ, hero tra cứu, nền đăng nhập, nền trang 403 và dải ảnh dashboard |
 | Thành phần | Thẻ số liệu, bảng dữ liệu, nhãn trạng thái, phân trang, trạng thái rỗng, biểu mẫu | Nút và ô nhập cao ≥ 34 px trong bảng, ≥ 44 px ngoài bảng |
 | Tiền tệ | Không hiển thị phần thập phân, nhóm ba chữ số bằng khoảng trắng: `1 200 000 đ` | `util/Money` dùng khoảng trắng không ngắt để số không bị xuống dòng |
@@ -622,7 +622,7 @@ Chương này mô tả môi trường, cấu trúc mã nguồn, ba đoạn mã t
 | Thư viện | SLF4J + Logback, JUnit 5 + Mockito + AssertJ; không dùng framework web ngoài Servlet API |
 | Tệp Java | 154 tệp trong `src/main/java`, 65 tệp test (58 lớp test đơn vị + 6 lớp IT + 1 helper) |
 | Trang JSP | 33 tệp JSP: 29 trang trong `WEB-INF/views`, 3 mảnh layout và `index.jsp` chuyển hướng ở gốc |
-| Servlet / Service / DAO | 17 servlet / 28 lớp trực tiếp trong gói `service` / 18 lớp `Jdbc*Dao` |
+| Servlet / Service / DAO | 23 servlet / 28 lớp trực tiếp trong gói `service` / 18 lớp `Jdbc*Dao` |
 
 Toàn bộ ứng dụng không dùng annotation servlet mà khai báo trong `web.xml` (descriptor 3.1). Cách này giữ cấu hình đường dẫn ở một chỗ, dễ đối chiếu với danh sách chức năng, và không phụ thuộc cơ chế quét annotation của container.
 
@@ -637,12 +637,12 @@ src/main/java/quanlythuvien/
 ├── util/         DatabaseConnection (HikariCP), Barcodes, PasswordHasher, Money
 └── web/
     ├── filter/   Encoding → SecurityHeaders → Auth → NotificationBadge → Role → Csrf
-    ├── servlet/  17 servlet điều khiển
+    ├── servlet/  23 servlet điều khiển
     └── AppContextListener.java   dựng pool, đóng pool khi tắt
 src/main/webapp/
 ├── WEB-INF/web.xml, WEB-INF/views/**.jsp
-└── assets/       theme.css; font tải từ Google Fonts, có font dự phòng
-src/main/resources/schema.sql     schema canonical (27 bảng, 1 view, 2 procedure, 12 trigger)
+└── assets/       theme.css; font cục bộ (system-ui/serif), không tải CDN
+src/main/resources/schema.sql     schema canonical (27 bảng, 1 view, 1 procedure, 12 trigger)
 docs/seed-data.sql                dữ liệu mẫu cho demo
 ```
 
@@ -888,7 +888,7 @@ Ngoài kiểm thử tự động, đồ án có một lượt smoke test trên T
 
 | Mục tiêu | Bằng chứng | Đạt |
 |---|---|---|
-| M1. Ứng dụng chạy được, bao phủ một vòng nghiệp vụ | 5 module, 17 servlet, 33 tệp JSP, smoke test 11 bước trên Tomcat | Đạt |
+| M1. Ứng dụng chạy được, bao phủ một vòng nghiệp vụ | 5 module, 23 servlet, 33 tệp JSP, smoke test 11 bước trên Tomcat | Đạt |
 | M2. Nhất quán khi thao tác đồng thời | `TC-IT-03` hai luồng mượn chỉ một thành công; khoá bi quan trong `JdbcLoanDao` | Đạt |
 | M3. Ràng buộc hai lớp | 12 trigger, 22 ràng buộc `CHECK`, 35 khoá ngoại; `TC-IT-02` rollback khi ô kệ đầy | Đạt |
 | M4. Chất lượng mã có kiểm chứng | 538 unit test, 27 IT, phủ 62,8 % dòng (66,2 % khi kèm IT), 0 vi phạm Checkstyle/SpotBugs/PMD | Đạt |

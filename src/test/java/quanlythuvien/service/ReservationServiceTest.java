@@ -172,8 +172,8 @@ class ReservationServiceTest {
         assertThat(expired).isEqualTo(3);
         InOrder order = inOrder(reservationDao);
         order.verify(reservationDao).expireDue(connection, CLOCK_NOW);
+        order.verify(reservationDao).releaseExcessReservedCopies(connection);
         order.verify(reservationDao).assignHolds(connection, HOLD_UNTIL);
-        verify(reservationDao, never()).expireProcedure(any(), any());
     }
 
     @Test
@@ -185,7 +185,7 @@ class ReservationServiceTest {
 
         verify(reservationDao).assignHolds(connection, HOLD_UNTIL);
         verify(reservationDao).expireDue(connection, CLOCK_NOW);
-        verify(reservationDao, never()).expireProcedure(any(), any());
+        verify(reservationDao).releaseExcessReservedCopies(connection);
     }
 
     @Test

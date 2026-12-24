@@ -65,22 +65,30 @@ public class SecurityHeadersFilter implements Filter {
             throws IOException, ServletException {
         if (response instanceof HttpServletResponse) {
             HttpServletResponse http = (HttpServletResponse) response;
-            http.setHeader(X_FRAME_OPTIONS, FRAME_VALUE);
-            http.setHeader(X_CONTENT_TYPE_OPTIONS, NOSNIFF_VALUE);
-            http.setHeader(REFERRER_POLICY, REFERRER_VALUE);
-            http.setHeader(CONTENT_SECURITY_POLICY, CSP_VALUE);
-            http.setHeader(PERMISSIONS_POLICY, PERMISSIONS_VALUE);
+            applyHeaders(http);
             if (request instanceof HttpServletRequest) {
-                HttpServletRequest incoming = (HttpServletRequest) request;
-                if (incoming.isSecure()) {
-                    http.setHeader(STRICT_TRANSPORT_SECURITY, HSTS_VALUE);
-                }
-                if (!isPublicAsset(incoming.getRequestURI())) {
-                    http.setHeader(CACHE_CONTROL, CACHE_VALUE);
-                }
+                applyRequestHeaders(http, (HttpServletRequest) request);
             }
         }
         chain.doFilter(request, response);
+    }
+
+    private static void applyHeaders(HttpServletResponse http) {
+        http.setHeader(X_FRAME_OPTIONS, FRAME_VALUE);
+        http.setHeader(X_CONTENT_TYPE_OPTIONS, NOSNIFF_VALUE);
+        http.setHeader(REFERRER_POLICY, REFERRER_VALUE);
+        http.setHeader(CONTENT_SECURITY_POLICY, CSP_VALUE);
+        http.setHeader(PERMISSIONS_POLICY, PERMISSIONS_VALUE);
+    }
+
+    private static void applyRequestHeaders(HttpServletResponse http,
+                                            HttpServletRequest incoming) {
+        if (incoming.isSecure()) {
+            http.setHeader(STRICT_TRANSPORT_SECURITY, HSTS_VALUE);
+        }
+        if (!isPublicAsset(incoming.getRequestURI())) {
+            http.setHeader(CACHE_CONTROL, CACHE_VALUE);
+        }
     }
 
     private static boolean isPublicAsset(String uri) {

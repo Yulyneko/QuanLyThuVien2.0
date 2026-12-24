@@ -39,7 +39,7 @@ class SchemaParityTest {
     private static final int EXPECTED_TABLES = 27;
     private static final int EXPECTED_VIEWS = 1;
     private static final int EXPECTED_TRIGGERS = 12;
-    private static final int EXPECTED_PROCEDURES = 2;
+    private static final int EXPECTED_PROCEDURES = 1;
 
     @Test
     @DisplayName("main copy has the v4.1 structure counts")

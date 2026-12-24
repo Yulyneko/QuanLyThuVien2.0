@@ -1,15 +1,21 @@
 package quanlythuvien.service;
 
+import quanlythuvien.dao.LoanDao;
+import quanlythuvien.model.CopyStatus;
+import quanlythuvien.model.DamageLevel;
 import quanlythuvien.model.LoanStatus;
 import quanlythuvien.model.Role;
 
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
 /**
- * Renewal guards (BR-11, BR-12) kept apart from {@link LoanService} so the
- * service stays inside the class complexity budget.
+ * Loan guards shared by the reader and desk flows (BR-11, BR-12), kept apart
+ * from {@link LoanService} so the service stays inside the class complexity
+ * budget.
  */
 final class LoanRules {
 
@@ -39,12 +45,8 @@ final class LoanRules {
      */
     static void requireRenewalAuthority(String readerId, String actorId,
                                         Optional<Role> actorRole) {
-        if (actorId.equals(readerId)) {
-            return;
-        }
-        if (actorRole.isPresent() && actorRole.get() == Role.READER) {
-            throw new LibraryException("Bạn chỉ có thể gia hạn phiếu của mình");
-        }
+        requireSelfOrStaff(readerId, actorId, actorRole,
+                "Bạn chỉ có thể gia hạn phiếu của mình");
     }
 
     /**
@@ -58,13 +60,72 @@ final class LoanRules {
      */
     static void requireReturnAuthority(String readerId, String actorId,
                                        Optional<Role> actorRole) {
+        requireSelfOrStaff(readerId, actorId, actorRole,
+                "Bạn chỉ có thể trả phiếu của mình");
+    }
+
+    private static void requireSelfOrStaff(String readerId, String actorId,
+                                           Optional<Role> actorRole, String message) {
         if (actorId.equals(readerId)) {
             return;
         }
         if (actorRole.isEmpty()
                 || (actorRole.get() != Role.LIBRARIAN && actorRole.get() != Role.ADMIN)) {
-            throw new LibraryException("Bạn chỉ có thể trả phiếu của mình");
+            throw new LibraryException(message);
         }
+    }
+
+    /**
+     * Wraps a loan state transition rejection in a user-facing error.
+     *
+     * @param from current loan status
+     * @param to   requested loan status
+     */
+    static void requireTransition(LoanStatus from, LoanStatus to) {
+        requireCopyState(() -> from.requireTransitionTo(to));
+    }
+
+    /**
+     * Validates the copy transition from {@code PENDING_INSPECTION} to the
+     * inspected status.
+     *
+     * @param target status chosen by the inspection
+     */
+    static void requireCopyTransition(CopyStatus target) {
+        requireCopyState(() -> CopyStatus.PENDING_INSPECTION.requireTransitionTo(target));
+    }
+
+    private static void requireCopyState(Runnable transition) {
+        try {
+            transition.run();
+        } catch (IllegalStateException e) {
+            throw new LibraryException(e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Copy status after an intact return: a copy becomes {@code RESERVED} only
+     * while pending reservations outnumber the copies already held, keeping
+     * the invariant {@code RESERVED <= PENDING} for every document.
+     *
+     * @param loanDao     loan DAO sharing the transaction
+     * @param connection  active transaction
+     * @param copyId      returned copy
+     * @param damageLevel condition found by the inspector, null when intact
+     * @return target copy status
+     * @throws SQLException when the copy lookup fails
+     */
+    static CopyStatus inspectedCopyStatus(LoanDao loanDao, Connection connection,
+                                          String copyId, DamageLevel damageLevel)
+            throws SQLException {
+        if (damageLevel != null) {
+            return damageLevel == DamageLevel.LOST ? CopyStatus.LOST : CopyStatus.DAMAGED;
+        }
+        String documentId = loanDao.documentOfCopy(connection, copyId)
+                .orElseThrow(() -> new LibraryException("Không tìm thấy bản sao"));
+        long pending = loanDao.countPendingReservations(connection, documentId);
+        long reserved = loanDao.countReservedCopies(connection, documentId);
+        return pending > reserved ? CopyStatus.RESERVED : CopyStatus.AVAILABLE;
     }
 
     /**

@@ -7,14 +7,14 @@
 | Module | Nội dung |
 |--------|----------|
 | TV1 — Danh mục và kho | Tài liệu (sách/tạp chí/ebook/báo cáo) kèm tác giả nhiều-nhiều qua `document_author`, nhà xuất bản, khu–kệ–ô, bản sao vật lý; form thêm/sửa chọn nhiều tác giả, trang chi tiết hiển thị tên tác giả |
-| TV2 — Mượn trả | Cho mượn sách có bản sẵn, giao sách đặt trước và nhận trả tại quầy bằng mã độc giả 8 ký tự (cố định theo tài khoản, đổi tối đa 1 lần/ngày), hậu kiểm và tính phạt ngay, đặt trước FIFO giữ 72 h |
+| TV2 — Mượn trả | Cho mượn sách có bản sẵn, giao sách đặt trước và nhận trả tại quầy bằng mã độc giả 8 ký tự (cố định theo tài khoản, đổi tối đa 1 lần/ngày), hậu kiểm và tính phạt ngay, đặt trước FIFO giữ 72 h; số bản `RESERVED` luôn ≤ số đặt trước `PENDING` |
 | TV3 — Bạn đọc | Đăng nhập PBKDF2, ba vai trò, hồ sơ, đổi mật khẩu, khoá tài khoản |
-| TV4 — Phạt và mua sắm | Phạt trễ (trần 100 %), hư hỏng 20/50/100 %, mất 110 %; thu phạt, miễn phạt có lý do, đơn mua, duyệt, nhận hàng, ngân sách |
+| TV4 — Phạt và mua sắm | Phạt trễ (trần 100 %), hư hỏng 20/50/100 %, mất 200 % (không cộng phạt trễ; trần tổng 200 %); thu phạt, miễn phạt có lý do, đơn mua, duyệt, nhận hàng, ngân sách |
 | TV5 — Báo cáo | Bốn báo cáo tổng hợp, xuất CSV (giới hạn 100 dòng, chống formula injection), nhật ký và thông báo |
 
 ## Kiến trúc
 
-N-Tier: `web/filter` (Encoding → SecurityHeaders → Auth → NotificationBadge → Role → Csrf) → `web/servlet` (17 servlet) → `service` (28 lớp trực tiếp) → `dao` (18 lớp `Jdbc*Dao` trên 18 interface DAO) → MariaDB.
+N-Tier: `web/filter` (Encoding → SecurityHeaders → Auth → NotificationBadge → Role → Csrf) → `web/servlet` (23 servlet) → `service` (28 lớp trực tiếp) → `dao` (18 lớp `Jdbc*Dao` trên 18 interface DAO) → MariaDB.
 
 ```
 src/main/java/quanlythuvien/
@@ -24,7 +24,7 @@ src/main/java/quanlythuvien/
 ├── util/      DatabaseConnection (HikariCP), Barcodes
 └── web/       filter/, servlet/, AppContextListener
 src/main/webapp/WEB-INF/views/   33 tệp JSP (29 trang, 3 layout, index.jsp), không truy cập trực tiếp được
-src/main/resources/schema.sql    27 bảng, 1 view, 2 procedure, 12 trigger
+src/main/resources/schema.sql    27 bảng, 1 view, 1 procedure, 12 trigger
 docs/seed-data.sql               dữ liệu mẫu cho demo
 docs/diagrams/                   10 sơ đồ UML/ERD (PNG + nguồn .puml/.html)
 ```
@@ -50,7 +50,7 @@ Bộ quyết định thiết kế nằm ở `docs/design-system/quan-ly-thu-vien
 # 1. Tạo schema và dữ liệu mẫu
 mysql -h 127.0.0.1 -P 3307 -u root < src\main\resources\schema.sql
 mysql -h 127.0.0.1 -P 3307 -u root < docs\seed-data.sql
-# DB cũ đã tạo từ schema trước đây (giữ nguyên dữ liệu): chạy migration đồng bộ trigger/procedure
+# DB cũ đã tạo từ schema trước đây (giữ nguyên dữ liệu): chạy migration đồng bộ trigger, bỏ procedure cũ
 mysql -h 127.0.0.1 -P 3307 -u root thuvien < docs\migrations\2026-12-23-schema-fixes.sql
 
 # 2. Build kèm toàn bộ quality gate
@@ -104,7 +104,6 @@ Khi trình bày:
 Lưu ý:
 
 - Mã nguồn nằm ở `src/main/java` + `src/main/webapp`; NetBeans tự nhận đúng nhờ `pom.xml` (`packaging=war`).
-- Thư mục `QuanLyThuVien/` là project Ant cũ của giai đoạn đầu (chỉ 4 tệp Java, không có JSP) — chỉ để tham khảo, **không** mở để chạy đồ án.
 - Nếu buổi demo không kịp cấu hình server trong IDE: mở Terminal của NetBeans và chạy `.\mvnw.cmd -B -DskipTests package` rồi copy WAR như mục trên; IDE vẫn dùng để trình bày mã nguồn.
 
 ### Cấu hình
@@ -161,5 +160,5 @@ IT tự bỏ qua khi thiếu `DB_IT_URL`; mỗi lớp IT tự tạo và xoá d�
 
 ## Ghi chú
 
-- Thư mục `QuanLyThuVien/` là cây NetBeans cũ, chỉ giữ để tham khảo; mã nguồn chính thức nằm trong `src/`.
+- Project Ant cũ `QuanLyThuVien/` đã được xoá; mã nguồn chính thức nằm trong `src/`.
 - Kiểm thử không dùng Testcontainers (máy phát triển không có Docker); IT kết nối MariaDB qua `DB_IT_URL` hoặc dùng service container trong CI.

@@ -44,13 +44,13 @@ Tài liệu dự phòng cho buổi bảo vệ. Mỗi câu gồm câu trả lời
 
 **Trả lời.** Vì lúc bạn đọc gửi yêu cầu trả, hệ thống chưa biết sách còn tốt hay không. Nếu đưa thẳng về `AVAILABLE` thì cuốn sách hỏng có thể được mượn tiếp ngay cho người khác. Trạng thái trung gian buộc thủ thư chọn tình trạng, và chính bước đó mới sinh phạt hư hỏng hoặc mất. Ngày gửi yêu cầu trả được giữ làm ngày trả tối đa 48 giờ; quá 48 giờ mà chưa giao sách thì tính theo ngày nhận thực tế để không thể giữ sách vô hạn mà không bị phạt.
 
-**Dẫn chứng.** `LoanService.java:98` (`inspect`), `LoanRules.java:80` (`effectiveReturnDate`); `model/DamageLevel.java` (tỉ lệ 0,20 / 0,50 / 1,00 / 1,10); `DeskService.returnAtDesk` (`markPendingInspection` rồi `completeInspection`).
+**Dẫn chứng.** `LoanService.java:98` (`inspect`), `LoanRules.java:80` (`effectiveReturnDate`); `model/DamageLevel.java` (tỉ lệ 0,20 / 0,50 / 1,00 / 2,00); `DeskService.returnAtDesk` (`markPendingInspection` rồi `completeInspection`).
 
 ---
 
 ## Câu 6. Công thức phạt trễ và trần phạt?
 
-**Trả lời.** 0,5 % giá bìa mỗi ngày trễ, làm tròn 2 chữ số, và lấy giá trị nhỏ hơn giữa tiền phạt tính được với giá bìa. Trần 100 % để một cuốn sách mượn quá lâu không bao giờ bị phạt vượt giá trị của nó — vượt mức đó thì về bản chất là mất sách, và mất sách dùng mức 110 %.
+**Trả lời.** 0,5 % giá bìa mỗi ngày trễ, làm tròn 2 chữ số, và lấy giá trị nhỏ hơn giữa tiền phạt tính được với giá bìa. Trần 100 % để một cuốn sách mượn quá lâu không bao giờ bị phạt vượt giá trị của nó — vượt mức đó thì về bản chất là mất sách, và mất sách dùng mức 200 %, đúng bằng trần tổng 100 % trễ cộng 100 % hỏng.
 
 **Dẫn chứng.** `src/main/java/quanlythuvien/service/fine/PerDayFineStrategy.java:12` (`DAILY_RATE = 0.005`), `:28` (`min(priceCap)`).
 

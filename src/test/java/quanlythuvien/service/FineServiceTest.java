@@ -131,14 +131,14 @@ class FineServiceTest {
     }
 
     @Test
-    @DisplayName("mat sach den 110% gia, khong dung cot damage_level")
-    void assess_LostCopy_ChargesOneHundredTenPercent() throws Exception {
+    @DisplayName("mat sach den 200% gia, khong dung cot damage_level")
+    void assess_LostCopy_ChargesTwoHundredPercent() throws Exception {
         service.assess(connection, LOAN_ID, DUE, DamageLevel.LOST);
 
         FineDao.FineInsert insert = capturedInsert();
         assertThat(insert.fineType()).isEqualTo(FineType.LOST);
         assertThat(insert.damageLevel()).isNull();
-        assertThat(insert.amount()).isEqualByComparingTo("11000.00");
+        assertThat(insert.amount()).isEqualByComparingTo("20000.00");
     }
 
     @Test

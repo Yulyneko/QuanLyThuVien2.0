@@ -63,14 +63,6 @@ public final class JdbcReservationDao implements ReservationDao {
 
     private static final String FIND_ROLE = "SELECT role FROM person WHERE id = ?";
 
-    private static final String CALL_EXPIRE = "CALL sp_expire_reservation_holds(?)";
-
-    private static final String RELEASE_RESERVED_COPIES =
-            "UPDATE document_copy c SET c.status = 'AVAILABLE' "
-                    + "WHERE c.document_id = ? AND c.status = 'RESERVED' "
-                    + "AND NOT EXISTS (SELECT 1 FROM reservation r "
-                    + "WHERE r.document_id = c.document_id AND r.status = 'PENDING')";
-
     private static final String OLDEST_OPEN_HOLD =
             "SELECT r.id FROM reservation r "
                     + "WHERE r.status = 'PENDING' AND r.hold_expires_at IS NULL "
@@ -270,20 +262,14 @@ public final class JdbcReservationDao implements ReservationDao {
     }
 
     @Override
-    public void expireProcedure(Connection connection, LocalDateTime now) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(CALL_EXPIRE)) {
-            statement.setObject(1, now);
-            statement.execute();
-        }
+    public int releaseReservedCopies(Connection connection, String documentId)
+            throws SQLException {
+        return ReservedCopyRelease.releaseExcess(connection, documentId);
     }
 
     @Override
-    public int releaseReservedCopies(Connection connection, String documentId)
-            throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(RELEASE_RESERVED_COPIES)) {
-            statement.setString(1, documentId);
-            return statement.executeUpdate();
-        }
+    public int releaseExcessReservedCopies(Connection connection) throws SQLException {
+        return ReservedCopyRelease.releaseAllExcess(connection);
     }
 
     @Override

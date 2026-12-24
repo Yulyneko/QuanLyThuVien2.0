@@ -54,75 +54,9 @@ BEGIN
     END IF;
 END//
 
--- Procedure: het han giu dat truoc 72h
+-- Procedure cu: het han giu dat truoc 72h da chuyen hoan toan sang Java
+-- (ReservationService.expireHolds voi ClockProvider); chi xoa khoi DB cu.
 DROP PROCEDURE IF EXISTS sp_expire_reservation_holds//
-CREATE PROCEDURE sp_expire_reservation_holds(IN p_now DATETIME)
-BEGIN
-    DECLARE v_done   INT DEFAULT 0;
-    DECLARE v_doc    VARCHAR(20);
-    DECLARE v_res    VARCHAR(20);
-    DECLARE v_reader VARCHAR(20);
-
-    DECLARE cur_docs CURSOR FOR
-        SELECT DISTINCT r.document_id
-          FROM reservation r
-          JOIN document_copy c ON c.document_id = r.document_id
-         WHERE r.status = 'PENDING' AND r.hold_expires_at IS NULL
-           AND c.status IN ('AVAILABLE', 'RESERVED')
-           AND NOT EXISTS (SELECT 1 FROM reservation h
-                            WHERE h.document_id = r.document_id
-                              AND h.status = 'PENDING'
-                              AND h.hold_expires_at IS NOT NULL);
-    DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_done = 1;
-
-    INSERT INTO notification_log (event_type, target_person_id, title, message, created_at)
-    SELECT 'RESERVATION_EXPIRED', reader_id, 'Dat truoc het han',
-           CONCAT('Dat truoc ', id, ' da het han giu 72 gio'), p_now
-      FROM reservation
-     WHERE status = 'PENDING' AND hold_expires_at IS NOT NULL
-       AND hold_expires_at <= p_now;
-
-    UPDATE reservation SET status = 'EXPIRED'
-     WHERE status = 'PENDING' AND hold_expires_at IS NOT NULL
-       AND hold_expires_at <= p_now;
-
-    UPDATE document_copy c SET c.status = 'AVAILABLE'
-     WHERE c.status = 'RESERVED'
-       AND NOT EXISTS (SELECT 1 FROM reservation r
-                        WHERE r.document_id = c.document_id AND r.status = 'PENDING');
-
-    OPEN cur_docs;
-    loop_docs: LOOP
-        FETCH cur_docs INTO v_doc;
-        IF v_done = 1 THEN LEAVE loop_docs; END IF;
-
-        SET v_res = NULL;
-        SET v_reader = NULL;
-        BEGIN
-            DECLARE v_missing INT DEFAULT 0;
-            DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_missing = 1;
-            SELECT id, reader_id INTO v_res, v_reader
-              FROM reservation
-             WHERE document_id = v_doc AND status = 'PENDING' AND hold_expires_at IS NULL
-             ORDER BY reservation_date, id
-             LIMIT 1;
-        END;
-
-        IF v_res IS NOT NULL THEN
-            UPDATE reservation SET hold_expires_at = DATE_ADD(p_now, INTERVAL 72 HOUR)
-             WHERE id = v_res;
-            UPDATE document_copy
-               SET status = 'RESERVED'
-             WHERE document_id = v_doc AND status = 'AVAILABLE'
-             ORDER BY id
-             LIMIT 1;
-            INSERT INTO notification_log (event_type, target_person_id, title, message, created_at)
-            VALUES ('RESERVATION_READY', v_reader, 'Dat truoc san sang',
-                    CONCAT('Dat truoc ', v_res, ' duoc giu 72 gio, co the nhan tai quay'), p_now);
-        END IF;
-    END LOOP;
-    CLOSE cur_docs;
-END//
 
 -- Trigger: tu tinh tien phat tre (0,5%/ngay, tran 100%)
 DROP TRIGGER IF EXISTS trg_overdue_fine_amount//

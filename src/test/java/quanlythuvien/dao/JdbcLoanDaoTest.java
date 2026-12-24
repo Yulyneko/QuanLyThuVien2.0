@@ -223,6 +223,19 @@ class JdbcLoanDaoTest {
     }
 
     @Test
+    @DisplayName("countReservedCopies chi dem ban sao dang giu cho")
+    void countReservedCopies_BindsDocument() throws Exception {
+        resultSet.sequence("next", true, false);
+        resultSet.result("getLong", 2L);
+
+        assertThat(dao.countReservedCopies(connection.proxy(Connection.class), "DOC1"))
+                .isEqualTo(2L);
+        assertThat(preparedSql()).containsExactly(
+                "SELECT COUNT(*) FROM document_copy "
+                        + "WHERE document_id = ? AND status = 'RESERVED'");
+    }
+
+    @Test
     @DisplayName("documentOfCopy tra ve tai lieu cua ban sao")
     void documentOfCopy_ReturnsDocument() throws Exception {
         resultSet.sequence("next", true, false);

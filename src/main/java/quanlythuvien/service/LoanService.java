@@ -79,7 +79,7 @@ public final class LoanService {
             if (loan.status() == LoanStatus.PENDING_INSPECTION) {
                 throw new LibraryException("Phiếu mượn đã ở trạng thái chờ kiểm tra");
             }
-            requireTransition(loan.status(), LoanStatus.PENDING_INSPECTION);
+            LoanRules.requireTransition(loan.status(), LoanStatus.PENDING_INSPECTION);
             loanDao.markPendingInspection(connection, id, clock.localDateTime());
             return null;
         });
@@ -128,8 +128,9 @@ public final class LoanService {
     private void closePendingInspection(Connection connection, LoanDao.LoanSnapshot loan,
                                         String loanId, DamageLevel damageLevel, String inspector,
                                         LocalDate returnDate) throws SQLException {
-        CopyStatus target = inspectedCopyStatus(connection, loan, damageLevel);
-        requireCopyTransition(target);
+        CopyStatus target = LoanRules.inspectedCopyStatus(loanDao, connection,
+                loan.copyId(), damageLevel);
+        LoanRules.requireCopyTransition(target);
         loanDao.completeInspection(connection, new LoanDao.Inspection(loanId, loan.copyId(),
                 target, inspector, returnDate, clock.localDateTime()));
         fineService.assess(connection, loanId, returnDate, damageLevel);
@@ -146,30 +147,6 @@ public final class LoanService {
      */
     private LocalDate returnDateOf(LoanDao.LoanSnapshot loan) {
         return LoanRules.effectiveReturnDate(loan.returnRequestedAt(), clock.localDateTime());
-    }
-
-    /**
-     * Copy status after inspection. An intact copy that a pending reservation
-     * is waiting for becomes {@code RESERVED} so the next reader in the queue
-     * can borrow it, and nobody else can take it from the shelf.
-     *
-     * @param connection    active transaction
-     * @param loan          locked loan snapshot
-     * @param damageLevel   condition found by the inspector, null when intact
-     * @return target copy status
-     * @throws SQLException when the copy lookup fails
-     */
-    private CopyStatus inspectedCopyStatus(Connection connection, LoanDao.LoanSnapshot loan,
-                                           DamageLevel damageLevel) throws SQLException {
-        if (damageLevel != null) {
-            return damageLevel == DamageLevel.LOST ? CopyStatus.LOST : CopyStatus.DAMAGED;
-        }
-        String documentId = loanDao.documentOfCopy(connection, loan.copyId())
-                .orElseThrow(() -> new LibraryException("Không tìm thấy bản sao"));
-        if (loanDao.countPendingReservations(connection, documentId) > 0L) {
-            return CopyStatus.RESERVED;
-        }
-        return CopyStatus.AVAILABLE;
     }
 
     /**
@@ -295,25 +272,9 @@ public final class LoanService {
         }
     }
 
-    private static void requireTransition(LoanStatus from, LoanStatus to) {
-        try {
-            from.requireTransitionTo(to);
-        } catch (IllegalStateException e) {
-            throw new LibraryException(e.getMessage(), e);
-        }
-    }
-
     private static void requirePendingInspection(LoanStatus status) {
         if (status != LoanStatus.PENDING_INSPECTION) {
             throw new LibraryException("Phiếu mượn chưa ở trạng thái chờ kiểm tra");
-        }
-    }
-
-    private static void requireCopyTransition(CopyStatus target) {
-        try {
-            CopyStatus.PENDING_INSPECTION.requireTransitionTo(target);
-        } catch (IllegalStateException e) {
-            throw new LibraryException(e.getMessage(), e);
         }
     }
 

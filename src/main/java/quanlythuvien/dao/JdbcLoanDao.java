@@ -82,11 +82,8 @@ public class JdbcLoanDao implements LoanDao {
     private static final String COUNT_PENDING_RESERVATIONS =
             "SELECT COUNT(*) FROM reservation WHERE document_id = ? AND status = 'PENDING'";
 
-    private static final String RELEASE_RESERVED_COPIES =
-            "UPDATE document_copy c SET c.status = 'AVAILABLE' "
-                    + "WHERE c.document_id = ? AND c.status = 'RESERVED' "
-                    + "AND NOT EXISTS (SELECT 1 FROM reservation r "
-                    + "WHERE r.document_id = c.document_id AND r.status = 'PENDING')";
+    private static final String COUNT_RESERVED_COPIES =
+            "SELECT COUNT(*) FROM document_copy WHERE document_id = ? AND status = 'RESERVED'";
 
     private static final String EXTEND_LOAN =
             "UPDATE loan SET due_date = ?, renew_count = renew_count + 1 WHERE id = ?";
@@ -294,12 +291,15 @@ public class JdbcLoanDao implements LoanDao {
     }
 
     @Override
+    public long countReservedCopies(Connection connection, String documentId)
+            throws SQLException {
+        return countBy(connection, COUNT_RESERVED_COPIES, documentId);
+    }
+
+    @Override
     public int releaseReservedCopies(Connection connection, String documentId)
             throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(RELEASE_RESERVED_COPIES)) {
-            statement.setString(1, documentId);
-            return statement.executeUpdate();
-        }
+        return reservationDao.releaseReservedCopies(connection, documentId);
     }
 
     @Override
