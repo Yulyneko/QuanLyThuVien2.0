@@ -21,7 +21,7 @@ import quanlythuvien.service.AuditService;
 import quanlythuvien.service.ClockProvider;
 import quanlythuvien.service.DeskService;
 import quanlythuvien.service.FineService;
-import quanlythuvien.service.LibraryException;
+import quanlythuvien.error.LibraryException;
 import quanlythuvien.service.NotificationCenter;
 import quanlythuvien.service.ReaderCodeService;
 import quanlythuvien.service.ReaderService;

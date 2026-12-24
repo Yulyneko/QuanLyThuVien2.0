@@ -18,7 +18,7 @@ import quanlythuvien.model.Role;
 import quanlythuvien.model.SessionUser;
 import quanlythuvien.service.CatalogService;
 import quanlythuvien.service.ClockProvider;
-import quanlythuvien.service.LibraryException;
+import quanlythuvien.error.LibraryException;
 import quanlythuvien.service.ProcurementService;
 import quanlythuvien.util.DatabaseConnection;
 

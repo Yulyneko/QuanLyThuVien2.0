@@ -7,7 +7,7 @@ import quanlythuvien.model.AuditEntry;
 import quanlythuvien.model.DamageLevel;
 import quanlythuvien.model.FineType;
 import quanlythuvien.model.Role;
-import quanlythuvien.service.LibraryException;
+import quanlythuvien.error.LibraryException;
 
 import java.math.BigDecimal;
 import java.sql.Connection;

@@ -3,7 +3,7 @@ package quanlythuvien.service.doctype;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import quanlythuvien.model.Document;
-import quanlythuvien.service.LibraryException;
+import quanlythuvien.error.LibraryException;
 
 import java.util.List;
 

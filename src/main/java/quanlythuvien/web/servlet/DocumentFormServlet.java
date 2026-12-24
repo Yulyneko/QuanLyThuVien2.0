@@ -14,7 +14,7 @@ import quanlythuvien.model.DocumentForm;
 import quanlythuvien.model.Page;
 import quanlythuvien.service.CatalogAdminService;
 import quanlythuvien.service.CatalogService;
-import quanlythuvien.service.LibraryException;
+import quanlythuvien.error.LibraryException;
 import quanlythuvien.util.DatabaseConnection;
 
 import javax.servlet.ServletException;

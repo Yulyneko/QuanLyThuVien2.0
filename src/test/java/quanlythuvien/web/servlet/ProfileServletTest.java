@@ -15,7 +15,7 @@ import quanlythuvien.model.Role;
 import quanlythuvien.model.SessionUser;
 import quanlythuvien.service.AuthService;
 import quanlythuvien.service.ClockProvider;
-import quanlythuvien.service.LibraryException;
+import quanlythuvien.error.LibraryException;
 import quanlythuvien.service.PasswordService;
 import quanlythuvien.service.ReaderCodeService;
 import quanlythuvien.service.ReaderService;

@@ -1,5 +1,6 @@
 package quanlythuvien.service;
 
+import quanlythuvien.error.LibraryException;
 import quanlythuvien.dao.DataAccessException;
 
 import java.sql.SQLException;

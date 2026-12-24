@@ -12,7 +12,7 @@ import quanlythuvien.model.Document;
  * </p>
  * <p>
  * It sits next to {@code service.policy} rather than in {@code model} because
- * its subclasses raise {@link quanlythuvien.service.LibraryException} when a
+ * its subclasses raise {@link quanlythuvien.error.LibraryException} when a
  * form carries an unknown code.
  * </p>
  */

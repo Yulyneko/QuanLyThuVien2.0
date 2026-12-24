@@ -1,6 +1,6 @@
 package quanlythuvien.service.doctype;
 
-import quanlythuvien.service.LibraryException;
+import quanlythuvien.error.LibraryException;
 
 import java.util.List;
 import java.util.Locale;

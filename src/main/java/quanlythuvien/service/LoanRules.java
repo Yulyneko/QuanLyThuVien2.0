@@ -1,5 +1,6 @@
 package quanlythuvien.service;
 
+import quanlythuvien.error.LibraryException;
 import quanlythuvien.dao.LoanDao;
 import quanlythuvien.model.CopyStatus;
 import quanlythuvien.model.DamageLevel;

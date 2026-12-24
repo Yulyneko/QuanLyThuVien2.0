@@ -1,5 +1,6 @@
 package quanlythuvien.service;
 
+import quanlythuvien.error.LibraryException;
 import quanlythuvien.dao.ReaderCodeDao;
 
 import java.security.SecureRandom;

@@ -5,7 +5,7 @@ import org.slf4j.LoggerFactory;
 import quanlythuvien.dao.DataAccessException;
 import quanlythuvien.model.LoanSummary;
 import quanlythuvien.model.SessionUser;
-import quanlythuvien.service.LibraryException;
+import quanlythuvien.error.LibraryException;
 import quanlythuvien.service.LoanService;
 
 import javax.servlet.ServletException;

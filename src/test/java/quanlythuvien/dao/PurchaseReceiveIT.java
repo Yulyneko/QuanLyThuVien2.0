@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import quanlythuvien.model.PurchaseState;
 import quanlythuvien.service.ClockProvider;
-import quanlythuvien.service.LibraryException;
+import quanlythuvien.error.LibraryException;
 import quanlythuvien.service.ProcurementService;
 
 import java.math.BigDecimal;

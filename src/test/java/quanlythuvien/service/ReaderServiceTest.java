@@ -1,5 +1,6 @@
 package quanlythuvien.service;
 
+import quanlythuvien.error.LibraryException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -12,6 +13,7 @@ import quanlythuvien.model.Page;
 import quanlythuvien.model.ReaderForm;
 import quanlythuvien.model.ReaderProfile;
 import quanlythuvien.model.ReaderType;
+import quanlythuvien.service.policy.BorrowPolicies;
 
 import java.sql.Connection;
 import java.sql.SQLIntegrityConstraintViolationException;
@@ -282,7 +284,7 @@ class ReaderServiceTest {
 
     private static ReaderProfile profile(ReaderType type, boolean active) {
         return new ReaderProfile(READER_ID, "reader01", "Nguyễn Văn A", "a@example.com",
-                "0901234567", "Hà Nội", CARD_NUMBER, type, MEMBERSHIP, active, null, type.policy().maxBooks());
+                "0901234567", "Hà Nội", CARD_NUMBER, type, MEMBERSHIP, active, null, BorrowPolicies.forType(type).maxBooks());
     }
 
     private static final class FakePersonDao implements PersonDao {

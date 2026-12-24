@@ -3,7 +3,7 @@ package quanlythuvien.web.servlet;
 import quanlythuvien.dao.PurchaseOrderDao;
 import quanlythuvien.model.OptionRef;
 import quanlythuvien.model.PurchaseState;
-import quanlythuvien.service.LibraryException;
+import quanlythuvien.error.LibraryException;
 
 import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;

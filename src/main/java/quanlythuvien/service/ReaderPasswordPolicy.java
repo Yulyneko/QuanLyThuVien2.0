@@ -1,5 +1,7 @@
 package quanlythuvien.service;
 
+import quanlythuvien.error.LibraryException;
+
 /**
  * Password rule for reader accounts: required and at least
  * {@value #MIN_LENGTH} characters on create, optional on update (a blank

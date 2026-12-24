@@ -7,7 +7,7 @@ import quanlythuvien.model.DamageLevel;
 import quanlythuvien.model.FineSummary;
 import quanlythuvien.model.SessionUser;
 import quanlythuvien.service.DeskService;
-import quanlythuvien.service.LibraryException;
+import quanlythuvien.error.LibraryException;
 
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServlet;

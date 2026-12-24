@@ -3,7 +3,7 @@ package quanlythuvien.web.servlet;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import quanlythuvien.dao.PurchaseOrderDao;
-import quanlythuvien.service.LibraryException;
+import quanlythuvien.error.LibraryException;
 
 import javax.servlet.http.HttpServletRequest;
 import java.util.Arrays;

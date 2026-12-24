@@ -1,5 +1,6 @@
 package quanlythuvien.service;
 
+import quanlythuvien.error.LibraryException;
 import quanlythuvien.dao.AuditActor;
 import quanlythuvien.dao.ConnectionProvider;
 import quanlythuvien.dao.DataAccessException;

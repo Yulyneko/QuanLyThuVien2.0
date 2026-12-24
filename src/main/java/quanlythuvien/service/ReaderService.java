@@ -1,5 +1,6 @@
 package quanlythuvien.service;
 
+import quanlythuvien.error.LibraryException;
 import quanlythuvien.dao.DataAccessException;
 import quanlythuvien.dao.PersonDao;
 import quanlythuvien.dao.ReaderDao;
@@ -8,6 +9,7 @@ import quanlythuvien.model.Page;
 import quanlythuvien.model.ReaderForm;
 import quanlythuvien.model.ReaderProfile;
 import quanlythuvien.model.ReaderType;
+import quanlythuvien.service.policy.BorrowPolicies;
 
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -279,11 +281,11 @@ public final class ReaderService {
 
     private int quotaOf(ReaderProfile profile) {
         ReaderType type = profile.getReaderType();
-        return type == null ? 0 : type.policy().maxBooks();
+        return type == null ? 0 : BorrowPolicies.forType(type).maxBooks();
     }
 
     private int quotaOf(ReaderForm form) {
-        return ReaderType.valueOf(form.getReaderType()).policy().maxBooks();
+        return BorrowPolicies.forType(ReaderType.valueOf(form.getReaderType())).maxBooks();
     }
 
     private boolean isAccountLocked(ReaderProfile profile) {

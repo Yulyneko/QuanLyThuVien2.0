@@ -1,5 +1,6 @@
 package quanlythuvien.service;
 
+import quanlythuvien.error.LibraryException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import quanlythuvien.dao.DataAccessException;
@@ -12,6 +13,7 @@ import quanlythuvien.model.LoanSummary;
 import quanlythuvien.model.Page;
 import quanlythuvien.model.ReaderProfile;
 import quanlythuvien.model.ReaderType;
+import quanlythuvien.service.policy.BorrowPolicies;
 import quanlythuvien.service.policy.BorrowPolicy;
 
 import java.sql.Connection;
@@ -255,7 +257,7 @@ public final class LoanService {
         if (type == null) {
             throw new LibraryException("Loại độc giả không hợp lệ");
         }
-        return type.policy();
+        return BorrowPolicies.forType(type);
     }
 
     private void requireNoUnpaidFine(Connection connection, String readerId) throws SQLException {

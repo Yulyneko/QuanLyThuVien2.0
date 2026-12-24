@@ -1,4 +1,4 @@
-package quanlythuvien.service;
+package quanlythuvien.error;
 
 /**
  * Unchecked failure carrying a message safe to show to the user.

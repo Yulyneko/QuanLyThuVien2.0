@@ -1,5 +1,6 @@
 package quanlythuvien.service;
 
+import quanlythuvien.error.LibraryException;
 import quanlythuvien.model.DocumentForm;
 import quanlythuvien.service.doctype.DocumentType;
 import quanlythuvien.service.doctype.DocumentTypes;

@@ -3,7 +3,7 @@ package quanlythuvien.dao;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import quanlythuvien.model.DocumentForm;
-import quanlythuvien.service.LibraryException;
+import quanlythuvien.error.LibraryException;
 
 import java.math.BigDecimal;
 import java.sql.Connection;

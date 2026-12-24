@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 import quanlythuvien.service.AuditService;
 import quanlythuvien.service.ClockProvider;
 import quanlythuvien.service.FineService;
-import quanlythuvien.service.LibraryException;
+import quanlythuvien.error.LibraryException;
 import quanlythuvien.service.fine.PerDayFineStrategy;
 
 import java.math.BigDecimal;

@@ -12,7 +12,7 @@ import quanlythuvien.model.Page;
 import quanlythuvien.model.Role;
 import quanlythuvien.model.SessionUser;
 import quanlythuvien.service.FineService;
-import quanlythuvien.service.LibraryException;
+import quanlythuvien.error.LibraryException;
 
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServlet;

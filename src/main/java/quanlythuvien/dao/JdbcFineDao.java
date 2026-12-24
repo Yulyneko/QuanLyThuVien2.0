@@ -5,7 +5,7 @@ import quanlythuvien.model.FineSummary;
 import quanlythuvien.model.FineType;
 import quanlythuvien.model.Page;
 import quanlythuvien.model.Role;
-import quanlythuvien.service.LibraryException;
+import quanlythuvien.error.LibraryException;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;

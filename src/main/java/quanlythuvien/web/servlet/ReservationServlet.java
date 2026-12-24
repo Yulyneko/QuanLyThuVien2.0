@@ -7,7 +7,7 @@ import quanlythuvien.model.Page;
 import quanlythuvien.model.ReservationStatus;
 import quanlythuvien.model.ReservationSummary;
 import quanlythuvien.model.SessionUser;
-import quanlythuvien.service.LibraryException;
+import quanlythuvien.error.LibraryException;
 import quanlythuvien.service.ReservationService;
 
 import javax.servlet.ServletException;

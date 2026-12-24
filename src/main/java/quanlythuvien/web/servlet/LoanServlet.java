@@ -8,7 +8,7 @@ import quanlythuvien.model.LoanStatus;
 import quanlythuvien.model.LoanSummary;
 import quanlythuvien.model.Page;
 import quanlythuvien.model.SessionUser;
-import quanlythuvien.service.LibraryException;
+import quanlythuvien.error.LibraryException;
 import quanlythuvien.service.LoanService;
 
 import javax.servlet.ServletException;

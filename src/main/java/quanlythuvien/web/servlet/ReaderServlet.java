@@ -11,7 +11,7 @@ import quanlythuvien.model.ReaderForm;
 import quanlythuvien.model.ReaderProfile;
 import quanlythuvien.model.SessionUser;
 import quanlythuvien.service.ClockProvider;
-import quanlythuvien.service.LibraryException;
+import quanlythuvien.error.LibraryException;
 import quanlythuvien.service.ReaderService;
 import quanlythuvien.util.DatabaseConnection;
 import quanlythuvien.web.SessionRegistry;

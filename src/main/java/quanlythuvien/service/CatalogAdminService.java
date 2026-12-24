@@ -1,5 +1,6 @@
 package quanlythuvien.service;
 
+import quanlythuvien.error.LibraryException;
 import quanlythuvien.dao.CategoryDao;
 import quanlythuvien.dao.CopyDao;
 import quanlythuvien.dao.DataAccessException;

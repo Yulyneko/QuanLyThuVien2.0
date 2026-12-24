@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 import quanlythuvien.model.PurchaseItem;
 import quanlythuvien.model.PurchaseState;
 import quanlythuvien.model.Role;
-import quanlythuvien.service.LibraryException;
+import quanlythuvien.error.LibraryException;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
