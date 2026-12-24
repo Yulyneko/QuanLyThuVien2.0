@@ -6,6 +6,13 @@
 <h1>Thông báo của tôi</h1>
 <p class="muted">Các thông báo gửi riêng cho tài khoản của bạn, mới nhất ở trên cùng.</p>
 
+<c:url var="readAllAction" value="/notifications"/>
+<form method="post" action="<c:out value='${readAllAction}'/>" class="filters">
+    <input type="hidden" name="csrfToken"
+           value="<c:out value='${sessionScope.csrfToken}'/>">
+    <button type="submit">Đánh dấu tất cả đã đọc</button>
+</form>
+
 <c:choose>
     <c:when test="${empty notifications}">
         <p class="empty">Bạn chưa có thông báo nào.</p>

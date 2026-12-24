@@ -48,13 +48,22 @@ public class NotificationServlet extends HttpServlet {
             response.sendError(HttpServletResponse.SC_FORBIDDEN);
             return;
         }
-        NotificationService service = notificationService();
-        service.markAllRead(user.personId());
-        List<NotificationItem> inbox = service.inbox(user.personId());
-        NotificationBadgeFilter.invalidateCache(request.getSession(false));
-        request.setAttribute(NotificationBadgeFilter.ATTR_UNREAD, 0);
+        List<NotificationItem> inbox = notificationService().inbox(user.personId());
         request.setAttribute(ATTR_NOTIFICATIONS, inbox);
         request.getRequestDispatcher(VIEW).forward(request, response);
+    }
+
+    @Override
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        SessionUser user = currentUser(request);
+        if (user == null) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN);
+            return;
+        }
+        notificationService().markAllRead(user.personId());
+        NotificationBadgeFilter.invalidateCache(request.getSession(false));
+        response.sendRedirect(request.getContextPath() + PATH);
     }
 
     private static SessionUser currentUser(HttpServletRequest request) {

@@ -161,9 +161,11 @@ public class DeskService {
     /**
      * Lends an available copy at the desk after checking the reader's code.
      * <p>
-     * The reader row is locked first and the copy second, the same order as
-     * the reserved handover. Only an {@code AVAILABLE} copy can be lent this
-     * way; a copy held for a reservation is handed over through
+     * The document row is locked first (same order as reservation placement)
+     * so the availability check serializes with concurrent returns and desk
+     * loans, then the reader row and the copy. Only an {@code AVAILABLE} copy
+     * can be lent this way, and only while an available copy is not owed to a
+     * pending hold; a copy held for a reservation is handed over through
      * {@link #handoverReserved}.
      * </p>
      *
@@ -179,6 +181,9 @@ public class DeskService {
         String copy = requiredText(copyId, "Mã bản sao không được để trống");
         String actor = requiredText(actorId, "Mã thủ thư không được để trống");
         String loanId = run(connection -> {
+            String documentId = loanDao.documentOfCopy(connection, copy)
+                    .orElseThrow(() -> new LibraryException("Không tìm thấy bản sao"));
+            loanDao.lockDocument(connection, documentId);
             loanDao.lockReader(connection, readerId)
                     .orElseThrow(() -> new LibraryException("Không tìm thấy độc giả"));
             ReaderProfile profile = readerService.profile(connection, readerId)
@@ -190,6 +195,7 @@ public class DeskService {
             LoanDao.CopySnapshot snapshot = loanDao.lockCopy(connection, copy)
                     .orElseThrow(() -> new LibraryException("Không tìm thấy bản sao"));
             requireBorrowableCopy(snapshot.status(), false);
+            LoanRules.requireWalkInAvailable(loanDao, connection, documentId);
             LocalDate today = clock.today();
             return loanDao.insert(connection, readerId, snapshot.copyId(), today,
                     today.plusDays(loanTerm(snapshot)));

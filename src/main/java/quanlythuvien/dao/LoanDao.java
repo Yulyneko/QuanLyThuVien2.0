@@ -156,6 +156,27 @@ public interface LoanDao {
     Optional<String> documentOfCopy(Connection connection, String copyId) throws SQLException;
 
     /**
+     * Locks the document row so concurrent availability checks on one title
+     * serialize (returns and walk-in loans against the same queue).
+     *
+     * @param connection transaction connection
+     * @param documentId document primary key
+     * @return the locked row's {@code doc_type}, or empty when it does not exist
+     * @throws SQLException when the query fails
+     */
+    Optional<String> lockDocument(Connection connection, String documentId) throws SQLException;
+
+    /**
+     * Counts copies of the document that are currently {@code AVAILABLE}.
+     *
+     * @param connection transaction connection
+     * @param documentId document primary key
+     * @return available copy count
+     * @throws SQLException when the query fails
+     */
+    long countAvailableCopies(Connection connection, String documentId) throws SQLException;
+
+    /**
      * Counts open fines of a reader (BR-12: no renewal while a fine is unpaid).
      *
      * @param connection transaction connection

@@ -290,6 +290,7 @@ class DeskServiceIT {
     @Test
     @DisplayName("muon truc tiep ban sao AVAILABLE tai quay tao phieu va chuyen ban sao ON_LOAN")
     void borrowAtDesk_AvailableCopy_CreatesLoan() throws Exception {
+        deleteReservation(RES_ONE);
         String code = codes.getOrCreate(READER_TWO);
 
         String loanId = desk.borrowAtDesk(code, COPY_ONE, LIBRARIAN);
@@ -305,6 +306,7 @@ class DeskServiceIT {
     @Test
     @DisplayName("muon truc tiep ban sao khong con AVAILABLE bi tu choi, khong tao phieu")
     void borrowAtDesk_UnavailableCopy_IsRejected() throws Exception {
+        deleteReservation(RES_ONE);
         String code = codes.getOrCreate(READER_TWO);
         desk.borrowAtDesk(code, COPY_ONE, LIBRARIAN);
 
@@ -318,8 +320,25 @@ class DeskServiceIT {
     }
 
     @Test
+    @DisplayName("muon chen hang bi tu choi khi ban AVAILABLE dang can cho dat truoc PENDING")
+    void borrowAtDesk_PendingReservationWithoutReservedCopy_IsRejected() throws Exception {
+        String code = codes.getOrCreate(READER_TWO);
+
+        assertThatThrownBy(() -> desk.borrowAtDesk(code, COPY_ONE, LIBRARIAN))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Bản sao đang được giữ cho đặt trước");
+
+        try (Connection connection = dataSource.getConnection()) {
+            assertThat(copyStatus(connection, COPY_ONE)).isEqualTo("AVAILABLE");
+            assertThat(loanCount(connection)).isZero();
+            assertThat(reservationStatus(connection, RES_ONE)).isEqualTo("PENDING");
+        }
+    }
+
+    @Test
     @DisplayName("hai thread cung muon mot ban sao: dung mot thang, mot bi tu choi")
     void borrowAtDesk_Concurrent_OneWinsAndOneIsRejected() throws Exception {
+        deleteReservation(RES_ONE);
         String codeOne = codes.getOrCreate(READER_ONE);
         String codeTwo = codes.getOrCreate(READER_TWO);
         CyclicBarrier barrier = new CyclicBarrier(2);
@@ -337,6 +356,74 @@ class DeskServiceIT {
         try (Connection connection = dataSource.getConnection()) {
             assertThat(copyStatus(connection, COPY_ONE)).isEqualTo("ON_LOAN");
             assertThat(loanCount(connection)).isEqualTo(1);
+        }
+    }
+
+    @Test
+    @DisplayName("mot nguoi cho, hai thu thu tra hai ban song song: dung mot ban RESERVED")
+    void returnAtDesk_ConcurrentTwoCopiesOnePending_KeepsOneReserved() throws Exception {
+        String code = codes.getOrCreate(READER_ONE);
+        try (Connection connection = dataSource.getConnection()) {
+            execute(connection, "UPDATE document_copy SET document_id = ? WHERE id = ?",
+                    BOOK_ONE, COPY_TWO);
+            execute(connection, "DELETE FROM reservation WHERE id = ?", RES_ONE);
+        }
+        for (int round = 0; round < 5; round++) {
+            String firstLoan = desk.borrowAtDesk(code, COPY_ONE, LIBRARIAN);
+            String secondLoan = desk.borrowAtDesk(code, COPY_TWO, LIBRARIAN);
+            try (Connection connection = dataSource.getConnection()) {
+                execute(connection, "INSERT INTO reservation "
+                                + "(id, reader_id, document_id, reservation_date, hold_expires_at, "
+                                + "status) VALUES (?, ?, ?, ?, NULL, 'PENDING')",
+                        RES_ONE, READER_TWO, BOOK_ONE, LocalDateTime.of(2026, 12, 12, 9, 0));
+            }
+            CyclicBarrier barrier = new CyclicBarrier(2);
+            ExecutorService pool = Executors.newFixedThreadPool(2);
+            try {
+                Future<Boolean> first =
+                        pool.submit(() -> attemptReturn(code, firstLoan, barrier));
+                Future<Boolean> second =
+                        pool.submit(() -> attemptReturn(code, secondLoan, barrier));
+                assertThat(List.of(first.get(30, TimeUnit.SECONDS),
+                        second.get(30, TimeUnit.SECONDS))).containsOnly(true);
+            } finally {
+                pool.shutdownNow();
+            }
+            try (Connection connection = dataSource.getConnection()) {
+                assertThat(List.of(copyStatus(connection, COPY_ONE),
+                        copyStatus(connection, COPY_TWO)))
+                        .containsExactlyInAnyOrder("RESERVED", "AVAILABLE");
+                assertThat(reservationStatus(connection, RES_ONE)).isEqualTo("PENDING");
+            }
+            resetRound();
+        }
+    }
+
+    private boolean attemptReturn(String code, String loanId, CyclicBarrier barrier)
+            throws Exception {
+        barrier.await(20, TimeUnit.SECONDS);
+        try {
+            desk.returnAtDesk(code, loanId, null, LIBRARIAN);
+            return true;
+        } catch (LibraryException | DataAccessException rejected) {
+            return false;
+        }
+    }
+
+    private void resetRound() throws SQLException {
+        try (Connection connection = dataSource.getConnection()) {
+            execute(connection, "DELETE FROM fine_record WHERE loan_id IN "
+                    + "(SELECT id FROM loan WHERE copy_id IN (?, ?))", COPY_ONE, COPY_TWO);
+            execute(connection, "DELETE FROM loan WHERE copy_id IN (?, ?)", COPY_ONE, COPY_TWO);
+            execute(connection, "UPDATE document_copy SET status = 'AVAILABLE' "
+                    + "WHERE id IN (?, ?)", COPY_ONE, COPY_TWO);
+            execute(connection, "DELETE FROM reservation WHERE id IN (?, ?)", RES_ONE, RES_TWO);
+        }
+    }
+
+    private void deleteReservation(String reservationId) throws SQLException {
+        try (Connection connection = dataSource.getConnection()) {
+            execute(connection, "DELETE FROM reservation WHERE id = ?", reservationId);
         }
     }
 

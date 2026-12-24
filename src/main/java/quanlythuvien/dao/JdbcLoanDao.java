@@ -56,13 +56,6 @@ public class JdbcLoanDao implements LoanDao {
     private static final String MARK_PENDING =
             "UPDATE loan SET status = 'PENDING_INSPECTION', return_requested_at = ? WHERE id = ?";
 
-    private static final String CLOSE_LOAN =
-            "UPDATE loan SET status = ?, return_date = ?, inspected_by = ?, "
-                    + "inspected_at = ? WHERE id = ?";
-
-    private static final String SET_COPY_STATUS =
-            "UPDATE document_copy SET status = ? WHERE id = ?";
-
     private static final String LOCK_RENEWAL =
             "SELECT l.id, l.reader_id, l.copy_id, l.due_date, l.status, l.renew_count, "
                     + "lp.loan_days, lp.max_renewals "
@@ -240,8 +233,8 @@ public class JdbcLoanDao implements LoanDao {
     @Override
     public void completeInspection(Connection connection, Inspection inspection)
             throws SQLException {
-        closeLoan(connection, inspection);
-        setCopyStatus(connection, inspection.copyId(), inspection.copyStatus());
+        LoanWrites.closeLoan(connection, inspection);
+        LoanWrites.setCopyStatus(connection, inspection.copyId(), inspection.copyStatus());
     }
 
     @Override
@@ -280,20 +273,31 @@ public class JdbcLoanDao implements LoanDao {
     }
 
     @Override
+    public Optional<String> lockDocument(Connection connection, String documentId)
+            throws SQLException {
+        return reservationDao.lockDocument(connection, documentId);
+    }
+
+    @Override
+    public long countAvailableCopies(Connection connection, String documentId) throws SQLException {
+        return reservationDao.countAvailableCopies(connection, documentId);
+    }
+
+    @Override
     public long countUnpaidFines(Connection connection, String readerId) throws SQLException {
-        return countBy(connection, COUNT_UNPAID_FINES, readerId);
+        return LoanQueries.countBy(connection, COUNT_UNPAID_FINES, readerId);
     }
 
     @Override
     public long countPendingReservations(Connection connection, String documentId)
             throws SQLException {
-        return countBy(connection, COUNT_PENDING_RESERVATIONS, documentId);
+        return LoanQueries.countBy(connection, COUNT_PENDING_RESERVATIONS, documentId);
     }
 
     @Override
     public long countReservedCopies(Connection connection, String documentId)
             throws SQLException {
-        return countBy(connection, COUNT_RESERVED_COPIES, documentId);
+        return LoanQueries.countBy(connection, COUNT_RESERVED_COPIES, documentId);
     }
 
     @Override
@@ -366,39 +370,6 @@ public class JdbcLoanDao implements LoanDao {
             return statement.executeUpdate();
         } catch (SQLException e) {
             throw new DataAccessException(OVERDUE_FAILED, e);
-        }
-    }
-
-    private static long countBy(Connection connection, String sql, String value)
-            throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, value);
-            try (ResultSet resultSet = statement.executeQuery()) {
-                return resultSet.next() ? resultSet.getLong(1) : 0L;
-            }
-        }
-    }
-
-    private static void closeLoan(Connection connection, Inspection inspection)
-            throws SQLException {
-        LoanStatus target = inspection.copyStatus() == CopyStatus.LOST
-                ? LoanStatus.LOST : LoanStatus.RETURNED;
-        try (PreparedStatement statement = connection.prepareStatement(CLOSE_LOAN)) {
-            statement.setString(1, target.name());
-            statement.setObject(2, inspection.returnDate());
-            statement.setString(3, inspection.inspectorId());
-            statement.setObject(4, inspection.inspectedAt());
-            statement.setString(5, inspection.loanId());
-            statement.executeUpdate();
-        }
-    }
-
-    private static void setCopyStatus(Connection connection, String copyId, CopyStatus status)
-            throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(SET_COPY_STATUS)) {
-            statement.setString(1, status.name());
-            statement.setString(2, copyId);
-            statement.executeUpdate();
         }
     }
 

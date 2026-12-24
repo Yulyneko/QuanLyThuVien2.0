@@ -19,6 +19,7 @@ import java.util.Optional;
  */
 final class LoanQueries {
 
+
     private static final String SUMMARY_SELECT =
             "SELECT l.id, l.reader_id, p.full_name, rd.card_number, l.copy_id, c.barcode, "
                     + "d.title, l.borrow_date, l.due_date, l.return_date, l.status "
@@ -167,5 +168,14 @@ final class LoanQueries {
                 resultSet.getObject("due_date", LocalDate.class),
                 resultSet.getObject("return_date", LocalDate.class),
                 LoanStatus.valueOf(resultSet.getString("status")));
+    }
+
+    static long countBy(Connection connection, String sql, String value) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, value);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                return resultSet.next() ? resultSet.getLong(1) : 0L;
+            }
+        }
     }
 }

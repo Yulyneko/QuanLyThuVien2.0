@@ -739,7 +739,7 @@ INSERT INTO reservation (id, reader_id, document_id, reservation_date, hold_expi
 INSERT INTO fine_record (id, loan_id, fine_type, damage_level, base_price, days_late, amount, paid, payment_date, collected_by, waived_reason, waived_by, waived_at) VALUES
 ('F001', 'L003', 'OVERDUE', NULL, 120000, 7,  4200, FALSE, NULL, NULL, NULL, NULL, NULL),
 ('F002', 'L004', 'OVERDUE', NULL, 85000,  3,  1275, FALSE, NULL, NULL, NULL, NULL, NULL),
-('F003', 'L007', 'LOST',    NULL, 85000,  0, 93500, TRUE, '2026-07-01', 'P005', NULL, NULL, NULL),
+('F003', 'L007', 'LOST',    NULL, 85000,  0, 170000, TRUE, '2026-07-01', 'P005', NULL, NULL, NULL),
 ('F004', 'L009', 'OVERDUE', NULL, 35000,  3,   525, TRUE, '2026-10-19', 'P005', NULL, NULL, NULL);
 
 -- ---------- TV4: Nha cung cap, don mua, ngan sach ----------

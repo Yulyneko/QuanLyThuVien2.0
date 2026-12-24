@@ -134,6 +134,8 @@ class DeskServiceTest {
         when(loanDao.lockLoan(connection, LOAN_ID)).thenReturn(Optional.of(
                 new LoanDao.LoanSnapshot(LOAN_ID, COPY_ID, LoanStatus.BORROWED, null)));
         when(loanDao.documentOfCopy(connection, COPY_ID)).thenReturn(Optional.of(DOCUMENT_ID));
+        when(loanDao.lockDocument(connection, DOCUMENT_ID)).thenReturn(Optional.of("BOOK"));
+        when(loanDao.countAvailableCopies(connection, DOCUMENT_ID)).thenReturn(1L);
         when(loanDao.countPendingReservations(connection, DOCUMENT_ID)).thenReturn(0L);
         when(loanDao.countReservedCopies(connection, DOCUMENT_ID)).thenReturn(0L);
     }
@@ -516,6 +518,38 @@ class DeskServiceTest {
         assertThat(notifications.get(0).eventType()).isEqualTo("CHECKOUT");
         assertThat(notifications.get(0).targetPersonId()).isEqualTo(READER_ID);
         assertThat(notifications.get(0).message()).contains(LOAN_ID);
+    }
+
+    @Test
+    @DisplayName("a walk-in loan is rejected while an available copy is owed to a pending hold")
+    void borrowAtDesk_PendingHoldWithoutReservedCopy_IsRejected() throws Exception {
+        when(loanDao.lockCopy(connection, COPY_ID)).thenReturn(Optional.of(
+                new LoanDao.CopySnapshot(COPY_ID, DOCUMENT_ID, CopyStatus.AVAILABLE,
+                        LOAN_DAYS, 2)));
+        when(loanDao.countPendingReservations(connection, DOCUMENT_ID)).thenReturn(1L);
+        when(loanDao.countReservedCopies(connection, DOCUMENT_ID)).thenReturn(0L);
+        when(loanDao.countAvailableCopies(connection, DOCUMENT_ID)).thenReturn(1L);
+
+        assertThatThrownBy(() -> service.borrowAtDesk(CODE, COPY_ID, ACTOR))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Bản sao đang được giữ cho đặt trước");
+        verify(loanDao, never()).insert(any(), anyString(), anyString(), any(), any());
+    }
+
+    @Test
+    @DisplayName("a walk-in loan is allowed once every pending hold already has a reserved copy")
+    void borrowAtDesk_PendingHoldAlreadyReserved_AllowsWalkIn() throws Exception {
+        when(loanDao.lockCopy(connection, COPY_ID)).thenReturn(Optional.of(
+                new LoanDao.CopySnapshot(COPY_ID, DOCUMENT_ID, CopyStatus.AVAILABLE,
+                        LOAN_DAYS, 2)));
+        when(loanDao.countPendingReservations(connection, DOCUMENT_ID)).thenReturn(1L);
+        when(loanDao.countReservedCopies(connection, DOCUMENT_ID)).thenReturn(1L);
+        when(loanDao.countAvailableCopies(connection, DOCUMENT_ID)).thenReturn(1L);
+
+        assertThat(service.borrowAtDesk(CODE, COPY_ID, ACTOR)).isEqualTo(LOAN_ID);
+
+        verify(loanDao).insert(connection, READER_ID, COPY_ID, TODAY,
+                TODAY.plusDays(LOAN_DAYS));
     }
 
     @Test

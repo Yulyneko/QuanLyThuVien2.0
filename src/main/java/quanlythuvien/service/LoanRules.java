@@ -108,6 +108,10 @@ final class LoanRules {
      * Copy status after an intact return: a copy becomes {@code RESERVED} only
      * while pending reservations outnumber the copies already held, keeping
      * the invariant {@code RESERVED <= PENDING} for every document.
+     * <p>
+     * The document row is locked before counting so two concurrent returns of
+     * the same title see each other's update.
+     * </p>
      *
      * @param loanDao     loan DAO sharing the transaction
      * @param connection  active transaction
@@ -124,9 +128,33 @@ final class LoanRules {
         }
         String documentId = loanDao.documentOfCopy(connection, copyId)
                 .orElseThrow(() -> new LibraryException("Không tìm thấy bản sao"));
+        loanDao.lockDocument(connection, documentId);
         long pending = loanDao.countPendingReservations(connection, documentId);
         long reserved = loanDao.countReservedCopies(connection, documentId);
         return pending > reserved ? CopyStatus.RESERVED : CopyStatus.AVAILABLE;
+    }
+
+    /**
+     * Blocks a walk-in loan while the document's available copies are needed
+     * to satisfy pending holds that do not have a {@code RESERVED} copy yet.
+     * <p>
+     * The caller must already hold the document row lock so two desk loans
+     * cannot both pass the check.
+     * </p>
+     *
+     * @param loanDao     loan DAO sharing the transaction
+     * @param connection  active transaction with the document row locked
+     * @param documentId  document primary key
+     * @throws SQLException when a count query fails
+     */
+    static void requireWalkInAvailable(LoanDao loanDao, Connection connection, String documentId)
+            throws SQLException {
+        long pending = loanDao.countPendingReservations(connection, documentId);
+        long reserved = loanDao.countReservedCopies(connection, documentId);
+        long waiting = Math.max(0, pending - reserved);
+        if (loanDao.countAvailableCopies(connection, documentId) <= waiting) {
+            throw new LibraryException("Bản sao đang được giữ cho đặt trước");
+        }
     }
 
     /**
