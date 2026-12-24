@@ -1,7 +1,7 @@
 /* ==========================================================================
    Quan ly thu vien - Library reading-room theme
    Nguon: docs/design-system/quan-ly-thu-vien (ui-ux-pro-max, pattern App Shell,
-   palette warm amber/parchment, typography Georgia (tieu de) + Segoe UI (noi dung),
+   palette warm amber/parchment, typography Cambria (tieu de) + Segoe UI (noi dung),
    font cuc bo khong tai web font.
    Moi cap mau chu/nen deu dat WCAG AA (>= 4.5:1).
    ========================================================================== */
@@ -33,7 +33,7 @@
     --green: var(--color-accent);
     --danger: var(--color-destructive);
 
-    --font-display: Georgia, "Times New Roman", serif;
+    --font-display: Cambria, "Palatino Linotype", "Times New Roman", Georgia, serif;
     --font-body: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
 
     --space-1: 4px;

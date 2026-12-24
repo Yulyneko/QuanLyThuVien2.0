@@ -12,6 +12,7 @@ import quanlythuvien.dao.ReaderDao;
 import quanlythuvien.model.CopyStatus;
 import quanlythuvien.model.DamageLevel;
 import quanlythuvien.model.LoanStatus;
+import quanlythuvien.model.Notification;
 import quanlythuvien.model.Role;
 import quanlythuvien.service.fine.PerDayFineStrategy;
 
@@ -55,6 +56,7 @@ class LoanServiceTest {
     private LoanDao loanDao;
     private Connection connection;
     private FakeFineService fineService;
+    private List<Notification> notifications;
     private LoanService service;
 
     @BeforeEach
@@ -62,10 +64,13 @@ class LoanServiceTest {
         loanDao = mock(LoanDao.class);
         connection = fakeConnection();
         fineService = new FakeFineService();
+        notifications = new ArrayList<>();
+        NotificationCenter center = NotificationCenter.create();
+        center.subscribe(notifications::add);
         ReaderService readerService = new ReaderService(mock(PersonDao.class),
                 mock(ReaderDao.class), ClockProvider.of(Clock.fixed(NOW, ZONE)));
         service = new LoanService(readerService, loanDao,
-                ClockProvider.of(Clock.fixed(NOW, ZONE)), fineService);
+                ClockProvider.of(Clock.fixed(NOW, ZONE)), fineService, center);
 
         when(loanDao.inTransaction(any())).thenAnswer(invocation -> {
             LoanDao.Work<?> work = invocation.getArgument(0);
@@ -160,6 +165,10 @@ class LoanServiceTest {
         assertThat(inspection.inspectorId()).isEqualTo(ACTOR);
         assertThat(inspection.returnDate()).isEqualTo(TODAY);
         assertThat(inspection.inspectedAt()).isEqualTo(CLOCK_NOW);
+        assertThat(notifications).hasSize(1);
+        assertThat(notifications.get(0).eventType()).isEqualTo("RETURN_INSPECTED");
+        assertThat(notifications.get(0).targetPersonId()).isEqualTo(Notification.ADMINS);
+        assertThat(notifications.get(0).message()).contains(LOAN_ID, ACTOR);
     }
 
     @Test

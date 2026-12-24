@@ -15,6 +15,12 @@ public record Notification(String eventType, String targetPersonId, String messa
                            LocalDateTime createdAt) {
 
     /**
+     * Target reserved for a notice addressed to every administrator; the log
+     * observer expands it into one row per admin account.
+     */
+    public static final String ADMINS = "@ADMINS";
+
+    /**
      * Creates an untargeted notification.
      *
      * @param eventType machine-readable event name

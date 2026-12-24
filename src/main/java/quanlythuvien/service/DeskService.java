@@ -241,6 +241,9 @@ public class DeskService {
         });
         log.info("Loan {} received at desk from reader {} by {} (condition={})",
                 id, readerId, inspector, damageLevel);
+        notifications.publish(new Notification("RETURN_INSPECTED", Notification.ADMINS,
+                "Thủ thư " + inspector + " đã nhận trả phiếu mượn " + id
+                        + " của độc giả " + readerId, clock.localDateTime()));
         return fineService.byLoan(id);
     }
 

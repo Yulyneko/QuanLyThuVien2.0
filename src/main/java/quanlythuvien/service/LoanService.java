@@ -8,6 +8,7 @@ import quanlythuvien.dao.LoanDao;
 import quanlythuvien.model.CopyStatus;
 import quanlythuvien.model.DamageLevel;
 import quanlythuvien.model.FineSummary;
+import quanlythuvien.model.Notification;
 import quanlythuvien.model.LoanStatus;
 import quanlythuvien.model.LoanSummary;
 import quanlythuvien.model.Page;
@@ -45,9 +46,10 @@ public final class LoanService {
     private final LoanDao loanDao;
     private final ClockProvider clock;
     private final FineService fineService;
+    private final NotificationCenter notifications;
 
     /**
-     * Creates the service.
+     * Creates the service with a private notification center.
      *
      * @param readerService quota and reader profile lookups
      * @param loanDao       loan writes and reads
@@ -56,10 +58,26 @@ public final class LoanService {
      */
     public LoanService(ReaderService readerService, LoanDao loanDao,
                        ClockProvider clock, FineService fineService) {
+        this(readerService, loanDao, clock, fineService, NotificationCenter.create());
+    }
+
+    /**
+     * Creates the service.
+     *
+     * @param readerService quota and reader profile lookups
+     * @param loanDao       loan writes and reads
+     * @param clock         clock used for loan dates
+     * @param fineService   fine assessment called by the inspection
+     * @param notifications center that receives inspection events
+     */
+    public LoanService(ReaderService readerService, LoanDao loanDao,
+                       ClockProvider clock, FineService fineService,
+                       NotificationCenter notifications) {
         this.readerService = Objects.requireNonNull(readerService, "readerService");
         this.loanDao = Objects.requireNonNull(loanDao, "loanDao");
         this.clock = Objects.requireNonNull(clock, "clock");
         this.fineService = Objects.requireNonNull(fineService, "fineService");
+        this.notifications = Objects.requireNonNull(notifications, "notifications");
     }
 
     /**
@@ -116,15 +134,19 @@ public final class LoanService {
     public void inspect(String loanId, DamageLevel damageLevel, String actorId) {
         String id = requiredText(loanId, "Mã phiếu mượn không được để trống");
         String inspector = requiredText(actorId, "Mã thủ thư không được để trống");
-        run(connection -> {
+        LoanDao.LoanSnapshot inspected = run(connection -> {
             LoanDao.LoanSnapshot loan = loanDao.lockLoan(connection, id)
                     .orElseThrow(() -> new LibraryException("Không tìm thấy phiếu mượn"));
             requirePendingInspection(loan.status());
             closePendingInspection(connection, loan, id, damageLevel, inspector,
                     returnDateOf(loan));
-            return null;
+            return loan;
         });
         log.info("Loan {} inspected by {} (condition={})", id, inspector, damageLevel);
+        String reader = inspected.readerId() == null ? "" : " của độc giả " + inspected.readerId();
+        notifications.publish(new Notification("RETURN_INSPECTED", Notification.ADMINS,
+                "Thủ thư " + inspector + " đã nhận trả phiếu mượn " + id + reader,
+                clock.localDateTime()));
     }
 
     private void closePendingInspection(Connection connection, LoanDao.LoanSnapshot loan,

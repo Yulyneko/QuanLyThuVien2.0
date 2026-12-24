@@ -210,11 +210,15 @@ class FineServiceTest {
         assertThat(entry.entityId()).isEqualTo(FINE_ID);
         assertThat(entry.oldValue()).isEqualTo("paid=false");
         assertThat(entry.newValue()).isEqualTo("paid=true; collectedBy=LIB1");
-        assertThat(notifications).hasSize(1);
-        assertThat(notifications.get(0).eventType()).isEqualTo("FINE_PAID");
-        assertThat(notifications.get(0).targetPersonId()).isEqualTo(READER_ID);
+        assertThat(notifications).hasSize(2);
+        assertThat(notifications).extracting(Notification::eventType)
+                .containsOnly("FINE_PAID");
+        assertThat(notifications).extracting(Notification::targetPersonId)
+                .containsExactly(READER_ID, Notification.ADMINS);
         assertThat(notifications.get(0).message()).contains(FINE_ID);
         assertThat(notifications.get(0).createdAt()).isEqualTo(CLOCK_NOW);
+        assertThat(notifications.get(1).message()).contains(FINE_ID, LIBRARIAN, READER_ID);
+        assertThat(notifications.get(1).createdAt()).isEqualTo(CLOCK_NOW);
     }
 
     @Test

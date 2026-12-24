@@ -7,8 +7,11 @@ import quanlythuvien.model.Notification;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -28,8 +31,12 @@ public final class NotificationLogObserver implements LibraryObserver {
             "INSERT INTO notification_log (event_type, target_person_id, title, message) "
                     + "VALUES (?, ?, ?, ?)";
 
+    private static final String ADMIN_IDS =
+            "SELECT id FROM person WHERE `role` = 'ADMIN' ORDER BY id";
+
     private static final String CHECKOUT_TITLE = "Mượn sách";
     private static final String FINE_PAID_TITLE = "Thu phạt";
+    private static final String RETURN_INSPECTED_TITLE = "Nhận trả sách";
 
     private final ConnectionProvider provider;
 
@@ -45,15 +52,49 @@ public final class NotificationLogObserver implements LibraryObserver {
     @Override
     public void onNotification(Notification notification) {
         Objects.requireNonNull(notification, "notification");
-        try (Connection connection = provider.getConnection();
-             PreparedStatement statement = connection.prepareStatement(INSERT)) {
+        try (Connection connection = provider.getConnection()) {
+            if (Notification.ADMINS.equals(notification.targetPersonId())) {
+                writeToAdmins(connection, notification);
+            } else {
+                insert(connection, notification, notification.targetPersonId());
+            }
+        } catch (SQLException e) {
+            log.warn("Không ghi được notification_log cho {}", notification.eventType(), e);
+        }
+    }
+
+    private static void writeToAdmins(Connection connection, Notification notification)
+            throws SQLException {
+        List<String> admins = adminIds(connection);
+        if (admins.isEmpty()) {
+            log.warn("Không có tài khoản quản trị nào để nhận thông báo {}",
+                    notification.eventType());
+            return;
+        }
+        for (String adminId : admins) {
+            insert(connection, notification, adminId);
+        }
+    }
+
+    private static List<String> adminIds(Connection connection) throws SQLException {
+        List<String> ids = new ArrayList<>();
+        try (PreparedStatement statement = connection.prepareStatement(ADMIN_IDS);
+             ResultSet resultSet = statement.executeQuery()) {
+            while (resultSet.next()) {
+                ids.add(resultSet.getString(1));
+            }
+        }
+        return ids;
+    }
+
+    private static void insert(Connection connection, Notification notification, String target)
+            throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(INSERT)) {
             statement.setString(1, notification.eventType());
-            setTarget(statement, notification.targetPersonId());
+            setTarget(statement, target);
             statement.setString(3, titleOf(notification.eventType()));
             statement.setString(4, notification.message());
             statement.executeUpdate();
-        } catch (SQLException e) {
-            log.warn("Không ghi được notification_log cho {}", notification.eventType(), e);
         }
     }
 
@@ -81,6 +122,7 @@ public final class NotificationLogObserver implements LibraryObserver {
         return switch (eventType) {
             case "CHECKOUT" -> CHECKOUT_TITLE;
             case "FINE_PAID" -> FINE_PAID_TITLE;
+            case "RETURN_INSPECTED" -> RETURN_INSPECTED_TITLE;
             default -> eventType;
         };
     }

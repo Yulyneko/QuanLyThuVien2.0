@@ -599,7 +599,7 @@ Giao diện theo hướng **phòng đọc thư viện**: nền giấy ngà, mả
 |----------|---------|---------|
 | Bố cục | App shell: thanh trên + điều hướng trái + vùng nội dung | Điều hướng đổi thành thanh ngang cuộn được ở màn hình ≤ 960 px |
 | Màu nhấn | `#7C2D12` (mahogany), `#8A6A1F` (đồng thau), `#1E4F3C` (xanh thư viện) | Mọi cặp chữ/nền đạt WCAG AA ≥ 4,5:1 |
-| Chữ | Georgia/serif (tiêu đề), Segoe UI/system-ui sans-serif (nội dung), cỡ gốc 16 px, line-height 1,55 | Font cục bộ, không tải Google Fonts CDN |
+| Chữ | Cambria/serif (tiêu đề), Segoe UI/system-ui sans-serif (nội dung), cỡ gốc 16 px, line-height 1,55 | Font cục bộ, không tải Google Fonts CDN; Cambria đủ glyph tiếng Việt (Georgia thiếu nhiều glyph dựng sẵn) |
 | Ảnh nền | 4 ảnh thư viện 1600 px, nén JPEG q80 (355–454 KB/ảnh) | Hero trang chủ, hero tra cứu, nền đăng nhập, nền trang 403 và dải ảnh dashboard |
 | Thành phần | Thẻ số liệu, bảng dữ liệu, nhãn trạng thái, phân trang, trạng thái rỗng, biểu mẫu | Nút và ô nhập cao ≥ 34 px trong bảng, ≥ 44 px ngoài bảng |
 | Tiền tệ | Không hiển thị phần thập phân, nhóm ba chữ số bằng khoảng trắng: `1 200 000 đ` | `util/Money` dùng khoảng trắng không ngắt để số không bị xuống dòng |

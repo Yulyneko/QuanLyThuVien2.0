@@ -57,7 +57,7 @@ final class LoanWeb {
                 new JdbcReaderDao(provider), clock);
         return new LoanService(readerService,
                 new JdbcLoanDao(provider, new JdbcReservationDao(provider)),
-                clock, fineService());
+                clock, fineService(), NotificationCenter.shared());
     }
 
     /**

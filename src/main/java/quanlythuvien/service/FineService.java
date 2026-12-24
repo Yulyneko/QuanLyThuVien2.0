@@ -21,6 +21,7 @@ import java.math.RoundingMode;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Objects;
@@ -183,8 +184,12 @@ public class FineService {
             return fine.readerId();
         });
         log.info("Fine {} collected by {} for reader {}", id, collector, readerId);
+        LocalDateTime now = clock.localDateTime();
         notifications.publish(new Notification("FINE_PAID", readerId,
-                "Đã thu phạt " + id, clock.localDateTime()));
+                "Đã thu phạt " + id, now));
+        notifications.publish(new Notification("FINE_PAID", Notification.ADMINS,
+                "Thủ thư " + collector + " đã thu phạt " + id
+                        + " của độc giả " + readerId, now));
     }
 
     /**

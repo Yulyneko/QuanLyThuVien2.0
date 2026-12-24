@@ -382,6 +382,10 @@ class DeskServiceTest {
         assertThat(captor.getValue().inspectorId()).isEqualTo(ACTOR);
         assertThat(fineService.assessments()).containsExactly((DamageLevel) null);
         assertThat(fineService.returnDates()).containsExactly(TODAY);
+        assertThat(notifications).hasSize(1);
+        assertThat(notifications.get(0).eventType()).isEqualTo("RETURN_INSPECTED");
+        assertThat(notifications.get(0).targetPersonId()).isEqualTo(Notification.ADMINS);
+        assertThat(notifications.get(0).message()).contains(LOAN_ID, ACTOR, READER_ID);
     }
 
     @Test

@@ -31,7 +31,7 @@ docs/diagrams/                   10 sơ đồ UML/ERD (PNG + nguồn .puml/.html
 
 ## Giao diện
 
-Một tệp `src/main/webapp/assets/css/theme.css` cho toàn bộ 33 tệp JSP (29 trang, 3 layout, 1 trang chuyển hướng): nền giấy ngà, mahogany + đồng thau, tiêu đề Georgia/serif, nội dung Segoe UI/system-ui sans-serif (font cục bộ, không tải Google Fonts CDN). Bảng màu đạt WCAG AA, có `focus-visible`, skip link, `aria-current` cho mục điều hướng đang mở, và breakpoint 960/760/560px (dưới 960px điều hướng thành thanh ngang, bảng cuộn trong vùng nội dung); giao diện được kiểm tra ở 1440/768/390px.
+Một tệp `src/main/webapp/assets/css/theme.css` cho toàn bộ 33 tệp JSP (29 trang, 3 layout, 1 trang chuyển hướng): nền giấy ngà, mahogany + đồng thau, tiêu đề Cambria/serif (đủ dấu tiếng Việt), nội dung Segoe UI/system-ui sans-serif (font cục bộ, không tải Google Fonts CDN). Bảng màu đạt WCAG AA, có `focus-visible`, skip link, `aria-current` cho mục điều hướng đang mở, và breakpoint 960/760/560px (dưới 960px điều hướng thành thanh ngang, bảng cuộn trong vùng nội dung); giao diện được kiểm tra ở 1440/768/390px.
 
 Nền là bốn ảnh chụp thật của các thư viện (public domain / CC) trong `src/main/webapp/assets/img/`; logo (`logo.png`, `favicon.png`) dựng từ ảnh người dùng gửi; bìa sách (`assets/img/covers/<documentId>.jpg`) tải từ Open Library hoặc tự sinh cho tài liệu không có bìa. Nguồn và giấy phép ghi ở `docs/ui/CREDITS.md`. Số tiền hiển thị theo kiểu Việt Nam: không thập phân, nhóm ba chữ số bằng khoảng trắng (`1 200 000 đ`) qua `util/Money`.
 
