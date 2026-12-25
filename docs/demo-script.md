@@ -30,7 +30,7 @@ Tài khoản: `admin` / `librarian1` / `reader1` — mật khẩu chung `123456`
 ## Bước 2 — Đăng nhập và xem dữ liệu cá nhân (TV3 + TV2)
 
 1. Đăng nhập `reader1 / 123456` ở cửa sổ thứ hai.
-2. Xem `/reader/loans` (phiếu đang mượn), `/reader/fines` (các khoản phạt), `/reader/profile` — ghi lại mã độc giả 8 ký tự hiển thị ở khối "Mã độc giả tại quầy" (đổi được một lần mỗi ngày). Mở thêm **Thông báo của tôi** (`/notifications`) để xem thông báo gửi riêng cho tài khoản đang đăng nhập.
+2. Xem `/reader/loans` (phiếu đang mượn), `/reader/fines` (các khoản phạt), `/reader/profile` — ghi lại mã độc giả 8 ký tự hiển thị ở khối "Mã độc giả tại quầy" (đổi được một lần mỗi ngày). Mở thêm **Thông báo của tôi** (`/notifications`) để xem thông báo gửi riêng cho tài khoản đang đăng nhập: cột **Trạng thái** hiển thị badge `Chưa đọc` (vàng) hoặc `Đã đọc`, dòng chưa đọc in đậm; bấm **Đánh dấu tất cả đã đọc** để chuyển toàn bộ sang `Đã đọc`.
 3. Thử đổi mật khẩu sang mật khẩu ngắn 3 ký tự.
 
 **Nói:** "Đổi mật khẩu bị từ chối kèm lý do, form giữ nguyên dữ liệu đã nhập. Mật khẩu lưu dạng PBKDF2, không lưu thô."
@@ -42,22 +42,22 @@ Tài khoản: `admin` / `librarian1` / `reader1` — mật khẩu chung `123456`
 3. Nhập mã vừa đọc, gửi form. Màn hình hiện thẻ độc giả, khối **Sách đã đặt trước** và khối **Sách đang mượn**.
 4. Tick đặt trước đang sẵn sàng, bấm **Xác nhận giao sách**.
 
-**Nói:** "Mã gắn tài khoản và dùng lại được nhiều lần; mỗi ngày bạn đọc đổi được một lần, mã cũ mất hiệu lực ngay. Hệ thống khoá bạn đọc rồi khoá từng đặt trước trong một transaction, nên hai quầy không thể giao cùng một bản."
+**Nói:** "Mã gắn tài khoản và dùng lại được nhiều lần; mỗi ngày bạn đọc đổi được một lần, mã cũ mất hiệu lực ngay. Hệ thống khoá tài liệu trước, rồi khoá bạn đọc và từng đặt trước trong một transaction, nên hai quầy không thể giao cùng một bản."
 
-**Ghi chú dữ liệu `R001`.** `R001` được dựng sẵn trong `docs/seed-data.sql` (`P002`/`DOC009`, trạng thái `PENDING`, `hold_expires_at = NULL`) vì không tạo được qua giao diện: `ReservationService.place` từ chối khi tài liệu còn bản sẵn ("Còn bản, không cần đặt"), mà `DOC009` có `CP023` và `CP024` đều `AVAILABLE`. Đây là dữ liệu dựng sẵn cho demo, không phải luồng đặt trước thật. `DeskService.borrowAtDesk` không kiểm tra hàng chờ đặt trước, nên hãy giao `R001` ở Bước 3 trước khi cho mượn `CP024` ở Bước 4.
+**Ghi chú dữ liệu `R001`.** `R001` được dựng sẵn trong `docs/seed-data.sql` (`P002`/`DOC009`, trạng thái `PENDING`, `hold_expires_at = NULL`) ở trạng thái hợp lệ sau khi một bản vừa được trả: `DOC009` có `CP023` đang `RESERVED` cho hàng chờ và `CP024` `AVAILABLE` (`RESERVED` = 1 ≤ `PENDING` = 1). Vì `R001` chưa có hạn giữ, khi giao ở Bước 3 hệ thống lấy bản `AVAILABLE` là `CP024`, rồi thả bản dự phòng `CP023` về `AVAILABLE`; sau Bước 3, `DOC009` còn đúng một bản sẵn là `CP023` để mượn trực tiếp ở Bước 4. Đây là dữ liệu dựng sẵn cho demo, không phải luồng đặt trước thật.
 
 ## Bước 4 — Cho mượn sách có bản sẵn tại quầy (TV2)
 
-1. Vẫn ở màn hình quầy của `reader2` (mã đang lưu trong phiên sau Bước 3), nhập mã bản sao `CP024` vào ô **Mã bản sao** (sách *Giáo trình Lập trình Java*, đang `AVAILABLE`) và bấm **Cho mượn**.
-2. Màn hình báo đã tạo phiếu mượn; khối **Sách đang mượn** có thêm phiếu cho `DOC009`, bản sao `CP024`.
+1. Vẫn ở màn hình quầy của `reader2` (mã đang lưu trong phiên sau Bước 3), nhập mã bản sao `CP023` vào ô **Mã bản sao** (sách *Giáo trình Lập trình Java*, đang `AVAILABLE` sau khi giao `R001`) và bấm **Cho mượn**.
+2. Màn hình báo đã tạo phiếu mượn; khối **Sách đang mượn** có thêm phiếu cho `DOC009`, bản sao `CP023`.
 
-**Nói:** "Sách còn trên kệ được cho mượn trực tiếp bằng mã độc giả và mã bản sao. Hệ thống khoá bạn đọc rồi khoá bản sao, kiểm tra thẻ, hạn mức và trạng thái `AVAILABLE`, rồi ghi phiếu; bản sao đang giữ cho người khác (`RESERVED`) hoặc đang cho mượn bị từ chối."
+**Nói:** "Sách còn trên kệ được cho mượn trực tiếp bằng mã độc giả và mã bản sao. Hệ thống khoá tài liệu rồi khoá bạn đọc rồi khoá bản sao, kiểm tra thẻ, hạn mức và trạng thái `AVAILABLE`, kiểm tra thêm hàng chờ đặt trước để không lấy mất bản dành cho người chờ, rồi ghi phiếu; bản sao đang giữ cho người khác (`RESERVED`) hoặc đang cho mượn bị từ chối."
 
 ## Bước 5 — Nhánh bị từ chối (TV2)
 
 1. Ở màn hình quầy, nhập một mã sai, ví dụ `ZZZZZZZZ`.
 2. Gửi form.
-3. Tra lại mã độc giả và thử cho mượn lại `CP024` (đã `ON_LOAN`) → bị từ chối, không tạo phiếu.
+3. Tra lại mã độc giả và thử cho mượn lại `CP023` (đã `ON_LOAN`) → bị từ chối, không tạo phiếu.
 
 **Nói:** "Mã không tồn tại bị chặn ngay, không lộ thông tin tài khoản. Bản sao không `AVAILABLE` bị từ chối kể cả khi gọi thẳng service. Nếu đặt trước đã hết hạn giữ hoặc chưa có bản sao, ô chọn bị vô hiệu hoá kèm lý do; gửi lại một đặt trước vừa giao cũng bị từ chối vì trạng thái không còn `PENDING`."
 
@@ -93,4 +93,4 @@ Tài khoản: `admin` / `librarian1` / `reader1` — mật khẩu chung `123456`
 | Tomcat chưa lên | `C:\xampp\tomcat\bin\startup.bat`, đợi 10–15 giây, kiểm tra `logs\catalina.*.log` |
 | Sai mật khẩu liên tục | Tài khoản bị khoá tạm sau vài lần; dùng tài khoản khác hoặc nạp lại seed |
 | Dữ liệu demo bị lệch do đã thao tác nhiều | Nạp lại `schema.sql` + `seed-data.sql` (mất khoảng 5 giây) |
-| Muốn chứng minh kiểm thử thay vì bấm tay | `.\mvnw.cmd -B clean verify` (592 unit test) rồi `$env:DB_IT_URL=...; .\mvnw.cmd -B verify -Pit` (thêm 29 IT) |
+| Muốn chứng minh kiểm thử thay vì bấm tay | `.\mvnw.cmd -B clean verify` (604 unit test) rồi `$env:DB_IT_URL=...; .\mvnw.cmd -B verify -Pit` (thêm 30 IT) |

@@ -1,5 +1,7 @@
 # Bàn giao để đánh giá độc lập
 
+> **Lưu ý lịch sử (snapshot 2026-12-18).** Tài liệu này giữ nguyên trạng thái tại ngày 2026-12-18 để đối chiếu quá trình phát triển; các con số và mô tả bên dưới **không phải trạng thái hiện tại**. Tại HEAD hiện hành: repo đã có remote `origin` (`github.com/Yulyneko/QuanLyThuVien2.0`); 18 servlet, 33 tệp JSP, 6 filter, 18 `Jdbc*Dao`; schema 27 bảng, 1 view (`v_copy_location`), 1 procedure (`sp_unlock_expired_accounts`), 12 trigger, 22 `CHECK`, 34 khoá ngoại; 604 unit test + 30 IT (MariaDB thật qua `DB_IT_URL`, không dùng Testcontainers), phủ 65,3 % dòng / 56,4 % nhánh (unit). Nguồn số liệu hiện hành: `README.md` và `docs/bao-cao.md`.
+
 Tài liệu này dành cho một người/n model **chưa biết gì** về dự án và được giao nhiệm vụ đánh giá nó một cách công tâm. Mục tiêu là cung cấp đủ bối cảnh để bạn tự kiểm chứng, **không** phải thuyết phục bạn rằng dự án tốt.
 
 - Ảnh chụp trạng thái: nhánh `main`, ngày 2026-12-18. Lịch sử đầy đủ (mọi commit kèm `--stat`) ở `docs/git-history.txt` trong working tree (bản zip v7 không kèm; xem mục 3).

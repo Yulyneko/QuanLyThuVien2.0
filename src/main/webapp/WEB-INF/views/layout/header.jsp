@@ -10,7 +10,7 @@
     <meta name="color-scheme" content="light">
     <title><c:out value="${empty pageTitle ? 'Thư viện' : pageTitle}"/> - Quản lý thư viện</title>
     <c:url var="themeCss" value="/assets/css/theme.css">
-        <c:param name="v" value="20261224"/>
+        <c:param name="v" value="20261225"/>
     </c:url>
     <link rel="stylesheet" href="<c:out value='${themeCss}'/>">
     <c:url var="favicon" value="/assets/img/favicon.png"/>

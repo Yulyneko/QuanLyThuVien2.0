@@ -75,3 +75,6 @@ suppressions.xml
 /.preview/
 # Lịch sử git sinh lúc đóng gói (chỉ có trong bản zip)
 docs/git-history.txt
+
+# === Word lock files ===
+~$*.docx

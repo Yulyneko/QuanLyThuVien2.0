@@ -14,16 +14,17 @@
 
 ## Kiến trúc
 
-N-Tier: `web/filter` (Encoding → SecurityHeaders → Auth → NotificationBadge → Role → Csrf) → `web/servlet` (23 servlet) → `service` (28 lớp trực tiếp) → `dao` (18 lớp `Jdbc*Dao` trên 18 interface DAO) → MariaDB.
+N-Tier: `web/filter` (Encoding → SecurityHeaders → Auth → NotificationBadge → Role → Csrf) → `web/servlet` (18 servlet, 5 helper web) → `service` (28 lớp trực tiếp) → `dao` (18 lớp `Jdbc*Dao` trên 18 interface DAO) → MariaDB.
 
 ```
 src/main/java/quanlythuvien/
 ├── model/     record bất biến dùng chung
 ├── dao/       Jdbc*Dao + interface + TransactionSupport
 ├── service/   AuthService, LoanService, FineService, ReservationService, ...
-├── util/      DatabaseConnection (HikariCP), Barcodes
+├── util/      DatabaseConnection (HikariCP), Barcodes, Money
 └── web/       filter/, servlet/, AppContextListener
-src/main/webapp/WEB-INF/views/   33 tệp JSP (29 trang, 3 layout, index.jsp), không truy cập trực tiếp được
+src/main/webapp/index.jsp        trang chuyển hướng vào ứng dụng
+src/main/webapp/WEB-INF/views/   32 tệp JSP (29 trang, 3 layout), không truy cập trực tiếp được
 src/main/resources/schema.sql    27 bảng, 1 view, 1 procedure, 12 trigger
 docs/seed-data.sql               dữ liệu mẫu cho demo
 docs/diagrams/                   10 sơ đồ UML/ERD (PNG + nguồn .puml/.html)
@@ -96,7 +97,7 @@ Chuẩn bị một lần:
 
 Khi trình bày:
 
-- `Run` → `Clean and Build` (Shift+F11): NetBeans chạy `mvn clean install` kèm Checkstyle/SpotBugs/PMD; Output hiện `BUILD SUCCESS`.
+- `Run` → `Clean and Build` (Shift+F11): NetBeans gọi Maven (nên dùng wrapper `.\mvnw.cmd -B clean install`) kèm Checkstyle/SpotBugs/PMD; Output hiện `BUILD SUCCESS`.
 - `Run Project` (F6): NetBeans đóng gói WAR rồi deploy lên Tomcat, tự mở trình duyệt ở `http://localhost:8080/quanlythuvien/login`.
 - Output của NetBeans có dòng `Deployment of web application archive ... quanlythuvien.war has finished` là deploy xong; log ứng dụng ở cửa sổ `Output → Tomcat`.
 - Sửa JSP/CSS xong chỉ cần `Run` lại (hoặc bật `Deploy on Save` trong `Properties → Run`); sửa Java thì phải `Build` lại.
@@ -139,9 +140,9 @@ $env:DB_IT_URL='jdbc:mysql://127.0.0.1:3307/thuvien?useSSL=false&allowPublicKeyR
 
 | Hạng mục | Kết quả hiện tại |
 |----------|------------------|
-| Unit test | 592 lượt chạy / 68 tệp XML (63 lớp test + 5 lớp lồng) — 0 lỗi |
-| Integration test | 29 test / 6 lớp (`PurchaseReceiveIT`, `LoanDaoIT`, `FineDaoIT`, `ReservationDaoIT`, `DocumentSearchIT`, `DeskServiceIT`) |
-| Phủ dòng / nhánh | 65,2 % / 56,0 % (unit: 3.833/5.883 dòng · 1.141/2.038 nhánh; ngưỡng 45 % / 35 %) |
+| Unit test | 604 lượt chạy / 69 tệp XML (64 lớp test + 5 lớp lồng) — 0 lỗi |
+| Integration test | 30 test / 6 lớp (`PurchaseReceiveIT`, `LoanDaoIT`, `FineDaoIT`, `ReservationDaoIT`, `DocumentSearchIT`, `DeskServiceIT`) |
+| Phủ dòng / nhánh | 65,3 % / 56,4 % (unit: 3.832/5.866 dòng · 1.159/2.056 nhánh; ngưỡng 45 % / 35 %) |
 | Checkstyle · SpotBugs · PMD | 0 vi phạm |
 
 IT tự bỏ qua khi thiếu `DB_IT_URL`; mỗi lớp IT tự tạo và xoá dữ liệu tiền tố `IT*`. CI (`.github/workflows/ci.yml`) chạy 6 job, có MariaDB service container và bước kiểm tra IT thật sự chạy (fail nếu báo cáo `tests="0"`).

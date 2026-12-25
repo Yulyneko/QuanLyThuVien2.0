@@ -564,6 +564,9 @@ td .badge, td .tag { vertical-align: middle; }
     border-color: #C6D8EC;
 }
 
+/* ---------- notifications ---------- */
+.notification-table tr.unread td { font-weight: 600; }
+
 /* ---------- pagination ---------- */
 .pager {
     display: flex;

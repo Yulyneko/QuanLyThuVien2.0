@@ -122,6 +122,8 @@ class DeskServiceTest {
                 new LoanDao.CopySnapshot(COPY_ID, DOCUMENT_ID, CopyStatus.RESERVED, LOAN_DAYS, 2)));
         when(loanDao.insert(connection, READER_ID, COPY_ID, TODAY, TODAY.plusDays(LOAN_DAYS)))
                 .thenReturn(LOAN_ID);
+        when(loanDao.documentOfReservation(connection, RESERVATION_ID))
+                .thenReturn(Optional.of(DOCUMENT_ID));
         when(loanDao.lockReservation(connection, RESERVATION_ID)).thenReturn(Optional.of(
                 new DeskDao.ReservedReservation(RESERVATION_ID, READER_ID, DOCUMENT_ID,
                         ReservationStatus.PENDING, CLOCK_NOW.plusHours(24))));
@@ -169,6 +171,20 @@ class DeskServiceTest {
             assertThat(reservation.getStateLabel()).isEqualTo("Sẵn sàng giao");
         });
         assertThat(view.isHasReadyReservation()).isTrue();
+    }
+
+    @Test
+    @DisplayName("lookup checks every pending reservation inside one transaction")
+    void deskLookup_MultipleReservations_UsesOneTransaction() throws Exception {
+        when(loanDao.pendingReservations(READER_ID))
+                .thenReturn(List.of(pending(null), pending(null)));
+
+        DeskView view = service.deskLookup(CODE);
+
+        assertThat(view.getReservations()).hasSize(2);
+        verify(loanDao).inTransaction(any());
+        verify(loanDao, org.mockito.Mockito.times(2))
+                .findCopyForHandover(connection, DOCUMENT_ID, false);
     }
 
     @Test
@@ -238,6 +254,8 @@ class DeskServiceTest {
 
         assertThat(loans).containsExactly(LOAN_ID);
         InOrder order = inOrder(loanDao);
+        order.verify(loanDao).documentOfReservation(connection, RESERVATION_ID);
+        order.verify(loanDao).lockDocument(connection, DOCUMENT_ID);
         order.verify(loanDao).lockReader(connection, READER_ID);
         order.verify(loanDao).lockReservation(connection, RESERVATION_ID);
         order.verify(loanDao).findCopyForHandover(connection, DOCUMENT_ID, true);
@@ -255,6 +273,9 @@ class DeskServiceTest {
     @Test
     @DisplayName("two ticked reservations are handed over in one transaction")
     void handoverReserved_TwoReservations_UsesOneTransaction() throws Exception {
+        when(loanDao.documentOfReservation(connection, SECOND_RESERVATION))
+                .thenReturn(Optional.of(SECOND_DOCUMENT));
+        when(loanDao.lockDocument(connection, SECOND_DOCUMENT)).thenReturn(Optional.of("BOOK"));
         when(loanDao.lockReservation(connection, SECOND_RESERVATION)).thenReturn(Optional.of(
                 new DeskDao.ReservedReservation(SECOND_RESERVATION, READER_ID, SECOND_DOCUMENT,
                         ReservationStatus.PENDING, null)));
@@ -295,6 +316,8 @@ class DeskServiceTest {
     @Test
     @DisplayName("a later reservation in the queue cannot jump ahead of the earliest one")
     void handoverReserved_LaterReservation_IsRejected() throws Exception {
+        when(loanDao.documentOfReservation(connection, SECOND_RESERVATION))
+                .thenReturn(Optional.of(DOCUMENT_ID));
         when(loanDao.lockReservation(connection, SECOND_RESERVATION)).thenReturn(Optional.of(
                 new DeskDao.ReservedReservation(SECOND_RESERVATION, READER_ID, DOCUMENT_ID,
                         ReservationStatus.PENDING, CLOCK_NOW.plusHours(24))));

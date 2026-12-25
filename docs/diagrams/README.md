@@ -1,6 +1,6 @@
 # Bộ biểu đồ — Hệ thống thư viện v4.1
 
-Nguồn nội dung: `QuanLyThuVien/docs/phan-tich-nghiep-vu-v4.md` (mục 3, 5, 7, 8, 10) và `schema.sql`. Bản v4.1 bỏ luồng `pickup_order`, dùng đặt trước + giữ 72h + mã độc giả tại quầy.
+Nguồn nội dung: đặc tả nghiệp vụ bản v4.1 (mục 3, 5, 7, 8, 10) và `src/main/resources/schema.sql`. Bản v4.1 bỏ luồng `pickup_order`, dùng đặt trước + giữ 72h + mã độc giả tại quầy.
 
 | Tệp | Nội dung | Kích thước PNG |
 |---|---|---|
@@ -9,7 +9,7 @@ Nguồn nội dung: `QuanLyThuVien/docs/phan-tich-nghiep-vu-v4.md` (mục 3, 5, 
 | `usecase-workflow.html` / `.png` | 28 use case, 5 lane, 6 chặng; UC-16 nhận sách đặt trước tại quầy, UC-18 hết hạn giữ, UC-19 huỷ đặt trước | 2480×2509 |
 | `activity-checkout.html` / `.png` | Luồng hoạt động giao sách đặt trước tại quầy: 4 lane (quầy, web+nghiệp vụ, CSDL, nhánh từ chối), 8 bước, khoá độc giả → khoá đặt trước/bản sao | 2480×1792 |
 | `sequence-checkout.html` / `.png` | Tuần tự `CheckoutServlet` → `DeskService.handoverReserved` → `JdbcDeskDao`/`JdbcLoanDao` → khoá độc giả → đặt trước → bản sao → commit | 2480×1799 |
-| `component.html` / `.png` | Thành phần N-Tier: trình duyệt, filter chain (Encoding→SecurityHeaders→Auth→NotificationBadge→Role→Csrf), JSP, servlet, lớp `service`, `Jdbc*Dao`, MariaDB (hình vẽ trước khi thêm `NotificationServlet`/`JdbcNotificationDao`/`SecurityHeadersFilter`/`NotificationBadgeFilter`; mã hiện tại: 17 servlet, 28 lớp trực tiếp trong `service`, 18 `Jdbc*Dao`, 6 filter) | 3000×1333 |
+| `component.html` / `.png` | Thành phần N-Tier: trình duyệt, filter chain (Encoding→SecurityHeaders→Auth→NotificationBadge→Role→Csrf), JSP, servlet, lớp `service`, `Jdbc*Dao`, MariaDB (hình vẽ trước khi thêm `NotificationServlet`/`JdbcNotificationDao`/`SecurityHeadersFilter`/`NotificationBadgeFilter`; mã hiện tại: 18 servlet, 28 lớp trực tiếp trong `service`, 18 `Jdbc*Dao`, 6 filter) | 3000×1333 |
 | `deployment.html` / `.png` | Triển khai: máy khách → Tomcat 8.5 (JDK 17, WAR, HikariCP) → MariaDB; nhánh CI dùng MariaDB service container | 2600×1720 |
 | `lifecycle-document-copy.html` / `.png` | `CopyStatus`: 8 trạng thái, bản `RESERVED` giao tại quầy cho đúng chủ | 2480×1182 |
 | `lifecycle-loan.html` / `.png` | `LoanStatus`: BORROWED → OVERDUE → PENDING_INSPECTION → RETURNED, nhánh LOST; phạt 0,5%/ngày, trần 100% | 2507×847 |
@@ -35,4 +35,4 @@ Các hình còn lại (`usecase-workflow`, `activity-checkout`, `sequence-checko
 
 - `meta.locale = vi` không có catalog của archify nên chrome của trình xem hiển thị tiếng Anh — không ảnh hưởng nội dung biểu đồ.
 - Bộ cũ (đã xoá): `lifecycle-pickup.*` — không còn khớp v4.1.
-- Bản sao đã đưa vào `QuanLyThuVien/docs/diagrams/` (cây NetBeans cũ, gitignore) để đồng bộ lên GitHub.
+- Thư mục `docs/diagrams/` trong repo này là bản chính thức duy nhất; cây `QuanLyThuVien/docs/diagrams/` của dự án NetBeans cũ đã xoá.

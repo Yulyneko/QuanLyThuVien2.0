@@ -47,6 +47,18 @@ public interface ReservationDao {
                                    LocalDateTime now) throws SQLException;
 
     /**
+     * Reads the document of a reservation without locking it, so the caller can
+     * take the document lock first and keep the locking order consistent.
+     *
+     * @param connection    transaction connection
+     * @param reservationId reservation primary key
+     * @return document id, or empty when the reservation does not exist
+     * @throws SQLException when the query fails
+     */
+    Optional<String> documentOfReservation(Connection connection, String reservationId)
+            throws SQLException;
+
+    /**
      * Locks one reservation row for a cancellation.
      *
      * @param connection    transaction connection
@@ -56,6 +68,16 @@ public interface ReservationDao {
      */
     Optional<ReservationSnapshot> lockById(Connection connection, String reservationId)
             throws SQLException;
+
+    /**
+     * Locks every document that has a pending reservation or a reserved copy,
+     * in document id order, at the start of the hold sweep.
+     *
+     * @param connection transaction connection
+     * @return number of document rows locked
+     * @throws SQLException when the query fails
+     */
+    int lockDocumentsForSweep(Connection connection) throws SQLException;
 
     /**
      * Locks the document row so concurrent placements on one title serialize.

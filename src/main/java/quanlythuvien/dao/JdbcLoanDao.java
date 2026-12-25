@@ -104,35 +104,7 @@ public class JdbcLoanDao implements LoanDao {
 
     @Override
     public <T> T inTransaction(Work<T> work) {
-        Objects.requireNonNull(work, "work");
-        try (Connection connection = connectionProvider.getConnection()) {
-            boolean committed = false;
-            boolean rolledBack = false;
-            try {
-                connection.setAutoCommit(false);
-                try {
-                    T result = work.run(connection);
-                    connection.commit();
-                    committed = true;
-                    return result;
-                } catch (SQLException e) {
-                    TransactionSupport.rollback(connection, e);
-                    rolledBack = true;
-                    throw new DataAccessException(TRANSACTION_FAILED, e);
-                } catch (RuntimeException e) {
-                    TransactionSupport.rollback(connection, e);
-                    rolledBack = true;
-                    throw e;
-                }
-            } finally {
-                if (!committed && !rolledBack) {
-                    TransactionSupport.rollbackQuietly(connection);
-                }
-                TransactionSupport.resetAutoCommit(connection);
-            }
-        } catch (SQLException e) {
-            throw new DataAccessException(TRANSACTION_FAILED, e);
-        }
+        return TransactionSupport.inTransaction(connectionProvider, TRANSACTION_FAILED, work::run);
     }
 
     @Override
@@ -282,7 +254,7 @@ public class JdbcLoanDao implements LoanDao {
 
     @Override
     public long countAvailableCopies(Connection connection, String documentId) throws SQLException {
-        return reservationDao.countAvailableCopies(connection, documentId);
+        return CopyAvailability.countAvailable(connection, documentId);
     }
 
     @Override

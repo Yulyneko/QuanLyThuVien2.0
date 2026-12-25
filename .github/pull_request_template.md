@@ -18,10 +18,10 @@
 ## Checklist chất lượng (bắt buộc)
 
 - [ ] Đã có kế hoạch/thiết kế hoặc mô tả thay đổi trước khi code
-- [ ] Có test cho logic mới; `mvn test` pass local
-- [ ] `mvn validate checkstyle:check` sạch
-- [ ] `mvn spotbugs:check pmd:check` sạch (hoặc có suppression kèm lý do)
-- [ ] Coverage không giảm; `mvn verify` pass
+- [ ] Có test cho logic mới; `.\mvnw.cmd -B test` pass local
+- [ ] `.\mvnw.cmd -B validate checkstyle:check` sạch
+- [ ] `.\mvnw.cmd -B spotbugs:check pmd:check` sạch (hoặc có suppression kèm lý do)
+- [ ] Coverage không giảm; `.\mvnw.cmd -B verify` pass
 - [ ] Không tự merge; đã nhờ người review
 
 ## Kiểm chứng (evidence)
@@ -29,7 +29,7 @@
 <!-- Dán output ngắn hoặc mô tả cách bạn đã chạy thử -->
 
 ```
-mvn clean verify
+.\mvnw.cmd -B clean verify
 # kết quả: BUILD SUCCESS / ...
 ```
 

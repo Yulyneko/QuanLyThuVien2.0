@@ -1,5 +1,7 @@
 # Quản lý thư viện — Kế hoạch triển khai web JSP/Servlet
 
+> **Tài liệu lịch sử (04/12/2026).** Kế hoạch triển khai ban đầu, giữ lại làm hồ sơ; các bước bên dưới đã được thực hiện và nhiều chi tiết đã đổi. Trạng thái hiện tại: xem `README.md` và `docs/bao-cao.md`. Khác biệt chính: test DB dùng MariaDB thật qua `DB_IT_URL` (profile `it`, không Testcontainers); đăng nhập bằng mã độc giả 8 ký tự thay QR; schema hiện có 1 view (`v_copy_location`) và 1 procedure (`sp_unlock_expired_accounts`); build dùng `.\mvnw.cmd`; hiện có 592 unit test + 29 IT, phủ 65,2 % dòng / 56,0 % nhánh (unit).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Dựng web app JSP/Servlet chạy trên Tomcat 9, đủ 5 module theo đề bài giảng viên và tài liệu v4.1, qua toàn bộ gate Maven.

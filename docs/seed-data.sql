@@ -583,7 +583,7 @@ INSERT INTO document_copy (id, barcode, document_id, slot_id, status, acquired_d
 ('CP020', 'BC-000020', 'DOC005', 'Z3-K01-D01-O02', 'AVAILABLE',           '2026-11-01', NULL),
 ('CP021', 'BC-000021', 'DOC008', 'Z1-K01-D03-O01', 'ON_LOAN',             '2025-03-01', NULL),
 ('CP022', 'BC-000022', 'DOC008', 'Z1-K01-D03-O02', 'ON_LOAN',             '2025-03-01', NULL),
-('CP023', 'BC-000023', 'DOC009', 'Z1-K01-D03-O03', 'AVAILABLE',           '2025-09-01', NULL),
+('CP023', 'BC-000023', 'DOC009', 'Z1-K01-D03-O03', 'RESERVED',            '2025-09-01', NULL),
 ('CP024', 'BC-000024', 'DOC009', 'Z1-K01-D03-O04', 'AVAILABLE',           '2025-09-01', NULL),
 ('CP025', 'BC-000025', 'DOC010', 'Z2-K02-D01-O01', 'AVAILABLE',           '2025-06-01', NULL),
 ('CP027', 'BC-000027', 'DOC007', 'Z2-K01-D01-O01', 'AVAILABLE',           '2025-10-01', NULL),

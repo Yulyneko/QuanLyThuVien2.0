@@ -21,12 +21,14 @@ import java.util.Set;
  * Reservation queue and 72-hour hold rules.
  * <p>
  * {@link #place} locks the document row before counting copies, so two readers
- * cannot both slip past the availability check. {@link #expireHolds} runs the
- * reconciliation statements with the injected {@link ClockProvider}: overdue
- * holds become {@code EXPIRED}, excess {@code RESERVED} copies are released,
- * the oldest open reservation of a document with a ready copy receives a
- * 72-hour deadline, and the following reservation takes over when that
- * deadline passes. Both passes use the same clock and are idempotent.
+ * cannot both slip past the availability check. {@link #cancel} and
+ * {@link #expireHolds} also take the document lock first, then the reservation
+ * and copy rows, so every flow follows the same lock order. {@link #expireHolds}
+ * runs the reconciliation statements with the injected {@link ClockProvider}:
+ * overdue holds become {@code EXPIRED}, excess {@code RESERVED} copies are
+ * released, the oldest open reservation of a document with a ready copy
+ * receives a 72-hour deadline, and the following reservation takes over when
+ * that deadline passes. Both passes use the same clock and are idempotent.
  * </p>
  */
 public final class ReservationService {
@@ -104,6 +106,9 @@ public final class ReservationService {
         String id = requiredText(reservationId, "Mã đặt trước không được để trống");
         String actor = requiredText(actorId, "Mã người dùng không được để trống");
         reservationDao.inTransaction(connection -> {
+            String documentId = reservationDao.documentOfReservation(connection, id)
+                    .orElseThrow(() -> new LibraryException("Không tìm thấy đặt trước"));
+            reservationDao.lockDocument(connection, documentId);
             ReservationDao.ReservationSnapshot snapshot =
                     reservationDao.lockById(connection, id)
                             .orElseThrow(() -> new LibraryException("Không tìm thấy đặt trước"));
@@ -129,6 +134,7 @@ public final class ReservationService {
      */
     public int expireHolds() {
         int expired = reservationDao.inTransaction(connection -> {
+            reservationDao.lockDocumentsForSweep(connection);
             LocalDateTime now = clock.localDateTime();
             int expiredCount = reservationDao.expireDue(connection, now);
             reservationDao.releaseExcessReservedCopies(connection);

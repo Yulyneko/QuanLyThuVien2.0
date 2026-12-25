@@ -119,36 +119,8 @@ public final class JdbcPurchaseOrderDao implements PurchaseOrderDao {
 
     @Override
     public <T> T inTransaction(Work<T> work) {
-        Objects.requireNonNull(work, "work");
-        try (Connection connection = connectionProvider.getConnection()) {
-            boolean committed = false;
-            boolean rolledBack = false;
-            try {
-                connection.setAutoCommit(false);
-                try {
-                    T result = work.run(connection);
-                    connection.commit();
-                    committed = true;
-                    return result;
-                } catch (SQLException e) {
-                    TransactionSupport.rollback(connection, e);
-                    rolledBack = true;
-                    throw new DataAccessException(TRANSACTION_FAILED, e);
-                } catch (RuntimeException e) {
-                    TransactionSupport.rollback(connection, e);
-                    rolledBack = true;
-                    throw e;
-                }
-            } finally {
-                if (!committed && !rolledBack) {
-                    TransactionSupport.rollbackQuietly(connection);
-                }
-                resetAuditActor(connection);
-                TransactionSupport.resetAutoCommit(connection);
-            }
-        } catch (SQLException e) {
-            throw new DataAccessException(TRANSACTION_FAILED, e);
-        }
+        return TransactionSupport.inTransaction(connectionProvider, TRANSACTION_FAILED,
+                work::run, JdbcPurchaseOrderDao::resetAuditActor);
     }
 
     @Override

@@ -404,6 +404,94 @@ class DeskServiceIT {
         }
     }
 
+    @Test
+    @DisplayName("giao sach, huy va tra cung luc voi quet het han: khong deadlock, bat bien duoc giu")
+    void handoverCancelReturnSweep_ConcurrentOnOneDocument_StayConsistent() throws Exception {
+        String codeOne = codes.getOrCreate(READER_ONE);
+        String codeTwo = codes.getOrCreate(READER_TWO);
+        String codeThree = codes.getOrCreate(READER_THREE);
+        ReservationService reservations = new ReservationService(
+                new JdbcReservationDao(dataSource::getConnection), ClockProvider.of(FIXED_CLOCK));
+        try (Connection connection = dataSource.getConnection()) {
+            execute(connection, "UPDATE document_copy SET document_id = ? WHERE id = ?",
+                    BOOK_ONE, COPY_TWO);
+        }
+        LocalDateTime holdUntil = TODAY.plusDays(1).atTime(10, 0);
+        for (int round = 0; round < 25; round++) {
+            resetConcurrentRound();
+            try (Connection connection = dataSource.getConnection()) {
+                execute(connection, "INSERT INTO reservation "
+                                + "(id, reader_id, document_id, reservation_date, "
+                                + "hold_expires_at, status) VALUES (?, ?, ?, ?, ?, 'PENDING')",
+                        RES_ONE, READER_ONE, BOOK_ONE,
+                        LocalDateTime.of(2026, 12, 11, 9, 0), holdUntil);
+                execute(connection, "UPDATE document_copy SET status = 'RESERVED' WHERE id = ?",
+                        COPY_TWO);
+            }
+            String loanId = desk.borrowAtDesk(codeThree, COPY_ONE, LIBRARIAN);
+            try (Connection connection = dataSource.getConnection()) {
+                execute(connection, "INSERT INTO reservation "
+                                + "(id, reader_id, document_id, reservation_date, "
+                                + "hold_expires_at, status) VALUES (?, ?, ?, ?, NULL, 'PENDING')",
+                        RES_TWO, READER_TWO, BOOK_ONE, LocalDateTime.of(2026, 12, 11, 10, 0));
+            }
+            CyclicBarrier barrier = new CyclicBarrier(4);
+            ExecutorService pool = Executors.newFixedThreadPool(4);
+            try {
+                Future<Boolean> handover = pool.submit(() -> {
+                    barrier.await(20, TimeUnit.SECONDS);
+                    desk.handoverReserved(codeOne, List.of(RES_ONE), LIBRARIAN);
+                    return true;
+                });
+                Future<Boolean> cancel = pool.submit(() -> {
+                    barrier.await(20, TimeUnit.SECONDS);
+                    reservations.cancel(RES_TWO, READER_TWO);
+                    return true;
+                });
+                Future<Boolean> returned = pool.submit(() -> {
+                    barrier.await(20, TimeUnit.SECONDS);
+                    desk.returnAtDesk(codeThree, loanId, null, LIBRARIAN);
+                    return true;
+                });
+                Future<Integer> sweep = pool.submit(() -> {
+                    barrier.await(20, TimeUnit.SECONDS);
+                    return reservations.expireHolds();
+                });
+                assertThat(List.of(handover.get(30, TimeUnit.SECONDS),
+                        cancel.get(30, TimeUnit.SECONDS),
+                        returned.get(30, TimeUnit.SECONDS))).containsOnly(true);
+                assertThat(sweep.get(30, TimeUnit.SECONDS)).isNotNull();
+            } finally {
+                pool.shutdownNow();
+            }
+            try (Connection connection = dataSource.getConnection()) {
+                assertThat(reservationStatus(connection, RES_ONE)).isEqualTo("FULFILLED");
+                assertThat(reservationStatus(connection, RES_TWO)).isEqualTo("CANCELLED");
+                assertThat(loanStatus(connection, loanId)).isEqualTo("RETURNED");
+                assertThat(List.of(copyStatus(connection, COPY_ONE),
+                        copyStatus(connection, COPY_TWO)))
+                        .containsExactlyInAnyOrder("ON_LOAN", "AVAILABLE");
+                assertThat(count(connection, "SELECT COUNT(*) FROM reservation "
+                        + "WHERE document_id = ? AND status = 'PENDING'", BOOK_ONE)).isZero();
+                assertThat(count(connection, "SELECT COUNT(*) FROM document_copy "
+                        + "WHERE document_id = ? AND status = 'RESERVED'", BOOK_ONE)).isZero();
+            }
+        }
+    }
+
+    private void resetConcurrentRound() throws SQLException {
+        try (Connection connection = dataSource.getConnection()) {
+            execute(connection, "DELETE FROM fine_record WHERE loan_id IN "
+                    + "(SELECT id FROM loan WHERE copy_id IN (?, ?))", COPY_ONE, COPY_TWO);
+            execute(connection, "DELETE FROM loan WHERE copy_id IN (?, ?)", COPY_ONE, COPY_TWO);
+            execute(connection, "DELETE FROM reservation WHERE id IN (?, ?)", RES_ONE, RES_TWO);
+            execute(connection, "SET @skip_loan_triggers = 1");
+            execute(connection, "UPDATE document_copy SET status = 'AVAILABLE' "
+                    + "WHERE id IN (?, ?)", COPY_ONE, COPY_TWO);
+            execute(connection, "SET @skip_loan_triggers = 0");
+        }
+    }
+
     private boolean attemptReturn(String code, String loanId, CyclicBarrier barrier)
             throws Exception {
         barrier.await(20, TimeUnit.SECONDS);

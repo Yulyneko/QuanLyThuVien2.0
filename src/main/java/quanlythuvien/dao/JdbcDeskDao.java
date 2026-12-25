@@ -21,6 +21,9 @@ import java.util.Optional;
  */
 public class JdbcDeskDao extends JdbcLoanDao implements DeskDao {
 
+    private static final String DOCUMENT_OF_RESERVATION =
+            "SELECT document_id FROM reservation WHERE id = ?";
+
     private static final String LOCK_RESERVATION =
             "SELECT id, reader_id, document_id, status, hold_expires_at "
                     + "FROM reservation WHERE id = ? FOR UPDATE";
@@ -48,6 +51,17 @@ public class JdbcDeskDao extends JdbcLoanDao implements DeskDao {
     public JdbcDeskDao(ConnectionProvider connectionProvider, ReservationDao reservationDao) {
         super(connectionProvider, reservationDao);
         this.reservations = Objects.requireNonNull(reservationDao, "reservationDao");
+    }
+
+    @Override
+    public Optional<String> documentOfReservation(Connection connection, String reservationId)
+            throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(DOCUMENT_OF_RESERVATION)) {
+            statement.setString(1, reservationId);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                return resultSet.next() ? Optional.of(resultSet.getString(1)) : Optional.empty();
+            }
+        }
     }
 
     @Override

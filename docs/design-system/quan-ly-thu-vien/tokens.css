@@ -1,41 +1,55 @@
-/* Design Tokens - Auto-generated */
-/* Do not edit directly - modify tokens.json instead */
-
-/* === PRIMITIVES === */
-:root {
-
-}
+/* Design Tokens - Quan Ly Thu Vien (light mode)
+   Nguon su that cho giao dien dang chay: src/main/webapp/assets/css/theme.css.
+   Chi dung font ho tro day du tieng Viet, khong tai web font / Google Fonts. */
 
 /* === SEMANTIC === */
 :root {
-  --color-primary: #D97706;
-  --color-on-primary: #000000;
-  --color-secondary: #F59E0B;
-  --color-on-secondary: #0F172A;
-  --color-accent: #2563EB;
-  --color-on-accent: #FFFFFF;
+  --color-primary: #9A3412;
+  --color-on-primary: #FFFFFF;
+  --color-accent: #1E4F3C;
   --color-background: #FFFBEB;
-  --color-foreground: #0F172A;
   --color-card: #FFFFFF;
-  --color-card-foreground: #0F172A;
-  --color-muted: #FCF6F0;
-  --color-muted-foreground: #475569;
-  --color-border: #FAEEE1;
-  --color-destructive: #DC2626;
+  --color-foreground: #1F1A14;
+  --color-muted-foreground: #5A4E3F;
+  --color-border: #E7DBC4;
+  --color-destructive: #991B1B;
   --color-on-destructive: #FFFFFF;
-  --color-ring: #D97706;
-  --font-heading: Georgia, "Times New Roman", serif;
-  --font-body: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
-  --space-xs: 4px;
-  --space-sm: 8px;
-  --space-md: 16px;
-  --space-lg: 24px;
-  --space-xl: 32px;
-  --space-2xl: 48px;
-  --space-3xl: 64px;
-}
+  --color-ring: #9A3412;
 
-/* === COMPONENTS === */
-:root {
+  /* reading-room extensions (theme.css) */
+  --ink: var(--color-foreground);
+  --ink-muted: var(--color-muted-foreground);
+  --paper: var(--color-background);
+  --surface: var(--color-card);
+  --surface-tint: #FDF6E7;
+  --line: var(--color-border);
+  --line-strong: #D8C6A4;
+  --mahogany: var(--color-primary);
+  --mahogany-deep: #7C2D12;
+  --brass: #8A6A1F;
+  --brass-light: #C9A227;
+  --green: var(--color-accent);
+  --danger: var(--color-destructive);
 
+  --font-display: Cambria, "Times New Roman", "Segoe UI", Arial, serif;
+  --font-body: "Segoe UI", Tahoma, Verdana, Arial, sans-serif;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  --radius-sm: 3px;
+  --radius: 6px;
+  --radius-lg: 10px;
+
+  --shadow-sm: 0 1px 2px rgba(63, 43, 20, .08);
+  --shadow: 0 2px 10px rgba(63, 43, 20, .08);
+  --shadow-lg: 0 12px 32px rgba(63, 43, 20, .14);
+  --ring: 0 0 0 3px rgba(154, 52, 18, .28);
+  --ease: cubic-bezier(.2, .7, .3, 1);
 }

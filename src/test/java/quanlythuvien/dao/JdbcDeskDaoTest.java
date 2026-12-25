@@ -43,6 +43,20 @@ class JdbcDeskDaoTest {
     }
 
     @Test
+    @DisplayName("documentOfReservation reads the document without locking the reservation")
+    void documentOfReservation_ReadsDocumentWithoutLock() throws Exception {
+        resultSet.sequence("next", true);
+        resultSet.result("getString", "DOC1");
+
+        Optional<String> document = dao.documentOfReservation(
+                connection.proxy(Connection.class), "R00000001");
+
+        assertThat(document).contains("DOC1");
+        assertThat(preparedSql()).containsExactly("SELECT document_id FROM reservation WHERE id = ?");
+        assertThat(statement.calls("setString").get(0)).containsExactly(1, "R00000001");
+    }
+
+    @Test
     @DisplayName("lockReservation reads the reservation with its hold deadline")
     void lockReservation_ReadsRowForUpdate() throws Exception {
         resultSet.sequence("next", true);

@@ -18,20 +18,31 @@
         <p class="empty">Bạn chưa có thông báo nào.</p>
     </c:when>
     <c:otherwise>
-        <table>
+        <table class="notification-table">
             <thead>
             <tr>
                 <th scope="col">Thời gian</th>
                 <th scope="col">Tiêu đề</th>
                 <th scope="col">Nội dung</th>
+                <th scope="col">Trạng thái</th>
             </tr>
             </thead>
             <tbody>
             <c:forEach var="item" items="${notifications}">
-                <tr>
+                <tr class="${item.read ? '' : 'unread'}">
                     <td><c:out value="${item.createdAt}"/></td>
                     <td><c:out value="${item.title}"/></td>
                     <td><c:out value="${item.message}"/></td>
+                    <td>
+                        <c:choose>
+                            <c:when test="${item.read}">
+                                <span class="badge">Đã đọc</span>
+                            </c:when>
+                            <c:otherwise>
+                                <span class="badge warn">Chưa đọc</span>
+                            </c:otherwise>
+                        </c:choose>
+                    </td>
                 </tr>
             </c:forEach>
             </tbody>

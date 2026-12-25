@@ -1,5 +1,7 @@
 # Thiết kế: Quản lý thư viện — web JSP/Servlet, solo 2 tuần
 
+> **Tài liệu lịch sử (04/12/2026).** Đây là thiết kế ban đầu, giữ lại làm hồ sơ quá trình; phần triển khai đã thay đổi so với bên dưới. Trạng thái hiện tại: xem `README.md` và `docs/bao-cao.md`. Tóm tắt khác biệt: schema 27 bảng, 1 view (`v_copy_location`), 1 procedure (`sp_unlock_expired_accounts`), 12 trigger, 22 `CHECK`, 34 khoá ngoại; đăng nhập bằng mã độc giả 8 ký tự thay cho QR token; integration test chạy trên MariaDB thật qua `DB_IT_URL` (profile `it`, không dùng Testcontainers); build dùng `.\mvnw.cmd`; hiện có 592 unit test + 29 IT, phủ 65,2 % dòng / 56,0 % nhánh (unit).
+
 - Ngày: 04/12/2026
 - Trạng thái: đã duyệt (04/12/2026) — người dùng chốt "thoả yêu cầu giảng viên + rules"; lịch 3 tuần, ưu tiên xong sớm
 - Phạm vi: toàn bộ đồ án (thay phân công 5 người), hướng A — đủ 5 module

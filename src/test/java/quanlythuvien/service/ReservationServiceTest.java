@@ -172,6 +172,7 @@ class ReservationServiceTest {
 
         assertThat(expired).isEqualTo(3);
         InOrder order = inOrder(reservationDao);
+        order.verify(reservationDao).lockDocumentsForSweep(connection);
         order.verify(reservationDao).expireDue(connection, CLOCK_NOW);
         order.verify(reservationDao).releaseExcessReservedCopies(connection);
         order.verify(reservationDao).assignHolds(connection, HOLD_UNTIL);
@@ -192,19 +193,27 @@ class ReservationServiceTest {
     @Test
     @DisplayName("the owning reader can cancel a PENDING reservation")
     void cancel_ByOwner_CancelsPendingHold() throws Exception {
+        when(reservationDao.documentOfReservation(connection, RESERVATION_ID))
+                .thenReturn(Optional.of(DOCUMENT_ID));
         when(reservationDao.lockById(connection, RESERVATION_ID))
                 .thenReturn(Optional.of(pendingSnapshot(READER_ID)));
         when(reservationDao.cancel(connection, RESERVATION_ID)).thenReturn(1);
 
         service.cancel(RESERVATION_ID, READER_ID);
 
-        verify(reservationDao).cancel(connection, RESERVATION_ID);
-        verify(reservationDao).releaseReservedCopies(connection, DOCUMENT_ID);
+        InOrder order = inOrder(reservationDao);
+        order.verify(reservationDao).documentOfReservation(connection, RESERVATION_ID);
+        order.verify(reservationDao).lockDocument(connection, DOCUMENT_ID);
+        order.verify(reservationDao).lockById(connection, RESERVATION_ID);
+        order.verify(reservationDao).cancel(connection, RESERVATION_ID);
+        order.verify(reservationDao).releaseReservedCopies(connection, DOCUMENT_ID);
     }
 
     @Test
     @DisplayName("a reader cannot cancel another reader's reservation")
     void cancel_ByAnotherReader_IsRejected() throws Exception {
+        when(reservationDao.documentOfReservation(connection, RESERVATION_ID))
+                .thenReturn(Optional.of(DOCUMENT_ID));
         when(reservationDao.lockById(connection, RESERVATION_ID))
                 .thenReturn(Optional.of(pendingSnapshot(READER_ID)));
         when(reservationDao.findRole(connection, OTHER_READER)).thenReturn(Optional.of("READER"));
@@ -219,6 +228,8 @@ class ReservationServiceTest {
     @Test
     @DisplayName("a librarian can cancel another reader's PENDING reservation")
     void cancel_ByLibrarian_CancelsAnyPendingHold() throws Exception {
+        when(reservationDao.documentOfReservation(connection, RESERVATION_ID))
+                .thenReturn(Optional.of(DOCUMENT_ID));
         when(reservationDao.lockById(connection, RESERVATION_ID))
                 .thenReturn(Optional.of(pendingSnapshot(READER_ID)));
         when(reservationDao.findRole(connection, LIBRARIAN_ID)).thenReturn(Optional.of("LIBRARIAN"));
@@ -232,6 +243,8 @@ class ReservationServiceTest {
     @Test
     @DisplayName("only a PENDING reservation can be cancelled")
     void cancel_NonPending_IsRejected() throws Exception {
+        when(reservationDao.documentOfReservation(connection, RESERVATION_ID))
+                .thenReturn(Optional.of(DOCUMENT_ID));
         when(reservationDao.lockById(connection, RESERVATION_ID))
                 .thenReturn(Optional.of(new ReservationDao.ReservationSnapshot(
                         RESERVATION_ID, READER_ID, DOCUMENT_ID, ReservationStatus.EXPIRED)));
@@ -246,11 +259,14 @@ class ReservationServiceTest {
     @Test
     @DisplayName("cancelling an unknown reservation is rejected")
     void cancel_WithUnknownReservation_Throws() throws Exception {
-        when(reservationDao.lockById(connection, RESERVATION_ID)).thenReturn(Optional.empty());
+        when(reservationDao.documentOfReservation(connection, RESERVATION_ID))
+                .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.cancel(RESERVATION_ID, READER_ID))
                 .isInstanceOf(LibraryException.class)
                 .hasMessage("Không tìm thấy đặt trước");
+        verify(reservationDao, never()).lockDocument(any(), anyString());
+        verify(reservationDao, never()).lockById(any(), anyString());
     }
 
     @Test

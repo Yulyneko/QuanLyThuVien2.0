@@ -1,8 +1,9 @@
 # Bộ dữ liệu kiểm thử
 
-Tài liệu này liệt kê 14 ca kiểm thử chính của đồ án, dữ liệu đầu vào, kết quả
-kỳ vọng và kết quả thực tế. Các ca `TC-IT-*` chạy trên MariaDB thật qua
-`DB_IT_URL`; hai ca cuối là unit test thuần.
+Tài liệu này liệt kê 14 ca kiểm thử chính của đồ án (trích chọn từ 604 unit
+test và 30 integration test), dữ liệu đầu vào, kết quả kỳ vọng và kết quả thực
+tế. Các ca `TC-IT-*` chạy trên MariaDB thật qua `DB_IT_URL`; hai ca `TC-UT-*`
+cuối là unit test thuần.
 
 ## Cách chạy
 
@@ -32,10 +33,10 @@ không đụng `LIB1`, `DOC1`, `CP1`, `CP2`.
 | TC-IT-08 | `FineDaoIT.waive_RequiresAdminAndReason` | Miễn phạt với lý do rỗng, với LIBRARIAN, rồi ADMIN có lý do | Hai lần đầu bị từ chối; lần ADMIN ghi `waived_by/waived_at/waived_reason` và đúng 1 dòng audit `FINE_WAIVED` | PASS |
 | TC-IT-09 | `ReservationDaoIT.place_OnEbook_IsRejected` | Đặt trước tài liệu `ITREDOC1` loại `EBOOK` | `LibraryException` chứa "điện tử"; không có dòng `reservation` nào | PASS |
 | TC-IT-10 | `ReservationDaoIT.expiredHold_ExpiresAndNextReaderGetsTheCopy` | Hold của độc giả 1 hết hạn, độc giả 2 chờ sau; chạy `expireHolds()` rồi checkout độc giả 2 | Hold 1 `EXPIRED`, hold 2 được cấp hạn mới, checkout thành công, đặt trước 2 `FULFILLED`, bản sao `ON_LOAN` | PASS |
-| TC-IT-13 | `DeskServiceIT.handoverReserved_CreatesLoanAndFulfilsReservation` và `returnAtDesk_HeavilyDamaged_RecordsDamageFine` | Đặt trước `PENDING`, bản sao `RESERVED`; sau đó trả với hỏng nặng | Tạo phiếu, đặt trước `FULFILLED`, bản sao `ON_LOAN`; trả sinh phạt 50 % | PASS |
-| TC-IT-14 | `DeskServiceIT.borrowAtDesk_AvailableCopy_CreatesLoan` và `borrowAtDesk_UnavailableCopy_IsRejected` | Bản sao `AVAILABLE`; sau đó mượn lại chính bản sao đã cho mượn | Tạo phiếu, bản sao `ON_LOAN`; lần hai bị từ chối "không sẵn sàng", vẫn 1 phiếu | PASS |
-| TC-UT-11 | `ProcurementServiceTest.createDraft_PriceAboveCap_Rejected` và `createDraft_QuantityAboveCap_Rejected` | Đơn giá 100.000.000đ; số lượng 10.000 | Cả hai bị `LibraryException`; không gọi `insertOrder` | PASS |
-| TC-UT-12 | `PurchaseWebTest.readItems_AtCap_IsAccepted` và `readItems_OverCap_IsRejected` | Form 50 dòng và 51 dòng | 50 dòng được nhận; 51 dòng bị `LibraryException` chứa "50" | PASS |
+| TC-IT-11 | `DeskServiceIT.handoverReserved_CreatesLoanAndFulfilsReservation` và `returnAtDesk_HeavilyDamaged_RecordsDamageFine` | Đặt trước `PENDING`, bản sao `RESERVED`; sau đó trả với hỏng nặng | Tạo phiếu, đặt trước `FULFILLED`, bản sao `ON_LOAN`; trả sinh phạt 50 % | PASS |
+| TC-IT-12 | `DeskServiceIT.borrowAtDesk_AvailableCopy_CreatesLoan` và `borrowAtDesk_UnavailableCopy_IsRejected` | Bản sao `AVAILABLE`; sau đó mượn lại chính bản sao đã cho mượn | Tạo phiếu, bản sao `ON_LOAN`; lần hai bị từ chối "không sẵn sàng", vẫn 1 phiếu | PASS |
+| TC-UT-01 | `ProcurementServiceTest.createDraft_PriceAboveCap_Rejected` và `createDraft_QuantityAboveCap_Rejected` | Đơn giá 100.000.000đ; số lượng 10.000 | Cả hai bị `LibraryException`; không gọi `insertOrder` | PASS |
+| TC-UT-02 | `PurchaseWebTest.readItems_AtCap_IsAccepted` và `readItems_OverCap_IsRejected` | Form 50 dòng và 51 dòng | 50 dòng được nhận; 51 dòng bị `LibraryException` chứa "50" | PASS |
 
 ## Ghi chú dữ liệu
 
@@ -55,9 +56,11 @@ không đụng `LIB1`, `DOC1`, `CP1`, `CP2`.
   bằng tiếng Việt có dấu, biên soạn dựa trên nguồn giới thiệu sách (Tiki,
   Open Library, Wikipedia) chứ không chép nguyên văn.
 - `R001` (`P002`/`DOC009`, `PENDING`, `hold_expires_at = NULL`) được dựng sẵn
-  trong seed vì `ReservationService.place` từ chối khi tài liệu còn bản sẵn;
-  `DOC009` có `CP023` và `CP024` đều `AVAILABLE`. `DeskService.borrowAtDesk`
-  không kiểm tra hàng chờ đặt trước, nên demo phải giao `R001` trước khi cho
-  mượn `CP024`.
+  trong seed ở trạng thái hợp lệ sau một lần trả: `DOC009` có `CP023` là
+  `RESERVED` cho hàng chờ và `CP024` là `AVAILABLE`, nên `RESERVED` (1) ≤
+  `PENDING` (1). Demo giao `R001` ở Bước 3: vì chưa có hạn giữ, hệ thống chọn
+  bản `AVAILABLE` là `CP024` rồi thả `CP023` về `AVAILABLE`; Bước 4 mượn trực
+  tiếp `CP023`, và `LoanRules.requireWalkInAvailable` vẫn chặn mượn chen hàng
+  khi tài liệu còn đặt trước chưa có bản `RESERVED`.
 - `acquired_date` của bản sao nhận hàng qua giao diện vẫn để trống, cần đổi chữ ký
   `CopyDao` ở 3 tầng — hạn chế đã ghi ở mục 7 của báo cáo.

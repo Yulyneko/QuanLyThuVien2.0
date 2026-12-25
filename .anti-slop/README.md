@@ -11,7 +11,7 @@
 | 3 | Plan Before Build | `.github/pull_request_template.md` + `docs/` |
 | 4 | Don't Over-Plan | ADR ngắn; không bắt buộc spec dài |
 | 5 | Align Visually | `docs/diagrams/*.puml` (class, ERD) và `docs/diagrams/*.html` (lifecycle, usecase) |
-| 6 | Let Agents Test | JUnit 5 + Mockito + Testcontainers (`src/test/`) |
+| 6 | Let Agents Test | JUnit 5 + Mockito (unit) + MariaDB thật qua `DB_IT_URL` (`src/test/`, profile `it`) |
 | 7 | Fight Slop with Lint | `checkstyle.xml`, `spotbugs-exclude.xml`, `pmd-ruleset.xml` |
 | 8 | Slop as Deliberate Tool | Chỉ prototype ngoài `src/`; không merge vào `main` |
 | 9 | Let Models Experiment | Chưa bật feature flag – ghi chú nếu thêm |
@@ -21,11 +21,11 @@
 
 ## Lệnh nhanh
 
-```bash
-mvn validate checkstyle:check      # lint nhanh
-mvn spotbugs:check pmd:check       # phân tích tĩnh
-mvn verify                         # full gate (test + coverage + package)
-mvn org.owasp:dependency-check-maven:check  # bảo mật dependency
+```powershell
+.\mvnw.cmd -B validate checkstyle:check      # lint nhanh
+.\mvnw.cmd -B spotbugs:check pmd:check       # phân tích tĩnh
+.\mvnw.cmd -B verify                         # full gate (test + coverage + package)
+.\mvnw.cmd -B org.owasp:dependency-check-maven:check  # bảo mật dependency
 ```
 
 ## Ngưỡng chất lượng

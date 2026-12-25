@@ -1,18 +1,12 @@
 # Design System Master File
 
-> **LOGIC:** When building a specific page, first check `design-system/pages/[page-name].md`.
-> If that file exists, its rules **override** this Master file.
-> If not, strictly follow the rules below.
-
----
+> **Nguồn sự thật:** `src/main/webapp/assets/css/theme.css` (biến CSS và thành phần đang chạy).
+> `tokens.css` và `tokens.json` phản chiếu các token của tệp đó; nếu lệch, sửa theo `theme.css`.
 
 **Project:** Quan Ly Thu Vien
-**Generated:** 2026-12-14 10:31:20
-**Category:** Bookmark & Read-Later
-**Token files:** `tokens.json` (W3C Design Tokens Community Group JSON).
-**CSS variables:** `tokens.css` (`:root` custom properties).
-Token files are master-level only; `--page` overrides do not emit tokens.
-**Design Dials:** Density 7/10 (Standard)
+**Category:** Thư viện — phòng đọc (reading-room theme)
+**CSS variables:** `tokens.css` (`:root` custom properties)
+**Token files:** `tokens.json` (W3C Design Tokens Community Group JSON)
 
 ---
 
@@ -22,111 +16,95 @@ Token files are master-level only; `--page` overrides do not emit tokens.
 
 | Role | Hex | CSS Variable |
 |------|-----|--------------|
-| Primary | `#D97706` | `--color-primary` |
-| On Primary | `#000000` | `--color-on-primary` |
-| Secondary | `#F59E0B` | `--color-secondary` |
-| On Secondary | `#0F172A` | `--color-on-secondary` |
-| Accent/CTA | `#2563EB` | `--color-accent` |
-| On Accent/CTA | `#FFFFFF` | `--color-on-accent` |
-| Background | `#FFFBEB` | `--color-background` |
-| Foreground | `#0F172A` | `--color-foreground` |
+| Primary (mahogany) | `#9A3412` | `--color-primary` |
+| On Primary | `#FFFFFF` | `--color-on-primary` |
+| Accent (xanh thư viện) | `#1E4F3C` | `--color-accent` |
+| Background (giấy ngà) | `#FFFBEB` | `--color-background` |
 | Card | `#FFFFFF` | `--color-card` |
-| Card Foreground | `#0F172A` | `--color-card-foreground` |
-| Muted | `#FCF6F0` | `--color-muted` |
-| Muted Foreground | `#475569` | `--color-muted-foreground` |
-| Border | `#FAEEE1` | `--color-border` |
-| Destructive | `#DC2626` | `--color-destructive` |
+| Foreground (mực) | `#1F1A14` | `--color-foreground` |
+| Muted Foreground | `#5A4E3F` | `--color-muted-foreground` |
+| Border | `#E7DBC4` | `--color-border` |
+| Destructive | `#991B1B` | `--color-destructive` |
 | On Destructive | `#FFFFFF` | `--color-on-destructive` |
-| Ring | `#D97706` | `--color-ring` |
+| Ring | `#9A3412` | `--color-ring` |
 
-**Color Notes:** Warm amber + link blue
+**Màu mở rộng của giao diện:** `--mahogany-deep: #7C2D12`, `--brass: #8A6A1F`, `--brass-light: #C9A227`, `--surface-tint: #FDF6E7`, `--line-strong: #D8C6A4`. Mọi cặp chữ/nền đạt WCAG AA ≥ 4,5:1.
 
 ### Typography
 
-- **Heading Font:** Cormorant Garamond
-- **Body Font:** Crimson Pro
-- **Mood:** academia, library, mahogany, parchment, brass, scholarly, prestige, antique, victorian, leather
-- **Google Fonts:** [Cormorant Garamond + Crimson Pro](https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,300;0,500;0,700;1,300;1,500&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400)
-
-**CSS Import:**
-```css
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,300;0,500;0,700;1,300;1,500&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap');
-```
+- **Display font (`--font-display`):** `Cambria, "Times New Roman", "Segoe UI", Arial, serif`
+- **Body font (`--font-body`):** `"Segoe UI", Tahoma, Verdana, Arial, sans-serif`
+- **Cỡ gốc:** 16 px, `line-height: 1.55`; `h1` 1.7–2.15 rem, `h2` 1.4 rem, `h3` 1.15 rem
+- **Giấy phép / tải font:** chỉ dùng font cục bộ có đủ glyph tiếng Việt, **không tải Google Fonts CDN**, không dùng Georgia (thiếu glyph tiếng Việt ở một số nền tảng).
+- **Mood:** academia, library, mahogany, parchment, brass, scholarly.
 
 ### Spacing Variables
 
-*Density: 7/10 — Standard*
+| Token | Value | Usage |
+|-------|-------|-------|
+| `--space-1` | `4px` | Khoảng cách hẹp |
+| `--space-2` | `8px` | Khe icon, khoảng cách trong dòng |
+| `--space-3` | `12px` | Đệm tiêu chuẩn |
+| `--space-4` | `16px` | Đệm thành phần |
+| `--space-5` | `24px` | Đệm section |
+| `--space-6` | `32px` | Khoảng cách lớn |
+| `--space-7` | `48px` | Lề section |
+| `--space-8` | `64px` | Padding hero |
+
+### Radius và Shadow
 
 | Token | Value | Usage |
 |-------|-------|-------|
-| `--space-xs` | `4px` / `0.25rem` | Tight gaps |
-| `--space-sm` | `8px` / `0.5rem` | Icon gaps, inline spacing |
-| `--space-md` | `16px` / `1rem` | Standard padding |
-| `--space-lg` | `24px` / `1.5rem` | Section padding |
-| `--space-xl` | `32px` / `2rem` | Large gaps |
-| `--space-2xl` | `48px` / `3rem` | Section margins |
-| `--space-3xl` | `64px` / `4rem` | Hero padding |
-
-### Shadow Depths
-
-| Level | Value | Usage |
-|-------|-------|-------|
-| `--shadow-sm` | `0 1px 2px rgba(0,0,0,0.05)` | Subtle lift |
-| `--shadow-md` | `0 4px 6px rgba(0,0,0,0.1)` | Cards, buttons |
-| `--shadow-lg` | `0 10px 15px rgba(0,0,0,0.1)` | Modals, dropdowns |
-| `--shadow-xl` | `0 20px 25px rgba(0,0,0,0.15)` | Hero images, featured cards |
+| `--radius-sm` | `3px` | Ô nhập, nhãn nhỏ |
+| `--radius` | `6px` | Nút, thẻ |
+| `--radius-lg` | `10px` | Khối lớn |
+| `--shadow-sm` | `0 1px 2px rgba(63,43,20,.08)` | Nâng nhẹ |
+| `--shadow` | `0 2px 10px rgba(63,43,20,.08)` | Thẻ, nút nổi |
+| `--shadow-lg` | `0 12px 32px rgba(63,43,20,.14)` | Modal, dropdown |
+| `--ring` | `0 0 0 3px rgba(154,52,18,.28)` | Focus ring (kèm `outline: 2px solid var(--mahogany)`) |
 
 ---
 
 ## Component Specs
 
+Mã nguồn đầy đủ ở `src/main/webapp/assets/css/theme.css`; các khối dưới đây tóm tắt quy ước, không thay thế tệp đó.
+
 ### Buttons
 
 ```css
-/* Primary Button */
+/* Nút chính: mahogany, chữ trắng, bo 6px */
 .btn-primary {
-  background: #2563EB;
-  color: #FFFFFF;
-  padding: 12px 24px;
-  border-radius: 8px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius);
   font-weight: 600;
-  transition: all 200ms ease;
-  cursor: pointer;
+  transition: background-color .18s var(--ease);
 }
 
-.btn-primary:hover {
-  opacity: 0.9;
-  transform: translateY(-1px);
-}
-
-/* Secondary Button */
+/* Nút phụ: nền trong, viền mahogany */
 .btn-secondary {
   background: transparent;
-  color: #0F172A;
-  border: 2px solid #D97706;
-  padding: 12px 24px;
-  border-radius: 8px;
+  color: var(--ink);
+  border: 1px solid var(--mahogany);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius);
   font-weight: 600;
-  transition: all 200ms ease;
-  cursor: pointer;
 }
 ```
+
+Chiều cao nút và ô nhập ≥ 34 px trong bảng, ≥ 44 px ngoài bảng.
 
 ### Cards
 
 ```css
 .card {
-  background: #FFFBEB;
-  border-radius: 12px;
-  padding: 24px;
-  box-shadow: var(--shadow-md);
-  transition: all 200ms ease;
-  cursor: pointer;
-}
-
-.card:hover {
-  box-shadow: var(--shadow-lg);
-  transform: translateY(-2px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  box-shadow: var(--shadow);
+  transition: box-shadow .18s var(--ease);
 }
 ```
 
@@ -134,17 +112,18 @@ Token files are master-level only; `--page` overrides do not emit tokens.
 
 ```css
 .input {
-  padding: 12px 16px;
-  border: 1px solid #E2E8F0;
-  border-radius: 8px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
   font-size: 16px;
-  transition: border-color 200ms ease;
+  background: var(--surface);
+  color: var(--ink);
 }
 
-.input:focus {
-  border-color: #D97706;
-  outline: none;
-  box-shadow: 0 0 0 3px #D9770620;
+.input:focus-visible {
+  outline: 2px solid var(--mahogany);
+  outline-offset: 2px;
+  box-shadow: var(--ring);
 }
 ```
 
@@ -152,16 +131,16 @@ Token files are master-level only; `--page` overrides do not emit tokens.
 
 ```css
 .modal-overlay {
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(4px);
+  background: rgba(63, 43, 20, 0.5);
 }
 
 .modal {
-  background: white;
-  border-radius: 16px;
-  padding: 32px;
-  box-shadow: var(--shadow-xl);
-  max-width: 500px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-lg);
+  max-width: 520px;
   width: 90%;
 }
 ```
@@ -170,52 +149,44 @@ Token files are master-level only; `--page` overrides do not emit tokens.
 
 ## Style Guidelines
 
-**Style:** Minimalism & Swiss Style
+**Phong cách:** Phòng đọc thư viện cổ điển, nền giấy ngà, thanh trên gỗ mahogany, nhãn đồng thau, tiêu đề serif (Cambria), nội dung sans-serif (Segoe UI).
 
-**Keywords:** Clean, simple, spacious, functional, white space, high contrast, geometric, sans-serif, grid-based, essential
-
-**Best For:** Enterprise apps, dashboards, documentation sites, SaaS platforms, professional tools
-
-**Key Effects:** Subtle hover (200-250ms), smooth transitions, sharp shadows if any, clear type hierarchy, fast loading
+**Đặc trưng:** tương phản cao, phân cấp chữ rõ, hình học giấy/đường kẻ mảnh, chuyển trạng thái nhẹ 150–250 ms, bảng dữ liệu dày vừa phải, điều hướng bàn phím đầy đủ.
 
 ### Page Pattern
 
-**Pattern Name:** App Shell (Sidebar + Filterable Data Table + Detail Panel)
+**Pattern Name:** App Shell (thanh trên + điều hướng trái + vùng nội dung)
 
-- **Conversion Strategy:** Internal application workflow — optimize for scan speed, keyboard navigation, and data density rather than marketing conversion.
-- **CTA Placement:** Toolbar action buttons (no marketing hero or trial CTA)
-- **Section Order:** Sidebar / Top Navigation > Filter & Search Bar > KPI / Status Strip > Primary Data Table > Detail Panel
+- **Conversion Strategy:** Ứng dụng nội bộ — tối ưu tốc độ quét thông tin, điều hướng bàn phím và mật độ dữ liệu.
+- **CTA Placement:** Nút hành động trên thanh công cụ (không có hero marketing).
+- **Section Order:** Topbar > Sidebar > Tiêu đề trang (eyebrow + rule) > Bộ lọc / tìm kiếm > KPI / trạng thái > Bảng dữ liệu > Chi tiết.
+- **Breakpoint:** 960 / 760 / 560 px; dưới 960 px điều hướng thành thanh ngang, bảng cuộn trong vùng nội dung.
 
 ---
 
 ## Anti-Patterns (Do NOT Use)
 
-- ❌ Excessive decoration
-- ❌ Complex shadows
-- ❌ 3D effects
-
-### Additional Forbidden Patterns
-
-- ❌ **Emojis as icons** — Use SVG icons (Heroicons, Lucide, Simple Icons)
-- ❌ **Missing cursor:pointer** — All clickable elements must have cursor:pointer
-- ❌ **Layout-shifting hovers** — Avoid scale transforms that shift layout
-- ❌ **Low contrast text** — Maintain 4.5:1 minimum contrast ratio
-- ❌ **Instant state changes** — Always use transitions (150-300ms)
-- ❌ **Invisible focus states** — Focus states must be visible for a11y
+- ❌ Trang trí thừa
+- ❌ Đổ bóng phức tạp
+- ❌ Hiệu ứng 3D
+- ❌ Emoji làm icon — dùng SVG nội tuyến
+- ❌ Thiếu `cursor: pointer` trên phần tử bấm được
+- ❌ Hover làm dịch bố cục (scale/transform đổi kích thước)
+- ❌ Chữ tương phản dưới 4,5:1
+- ❌ Đổi trạng thái tức thời không có transition
+- ❌ Focus state vô hình
 
 ---
 
 ## Pre-Delivery Checklist
 
-Before delivering any UI code, verify:
-
-- [ ] No emojis used as icons (use SVG instead)
-- [ ] All icons from consistent icon set (Heroicons/Lucide)
-- [ ] `cursor-pointer` on all clickable elements
-- [ ] Hover states with smooth transitions (150-300ms)
-- [ ] Light mode: text contrast 4.5:1 minimum
-- [ ] Focus states visible for keyboard navigation
-- [ ] `prefers-reduced-motion` respected
-- [ ] Responsive: 375px, 768px, 1024px, 1440px
-- [ ] No content hidden behind fixed navbars
-- [ ] No horizontal scroll on mobile
+- [ ] Không dùng emoji làm icon (dùng SVG nội tuyến)
+- [ ] `cursor: pointer` trên mọi phần tử bấm được
+- [ ] Hover có transition 150–300 ms
+- [ ] Chữ/nền đạt tương phản 4,5:1
+- [ ] Focus state nhìn thấy rõ khi điều hướng bàn phím
+- [ ] `prefers-reduced-motion` được tôn trọng
+- [ ] Responsive ở 1440/768/390 px
+- [ ] Không có nội dung bị che bởi thanh cố định
+- [ ] Không cuộn ngang trên màn hình hẹp
+- [ ] Chỉ dùng font cục bộ hỗ trợ đủ tiếng Việt, không tải Google Fonts

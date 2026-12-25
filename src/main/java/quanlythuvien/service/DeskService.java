@@ -26,6 +26,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Service desk workflows driven by the reader's persistent 8-character code.
@@ -80,25 +82,31 @@ public class DeskService {
         ReaderProfile profile = readerService.profile(readerId)
                 .orElseThrow(() -> new LibraryException("Không tìm thấy độc giả"));
         LocalDateTime now = clock.localDateTime();
-        List<DeskReservation> reservations = new ArrayList<>();
-        for (ReservationSummary summary : loanDao.pendingReservations(readerId)) {
-            boolean hasHold = summary.holdExpiresAt() != null
-                    && summary.holdExpiresAt().isAfter(now);
-            boolean expired = summary.holdExpiresAt() != null
-                    && !summary.holdExpiresAt().isAfter(now);
-            boolean ready = !expired && hasCopyForHandover(summary.documentId(), hasHold);
-            String label;
-            if (expired) {
-                label = "Hết hạn giữ";
-            } else if (ready) {
-                label = "Sẵn sàng giao";
-            } else {
-                label = "Chưa có bản sao";
+        List<ReservationSummary> pending = loanDao.pendingReservations(readerId);
+        List<DeskReservation> reservations = pending.isEmpty() ? List.of() : run(connection -> {
+            List<DeskReservation> rows = new ArrayList<>();
+            for (ReservationSummary summary : pending) {
+                boolean hasHold = summary.holdExpiresAt() != null
+                        && summary.holdExpiresAt().isAfter(now);
+                boolean expired = summary.holdExpiresAt() != null
+                        && !summary.holdExpiresAt().isAfter(now);
+                boolean ready = !expired && loanDao
+                        .findCopyForHandover(connection, summary.documentId(), hasHold)
+                        .isPresent();
+                String label;
+                if (expired) {
+                    label = "Hết hạn giữ";
+                } else if (ready) {
+                    label = "Sẵn sàng giao";
+                } else {
+                    label = "Chưa có bản sao";
+                }
+                rows.add(new DeskReservation(summary.reservationId(), summary.documentId(),
+                        summary.documentTitle(), summary.reservationDate(),
+                        summary.holdExpiresAt(), ready, label));
             }
-            reservations.add(new DeskReservation(summary.reservationId(), summary.documentId(),
-                    summary.documentTitle(), summary.reservationDate(),
-                    summary.holdExpiresAt(), ready, label));
-        }
+            return rows;
+        });
         String blockReason = readerService.borrowBlockReason(profile).orElse(null);
         return new DeskView(profile, readerService.currentLoans(readerId),
                 readerService.remainingQuota(readerId), reservations,
@@ -110,7 +118,9 @@ public class DeskService {
      * <p>
      * Every reservation must belong to the reader's code and still be pending
      * with a live hold, or wait in the queue while a free copy exists. If any
-     * line fails the whole handover rolls back and no loan is created.
+     * line fails the whole handover rolls back and no loan is created. The
+     * touched document rows are locked first in id order, then the reader,
+     * reservation and copy rows.
      * </p>
      *
      * @param rawCode        code typed by the librarian
@@ -135,6 +145,15 @@ public class DeskService {
         LocalDateTime now = clock.localDateTime();
         LocalDate today = clock.today();
         List<String> loanIds = run(connection -> {
+            Set<String> documents = new TreeSet<>();
+            for (String reservationId : ids) {
+                documents.add(loanDao.documentOfReservation(connection, reservationId)
+                        .orElseThrow(() -> new LibraryException(
+                                "Không tìm thấy đặt trước " + reservationId)));
+            }
+            for (String documentId : documents) {
+                loanDao.lockDocument(connection, documentId);
+            }
             loanDao.lockReader(connection, readerId)
                     .orElseThrow(() -> new LibraryException("Không tìm thấy độc giả"));
             ReaderProfile profile = readerService.profile(connection, readerId)
@@ -305,11 +324,6 @@ public class DeskService {
     private String requireReaderByCode(String rawCode) {
         return readerCodes.resolve(rawCode)
                 .orElseThrow(() -> new LibraryException("Mã độc giả không hợp lệ"));
-    }
-
-    private boolean hasCopyForHandover(String documentId, boolean hasHold) {
-        return run(connection -> loanDao.findCopyForHandover(connection, documentId, hasHold)
-                .isPresent());
     }
 
     private <T> T run(LoanDao.Work<T> work) {

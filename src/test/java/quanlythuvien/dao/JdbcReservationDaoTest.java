@@ -79,6 +79,35 @@ class JdbcReservationDaoTest {
     }
 
     @Test
+    @DisplayName("documentOfReservation reads the document id without locking")
+    void documentOfReservation_ReadsDocumentWithoutLock() throws Exception {
+        resultSet.sequence("next", true);
+        resultSet.result("getString", DOCUMENT_ID);
+
+        Optional<String> document = dao.documentOfReservation(
+                connection.proxy(Connection.class), RESERVATION_ID);
+
+        assertThat(document).contains(DOCUMENT_ID);
+        assertThat(preparedSql()).containsExactly("SELECT document_id FROM reservation WHERE id = ?");
+        assertThat(statement.calls("setString").get(0)).containsExactly(1, RESERVATION_ID);
+    }
+
+    @Test
+    @DisplayName("lockDocumentsForSweep locks every document with pending holds or reserved copies")
+    void lockDocumentsForSweep_LocksDocumentsInOrder() throws Exception {
+        resultSet.sequence("next", true, true, false);
+
+        int locked = dao.lockDocumentsForSweep(connection.proxy(Connection.class));
+
+        assertThat(locked).isEqualTo(2);
+        assertThat(preparedSql()).containsExactly(
+                "SELECT id FROM document_item WHERE id IN ("
+                        + "SELECT document_id FROM reservation WHERE status = 'PENDING' "
+                        + "UNION SELECT document_id FROM document_copy WHERE status = 'RESERVED'"
+                        + ") ORDER BY id FOR UPDATE");
+    }
+
+    @Test
     @DisplayName("lockDocument returns the doc_type of the locked document_item row")
     void lockDocument_ReturnsDocType() throws Exception {
         resultSet.sequence("next", true);

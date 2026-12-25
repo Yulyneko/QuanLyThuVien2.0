@@ -1,7 +1,5 @@
 package quanlythuvien.dao;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import quanlythuvien.model.Page;
 import quanlythuvien.model.ReservationStatus;
 import quanlythuvien.model.ReservationSummary;
@@ -22,8 +20,6 @@ import java.util.Optional;
  */
 public final class JdbcReservationDao implements ReservationDao {
 
-    private static final Logger log = LoggerFactory.getLogger(JdbcReservationDao.class);
-
     private static final String TRANSACTION_FAILED = "Không hoàn tất được giao dịch đặt trước";
     private static final String READ_FAILED = "Không đọc được danh sách đặt trước";
 
@@ -33,18 +29,23 @@ public final class JdbcReservationDao implements ReservationDao {
                     + "AND hold_expires_at IS NOT NULL AND hold_expires_at > ? "
                     + "ORDER BY reservation_date LIMIT 1 FOR UPDATE";
 
+    private static final String DOCUMENT_OF_RESERVATION =
+            "SELECT document_id FROM reservation WHERE id = ?";
+
     private static final String LOCK_BY_ID =
             "SELECT id, reader_id, document_id, status FROM reservation WHERE id = ? FOR UPDATE";
+
+    private static final String LOCK_SWEEP_DOCUMENTS =
+            "SELECT id FROM document_item WHERE id IN ("
+                    + "SELECT document_id FROM reservation WHERE status = 'PENDING' "
+                    + "UNION SELECT document_id FROM document_copy WHERE status = 'RESERVED'"
+                    + ") ORDER BY id FOR UPDATE";
 
     private static final String LOCK_DOCUMENT =
             "SELECT doc_type FROM document_item WHERE id = ? FOR UPDATE";
 
     private static final String LOCK_READER =
             "SELECT active FROM reader_detail WHERE person_id = ? FOR UPDATE";
-
-    private static final String COUNT_AVAILABLE =
-            "SELECT COUNT(*) FROM document_copy "
-                    + "WHERE document_id = ? AND status = 'AVAILABLE' LOCK IN SHARE MODE";
 
     private static final String COUNT_PENDING =
             "SELECT COUNT(*) FROM reservation "
@@ -120,32 +121,30 @@ public final class JdbcReservationDao implements ReservationDao {
 
     @Override
     public <T> T inTransaction(Work<T> work) {
-        Objects.requireNonNull(work, "work");
-        try (Connection connection = connectionProvider.getConnection()) {
-            boolean committed = false;
-            boolean rolledBack = false;
-            try {
-                connection.setAutoCommit(false);
-                try {
-                    T result = work.run(connection);
-                    connection.commit();
-                    committed = true;
-                    return result;
-                } catch (SQLException e) {
-                    rollback(connection, e);
-                    rolledBack = true;
-                    throw new DataAccessException(TRANSACTION_FAILED, e);
-                } catch (RuntimeException e) {
-                    rollback(connection, e);
-                    rolledBack = true;
-                    throw e;
-                }
-            } finally {
-                finish(connection, committed, rolledBack);
+        return TransactionSupport.inTransaction(connectionProvider, TRANSACTION_FAILED, work::run);
+    }
+
+    @Override
+    public Optional<String> documentOfReservation(Connection connection, String reservationId)
+            throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(DOCUMENT_OF_RESERVATION)) {
+            statement.setString(1, reservationId);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                return resultSet.next() ? Optional.of(resultSet.getString(1)) : Optional.empty();
             }
-        } catch (SQLException e) {
-            throw new DataAccessException(TRANSACTION_FAILED, e);
         }
+    }
+
+    @Override
+    public int lockDocumentsForSweep(Connection connection) throws SQLException {
+        int locked = 0;
+        try (PreparedStatement statement = connection.prepareStatement(LOCK_SWEEP_DOCUMENTS);
+             ResultSet resultSet = statement.executeQuery()) {
+            while (resultSet.next()) {
+                locked++;
+            }
+        }
+        return locked;
     }
 
     @Override
@@ -207,12 +206,7 @@ public final class JdbcReservationDao implements ReservationDao {
 
     @Override
     public int countAvailableCopies(Connection connection, String documentId) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(COUNT_AVAILABLE)) {
-            statement.setString(1, documentId);
-            try (ResultSet resultSet = statement.executeQuery()) {
-                return resultSet.next() ? resultSet.getInt(1) : 0;
-            }
-        }
+        return CopyAvailability.countAvailable(connection, documentId);
     }
 
     @Override
@@ -393,26 +387,4 @@ public final class JdbcReservationDao implements ReservationDao {
                 ReservationStatus.valueOf(resultSet.getString("status")));
     }
 
-    private static void rollback(Connection connection, Throwable failure) {
-        try {
-            connection.rollback();
-        } catch (SQLException rollbackFailure) {
-            failure.addSuppressed(rollbackFailure);
-        }
-    }
-
-    private static void finish(Connection connection, boolean committed, boolean rolledBack) {
-        if (!committed && !rolledBack) {
-            try {
-                connection.rollback();
-            } catch (SQLException e) {
-                log.debug("Rollback failed while another failure propagates", e);
-            }
-        }
-        try {
-            connection.setAutoCommit(true);
-        } catch (SQLException e) {
-            log.debug("Could not restore auto-commit on the pooled connection", e);
-        }
-    }
 }

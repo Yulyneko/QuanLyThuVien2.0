@@ -19,6 +19,18 @@ import java.util.Optional;
 public interface DeskDao extends LoanDao {
 
     /**
+     * Reads the document of a reservation without locking it, so the desk can
+     * lock every touched document before the reader and reservation rows.
+     *
+     * @param connection    transaction connection
+     * @param reservationId reservation primary key
+     * @return document id, or empty when the reservation does not exist
+     * @throws SQLException when the query fails
+     */
+    Optional<String> documentOfReservation(Connection connection, String reservationId)
+            throws SQLException;
+
+    /**
      * Locks a reservation row for the handover at the desk.
      *
      * @param connection    transaction connection
