@@ -6,13 +6,16 @@
 <c:url var="catalogUrl" value="/catalog"/>
 <c:url var="adminDashboard" value="/admin/dashboard"/>
 <c:url var="librarianDashboard" value="/librarian/dashboard"/>
+<c:url var="documentsUrl" value="/librarian/documents"/>
 <c:url var="readersUrl" value="/librarian/readers"/>
 <c:url var="loansUrl" value="/librarian/loans"/>
 <c:url var="reservationsUrl" value="/librarian/reservations"/>
 <c:url var="finesUrl" value="/librarian/fines"/>
 <c:url var="purchasesUrl" value="/librarian/purchases"/>
+<c:url var="suppliersUrl" value="/librarian/suppliers"/>
 <c:url var="reportsUrl" value="/librarian/reports"/>
 <c:url var="adminPurchasesUrl" value="/admin/purchases"/>
+<c:url var="budgetsUrl" value="/admin/budgets"/>
 <c:url var="readerDashboard" value="/reader/dashboard"/>
 <c:url var="profileUrl" value="/reader/profile"/>
 <c:url var="myLoansUrl" value="/reader/loans"/>
@@ -31,7 +34,7 @@
         <p class="nav-group">Quản trị</p>
         <a href="<c:out value='${adminDashboard}'/>"<c:if test="${self eq adminDashboard}"> class="is-active" aria-current="page"</c:if>>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-            <span>Dashboard</span>
+            <span>Tổng quan</span>
         </a>
     </c:if>
 
@@ -39,11 +42,15 @@
         <p class="nav-group">Nghiệp vụ</p>
         <a href="<c:out value='${librarianDashboard}'/>"<c:if test="${self eq librarianDashboard}"> class="is-active" aria-current="page"</c:if>>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-            <span>Dashboard</span>
+            <span>Tổng quan</span>
         </a>
     </c:if>
 
     <c:if test="${currentUser.role == 'ADMIN' or currentUser.role == 'LIBRARIAN'}">
+        <a href="<c:out value='${documentsUrl}'/>"<c:if test="${self eq documentsUrl}"> class="is-active" aria-current="page"</c:if>>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h6"/><path d="M9 16h6"/></svg>
+            <span>Quản lý tài liệu</span>
+        </a>
         <a href="<c:out value='${readersUrl}'/>"<c:if test="${self eq readersUrl}"> class="is-active" aria-current="page"</c:if>>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0"/><path d="M17 5.2a3 3 0 0 1 0 5.6"/><path d="M18.5 20a5.5 5.5 0 0 0-2.2-4.4"/></svg>
             <span>Quản lý độc giả</span>
@@ -64,6 +71,10 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 4h2l2.2 10.2a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.2L20 7H6"/><circle cx="9.5" cy="19" r="1.4"/><circle cx="17.5" cy="19" r="1.4"/></svg>
             <span>Mua sắm</span>
         </a>
+        <a href="<c:out value='${suppliersUrl}'/>"<c:if test="${self eq suppliersUrl}"> class="is-active" aria-current="page"</c:if>>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 7h11v10H3z"/><path d="M14 10h4l3 3v4h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg>
+            <span>Nhà cung cấp</span>
+        </a>
         <a href="<c:out value='${reportsUrl}'/>"<c:if test="${self eq reportsUrl}"> class="is-active" aria-current="page"</c:if>>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 20h16"/><rect x="6" y="12" width="3" height="6" rx=".5"/><rect x="11" y="8" width="3" height="10" rx=".5"/><rect x="16" y="4" width="3" height="14" rx=".5"/></svg>
             <span>Báo cáo</span>
@@ -75,13 +86,17 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M9 4h9a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8"/><path d="M4 4h5v4H4z"/><path d="M8.5 14.5l2 2 4-4.5"/></svg>
             <span>Duyệt đơn mua</span>
         </a>
+        <a href="<c:out value='${budgetsUrl}'/>"<c:if test="${self eq budgetsUrl}"> class="is-active" aria-current="page"</c:if>>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><circle cx="17" cy="14.5" r="1.2"/></svg>
+            <span>Quản lý ngân sách</span>
+        </a>
     </c:if>
 
     <c:if test="${currentUser.role == 'READER'}">
         <p class="nav-group">Cá nhân</p>
         <a href="<c:out value='${readerDashboard}'/>"<c:if test="${self eq readerDashboard}"> class="is-active" aria-current="page"</c:if>>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-            <span>Dashboard</span>
+            <span>Tổng quan</span>
         </a>
         <a href="<c:out value='${profileUrl}'/>"<c:if test="${self eq profileUrl}"> class="is-active" aria-current="page"</c:if>>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="3.4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>

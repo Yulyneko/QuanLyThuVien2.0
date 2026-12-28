@@ -2,10 +2,15 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <c:set var="pageTitle" value="Hồ sơ độc giả"/>
 <%@ include file="/WEB-INF/views/layout/header.jsp" %>
-<h1>Hồ sơ độc giả</h1>
+<header class="page-head">
+    <div>
+        <h1>Hồ sơ độc giả</h1>
+        <p>Thông tin thẻ, hạn mức mượn và các thao tác tài khoản của một độc giả.</p>
+    </div>
+</header>
 
 <c:if test="${not empty flashMessage}">
-    <p class="badge"><c:out value="${flashMessage}"/></p>
+    <p class="flash flash--success" role="status"><c:out value="${flashMessage}"/></p>
 </c:if>
 
 <c:choose>
@@ -13,18 +18,18 @@
         <p class="empty">Không tìm thấy hồ sơ độc giả.</p>
     </c:when>
     <c:otherwise>
-        <div class="cards">
-            <div class="card">
-                <span class="num"><c:out value="${currentLoans}"/></span>
-                <span class="label">Phiếu đang mượn</span>
+        <div class="stat-strip">
+            <div class="stat">
+                <span class="stat-num"><c:out value="${currentLoans}"/></span>
+                <span class="stat-label">Phiếu đang mượn</span>
             </div>
-            <div class="card">
-                <span class="num"><c:out value="${remainingQuota}"/></span>
-                <span class="label">Còn được mượn</span>
+            <div class="stat">
+                <span class="stat-num"><c:out value="${remainingQuota}"/></span>
+                <span class="stat-label">Còn được mượn</span>
             </div>
-            <div class="card">
-                <span class="num"><c:out value="${profile.maxBooksAllowed}"/></span>
-                <span class="label">Hạn mức thẻ</span>
+            <div class="stat">
+                <span class="stat-num"><c:out value="${profile.maxBooksAllowed}"/></span>
+                <span class="stat-label">Hạn mức thẻ</span>
             </div>
         </div>
 
@@ -66,20 +71,26 @@
 
         <h2>Đổi mật khẩu</h2>
         <c:if test="${not empty passwordError}">
-            <p class="badge out"><c:out value="${passwordError}"/></p>
+            <p class="flash flash--error" role="alert" tabindex="-1"><c:out value="${passwordError}"/></p>
         </c:if>
         <c:url var="passwordAction" value="/reader/profile"/>
-        <form method="post" action="<c:out value='${passwordAction}'/>" class="filters">
+        <form method="post" action="<c:out value='${passwordAction}'/>" class="form-page form-page--grid">
             <input type="hidden" name="csrfToken"
                    value="<c:out value='${sessionScope.csrfToken}'/>">
             <input type="hidden" name="action" value="changePassword">
-            <label for="currentPassword">Mật khẩu hiện tại</label>
-            <input id="currentPassword" type="password" name="currentPassword" required>
-            <label for="newPassword">Mật khẩu mới (ít nhất 8 ký tự)</label>
-            <input id="newPassword" type="password" name="newPassword" required minlength="8">
-            <label for="confirmPassword">Nhập lại mật khẩu mới</label>
-            <input id="confirmPassword" type="password" name="confirmPassword" required minlength="8">
-            <button type="submit">Đổi mật khẩu</button>
+            <div class="form-field">
+                <label for="currentPassword">Mật khẩu hiện tại</label>
+                <input id="currentPassword" type="password" name="currentPassword" required>
+            </div>
+            <div class="form-field">
+                <label for="newPassword">Mật khẩu mới (ít nhất 8 ký tự)</label>
+                <input id="newPassword" type="password" name="newPassword" required minlength="8">
+            </div>
+            <div class="form-field">
+                <label for="confirmPassword">Nhập lại mật khẩu mới</label>
+                <input id="confirmPassword" type="password" name="confirmPassword" required minlength="8">
+            </div>
+            <p><button type="submit">Đổi mật khẩu</button></p>
         </form>
 
         <h2>Mã độc giả tại quầy</h2>
@@ -87,10 +98,10 @@
             dùng được nhiều lần. Mỗi ngày bạn được đổi mã một lần; mã cũ mất hiệu lực ngay
             sau khi đổi.</p>
         <c:if test="${not empty readerCode}">
-            <p class="reader-code"><strong><c:out value="${readerCode}"/></strong></p>
+            <p class="reader-code"><span class="reader-code-label">Mã tại quầy</span><strong><c:out value="${readerCode}"/></strong></p>
         </c:if>
         <c:if test="${not empty codeError}">
-            <p class="badge out"><c:out value="${codeError}"/></p>
+            <p class="flash flash--error" role="alert" tabindex="-1"><c:out value="${codeError}"/></p>
         </c:if>
         <c:url var="codeAction" value="/reader/profile"/>
         <form method="post" action="<c:out value='${codeAction}'/>" class="inline-form">
@@ -109,7 +120,8 @@
                 <c:choose>
                     <c:when test="${profile.active}">
                         <input type="hidden" name="locked" value="true">
-                        <button type="submit">Khoá thẻ</button>
+                        <button type="submit" class="btn-danger"
+                                data-confirm="Khoá thẻ độc giả này? Độc giả sẽ không thể mượn sách mới.">Khoá thẻ</button>
                     </c:when>
                     <c:otherwise>
                         <input type="hidden" name="locked" value="false">

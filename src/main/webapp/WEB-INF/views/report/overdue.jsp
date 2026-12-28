@@ -3,8 +3,12 @@
 <c:set var="pageTitle" value="Phiếu mượn quá hạn"/>
 <%@ include file="/WEB-INF/views/layout/header.jsp" %>
 
-<h1>Phiếu mượn quá hạn</h1>
-<p class="muted">Chỉ gồm phiếu còn đang mượn và đã qua ngày hạn.</p>
+<header class="page-head">
+    <div>
+        <h1>Phiếu mượn quá hạn</h1>
+        <p>Chỉ gồm phiếu còn đang mượn và đã qua ngày hạn.</p>
+    </div>
+</header>
 
 <c:url var="csvUrl" value="/librarian/reports/overdue">
     <c:param name="format" value="csv"/>
@@ -39,7 +43,7 @@
                     <td><c:out value="${row.title}"/></td>
                     <td><c:out value="${row.barcode}"/></td>
                     <td><c:out value="${row.dueDate}"/></td>
-                    <td><c:out value="${row.status}"/></td>
+                    <td><c:out value="${row.statusLabel}"/></td>
                     <td><c:out value="${row.daysLate}"/></td>
                 </tr>
             </c:forEach>

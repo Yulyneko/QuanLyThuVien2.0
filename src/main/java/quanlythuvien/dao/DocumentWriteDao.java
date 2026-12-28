@@ -40,10 +40,10 @@ public interface DocumentWriteDao {
     Optional<DocumentForm> findForm(String documentId);
 
     /**
-     * Lists the author ids currently linked to a document.
+     * Lists the author names currently linked to a document.
      *
      * @param documentId document primary key
-     * @return author ids ordered by id, empty when the document has none
+     * @return author names ordered by name, empty when the document has none
      */
-    List<String> authorIdsOf(String documentId);
+    List<String> authorNamesOf(String documentId);
 }

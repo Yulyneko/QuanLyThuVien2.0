@@ -3,8 +3,12 @@
 <c:set var="pageTitle" value="Thông báo của tôi"/>
 <%@ include file="/WEB-INF/views/layout/header.jsp" %>
 
-<h1>Thông báo của tôi</h1>
-<p class="muted">Các thông báo gửi riêng cho tài khoản của bạn, mới nhất ở trên cùng.</p>
+<header class="page-head">
+    <div>
+        <h1>Thông báo của tôi</h1>
+        <p>Các thông báo gửi riêng cho tài khoản của bạn, mới nhất ở trên cùng.</p>
+    </div>
+</header>
 
 <c:url var="readAllAction" value="/notifications"/>
 <form method="post" action="<c:out value='${readAllAction}'/>" class="filters">

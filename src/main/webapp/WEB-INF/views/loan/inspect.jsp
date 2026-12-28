@@ -2,16 +2,20 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <c:set var="pageTitle" value="Hàng chờ kiểm tra"/>
 <%@ include file="/WEB-INF/views/layout/header.jsp" %>
-<h1>Hàng chờ kiểm tra</h1>
-<p class="muted">Các phiếu đã gửi trả. Chọn mức độ hư hỏng rồi xác nhận: bản sao nguyên vẹn
-    về kệ, bản sao hỏng bị ghi nhận và phạt theo mức đã chọn. Phạt trễ hạn được tính
-    tự động theo hạn trả.</p>
+<header class="page-head">
+    <div>
+        <h1>Hàng chờ kiểm tra</h1>
+        <p>Các phiếu đã gửi trả. Chọn mức độ hư hỏng rồi xác nhận: bản sao nguyên vẹn
+            về kệ, bản sao hỏng bị ghi nhận và phạt theo mức đã chọn. Phạt trễ hạn được tính
+            tự động theo hạn trả.</p>
+    </div>
+</header>
 
 <c:if test="${not empty flashMessage}">
-    <p class="badge"><c:out value="${flashMessage}"/></p>
+    <p class="flash flash--success" role="status"><c:out value="${flashMessage}"/></p>
 </c:if>
 <c:if test="${not empty errorMessage}">
-    <p class="badge out"><c:out value="${errorMessage}"/></p>
+    <p class="flash flash--error" role="alert" tabindex="-1"><c:out value="${errorMessage}"/></p>
 </c:if>
 
 <c:url var="inspectAction" value="/librarian/loans/inspect"/>

@@ -6,7 +6,7 @@
 
 | Module | Nội dung |
 |--------|----------|
-| TV1 — Danh mục và kho | Tài liệu (sách/tạp chí/ebook/báo cáo) kèm tác giả nhiều-nhiều qua `document_author`, nhà xuất bản, khu–kệ–ô, bản sao vật lý; form thêm/sửa chọn nhiều tác giả, trang chi tiết hiển thị tên tác giả |
+| TV1 — Danh mục và kho | Tài liệu (sách/tạp chí/ebook/báo cáo) kèm tác giả nhiều-nhiều qua `document_author`, nhà xuất bản, khu–kệ–ô, bản sao vật lý; form thêm/sửa cho nhập tên tác giả tự do (nhiều tên cách nhau dấu phẩy, tự thêm `author` mới), trang chi tiết hiển thị tên tác giả |
 | TV2 — Mượn trả | Cho mượn sách có bản sẵn, giao sách đặt trước và nhận trả tại quầy bằng mã độc giả 8 ký tự (cố định theo tài khoản, đổi tối đa 1 lần/ngày), hậu kiểm và tính phạt ngay, đặt trước FIFO giữ 72 h; số bản `RESERVED` luôn ≤ số đặt trước `PENDING` |
 | TV3 — Bạn đọc | Đăng nhập PBKDF2, ba vai trò, hồ sơ, đổi mật khẩu, khoá tài khoản |
 | TV4 — Phạt và mua sắm | Phạt trễ (trần 100 %), hư hỏng 20/50/100 %, mất 200 % (không cộng phạt trễ; trần tổng 200 %); thu phạt, miễn phạt có lý do, đơn mua, duyệt, nhận hàng, ngân sách |
@@ -14,7 +14,7 @@
 
 ## Kiến trúc
 
-N-Tier: `web/filter` (Encoding → SecurityHeaders → Auth → NotificationBadge → Role → Csrf) → `web/servlet` (18 servlet, 5 helper web) → `service` (28 lớp trực tiếp) → `dao` (18 lớp `Jdbc*Dao` trên 18 interface DAO) → MariaDB.
+N-Tier: `web/filter` (Encoding → SecurityHeaders → Auth → NotificationBadge → Role → Csrf) → `web/servlet` (20 servlet, 5 helper web) → `service` (30 lớp trực tiếp) → `dao` (19 lớp `Jdbc*Dao` trên 19 interface DAO) → MariaDB.
 
 ```
 src/main/java/quanlythuvien/
@@ -24,7 +24,7 @@ src/main/java/quanlythuvien/
 ├── util/      DatabaseConnection (HikariCP), Barcodes, Money
 └── web/       filter/, servlet/, AppContextListener
 src/main/webapp/index.jsp        trang chuyển hướng vào ứng dụng
-src/main/webapp/WEB-INF/views/   32 tệp JSP (29 trang, 3 layout), không truy cập trực tiếp được
+src/main/webapp/WEB-INF/views/   36 tệp JSP (33 trang, 3 layout), không truy cập trực tiếp được
 src/main/resources/schema.sql    27 bảng, 1 view, 1 procedure, 12 trigger
 docs/seed-data.sql               dữ liệu mẫu cho demo
 docs/diagrams/                   10 sơ đồ UML/ERD (PNG + nguồn .puml/.html)
@@ -32,11 +32,11 @@ docs/diagrams/                   10 sơ đồ UML/ERD (PNG + nguồn .puml/.html
 
 ## Giao diện
 
-Một tệp `src/main/webapp/assets/css/theme.css` cho toàn bộ 33 tệp JSP (29 trang, 3 layout, 1 trang chuyển hướng): nền giấy ngà, mahogany + đồng thau, tiêu đề Cambria/Times New Roman/serif, nội dung Segoe UI/Tahoma/Verdana/Arial/sans-serif (chỉ dùng font hỗ trợ đủ tiếng Việt, không dùng Georgia) (font cục bộ, không tải Google Fonts CDN). Bảng màu đạt WCAG AA, có `focus-visible`, skip link, `aria-current` cho mục điều hướng đang mở, và breakpoint 960/760/560px (dưới 960px điều hướng thành thanh ngang, bảng cuộn trong vùng nội dung); giao diện được kiểm tra ở 1440/768/390px.
+Một tệp `src/main/webapp/assets/css/theme.css` cho toàn bộ 37 tệp JSP (33 trang, 3 layout, 1 trang chuyển hướng) theo hướng **Bàn chỉ mục**: nền Chalk `#F1F3EE`, topbar và sidebar navy `#111D42`, màu nhấn navy ink `#1B2C63` và vàng cúc `#FFC53D`; chữ Be Vietnam Pro tự host (12 tệp woff2 trong `assets/fonts/`, giấy phép OFL trong `OFL.txt`), mono `Consolas` chỉ dùng cho mã. Không dùng ảnh nền; logo là monogram `TL` dựng bằng HTML/CSS. Bảng màu đạt WCAG AA cho chữ trên nền, viền ô nhập `#7F8DA6` đạt ≥ 3:1 trên nền trắng (WCAG 1.4.11); có `focus-visible`, skip link, `aria-current` cho mục điều hướng đang mở, `prefers-reduced-motion` và breakpoint 1020/960/760/560px (dưới 960px điều hướng thành thanh ngang; bảng rộng cuộn ngang trong khung `.table-scroll` thay vì đẩy vỡ trang); giao diện được kiểm tra ở 1440/768/390px. Trang tra cứu lọc theo thể loại, loại tài liệu, chỉ sách có sẵn và sắp xếp; form tài liệu chia hai cột và chỉ hiện nhóm trường hợp với loại đang chọn (vẫn dùng được khi tắt JavaScript); bảng điều khiển thủ thư có dải lối tắt; báo cáo có thanh tỷ lệ `<progress>`; nhãn trạng thái và loại tài liệu hiển thị bằng tiếng Việt qua `CopyStatus.getStatusLabel()`/`DocumentTypes.labelOf()`.
 
-Nền là bốn ảnh chụp thật của các thư viện (public domain / CC) trong `src/main/webapp/assets/img/`; logo (`logo.png`, `favicon.png`) dựng từ ảnh người dùng gửi; bìa sách (`assets/img/covers/<documentId>.jpg`) tải từ Open Library hoặc tự sinh cho tài liệu không có bìa. Nguồn và giấy phép ghi ở `docs/ui/CREDITS.md`. Số tiền hiển thị theo kiểu Việt Nam: không thập phân, nhóm ba chữ số bằng khoảng trắng (`1 200 000 đ`) qua `util/Money`.
+Tài nguyên hình ảnh trong `src/main/webapp/assets/img/` chỉ còn `favicon.png` và bìa sách `covers/<documentId>.jpg` (tải từ Open Library hoặc tự sinh cho tài liệu không có bìa). Nguồn và giấy phép ghi ở `docs/ui/CREDITS.md`. Số tiền hiển thị theo kiểu Việt Nam: không thập phân, nhóm ba chữ số bằng khoảng trắng (`1 200 000 đ`) qua `util/Money`.
 
-Bộ quyết định thiết kế nằm ở `docs/design-system/quan-ly-thu-vien/` (MASTER.md, tokens.css), ảnh chụp thực tế ở `docs/ui/`.
+Bộ quyết định thiết kế nằm ở `docs/design-system/quan-ly-thu-vien/` (MASTER.md, tokens.css, tokens.json), ảnh chụp thực tế ở `docs/ui/`.
 
 ## Yêu cầu
 
@@ -48,11 +48,11 @@ Bộ quyết định thiết kế nằm ở `docs/design-system/quan-ly-thu-vien
 ## Cài đặt
 
 ```powershell
-# 1. Tạo schema và dữ liệu mẫu
-mysql -h 127.0.0.1 -P 3307 -u root < src\main\resources\schema.sql
-mysql -h 127.0.0.1 -P 3307 -u root < docs\seed-data.sql
+# 1. Tạo schema và dữ liệu mẫu (dùng cmd /c để không làm mất dấu tiếng Việt khi pipe trong PowerShell 5.1)
+cmd /c "mysql -h 127.0.0.1 -P 3307 -u root --default-character-set=utf8mb4 < src\main\resources\schema.sql"
+cmd /c "mysql -h 127.0.0.1 -P 3307 -u root --default-character-set=utf8mb4 < docs\seed-data.sql"
 # DB cũ đã tạo từ schema trước đây (giữ nguyên dữ liệu): chạy migration đồng bộ trigger, bỏ procedure cũ
-mysql -h 127.0.0.1 -P 3307 -u root thuvien < docs\migrations\2026-12-23-schema-fixes.sql
+cmd /c "mysql -h 127.0.0.1 -P 3307 -u root --default-character-set=utf8mb4 thuvien < docs\migrations\2026-12-23-schema-fixes.sql"
 
 # 2. Build kèm toàn bộ quality gate
 .\mvnw.cmd -B clean verify
@@ -140,9 +140,9 @@ $env:DB_IT_URL='jdbc:mysql://127.0.0.1:3307/thuvien?useSSL=false&allowPublicKeyR
 
 | Hạng mục | Kết quả hiện tại |
 |----------|------------------|
-| Unit test | 604 lượt chạy / 69 tệp XML (64 lớp test + 5 lớp lồng) — 0 lỗi |
+| Unit test | 645 lượt chạy / 72 tệp XML (67 lớp test + 5 lớp lồng) — 0 lỗi |
 | Integration test | 30 test / 6 lớp (`PurchaseReceiveIT`, `LoanDaoIT`, `FineDaoIT`, `ReservationDaoIT`, `DocumentSearchIT`, `DeskServiceIT`) |
-| Phủ dòng / nhánh | 65,3 % / 56,4 % (unit: 3.832/5.866 dòng · 1.159/2.056 nhánh; ngưỡng 45 % / 35 %) |
+| Phủ dòng / nhánh | 65,6 % / 56,5 % (unit: 4.218/6.431 dòng · 1.286/2.278 nhánh; ngưỡng 45 % / 35 %) |
 | Checkstyle · SpotBugs · PMD | 0 vi phạm |
 
 IT tự bỏ qua khi thiếu `DB_IT_URL`; mỗi lớp IT tự tạo và xoá dữ liệu tiền tố `IT*`. CI (`.github/workflows/ci.yml`) chạy 6 job, có MariaDB service container và bước kiểm tra IT thật sự chạy (fail nếu báo cáo `tests="0"`).
@@ -152,7 +152,7 @@ IT tự bỏ qua khi thiếu `DB_IT_URL`; mỗi lớp IT tự tạo và xoá d�
 | Tệp | Nội dung |
 |-----|----------|
 | `docs/bao-cao.docx` / `.md` | Báo cáo đồ án đủ 7 mục theo yêu cầu |
-| `docs/test-data.md` | 14 ca kiểm thử và cách chạy |
+| `docs/test-data.md` | 17 ca kiểm thử và cách chạy |
 | `docs/demo-script.md` | Kịch bản demo 8 bước |
 | `docs/cau-hoi-bao-ve.md` | 21 câu hỏi bảo vệ kèm câu trả lời và dẫn chứng `file:line` |
 | `docs/handoff-review.md` | Ghi chú rà soát nội bộ: bối cảnh, đề bài, lệnh kiểm chứng, điểm yếu đã biết (không đưa vào gói nộp) |

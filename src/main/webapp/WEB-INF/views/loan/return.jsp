@@ -2,15 +2,19 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <c:set var="pageTitle" value="Gửi yêu cầu trả sách"/>
 <%@ include file="/WEB-INF/views/layout/header.jsp" %>
-<h1>Gửi yêu cầu trả sách</h1>
-<p class="muted">Tra cứu phiếu mượn rồi gửi yêu cầu trả. Bản sao chuyển sang trạng thái
-    chờ kiểm tra cho đến khi thủ thư xác nhận.</p>
+<header class="page-head">
+    <div>
+        <h1>Gửi yêu cầu trả sách</h1>
+        <p>Tra cứu phiếu mượn rồi gửi yêu cầu trả. Bản sao chuyển sang trạng thái
+            chờ kiểm tra cho đến khi thủ thư xác nhận.</p>
+    </div>
+</header>
 
 <c:if test="${not empty flashMessage}">
-    <p class="badge"><c:out value="${flashMessage}"/></p>
+    <p class="flash flash--success" role="status"><c:out value="${flashMessage}"/></p>
 </c:if>
 <c:if test="${not empty errorMessage}">
-    <p class="badge out"><c:out value="${errorMessage}"/></p>
+    <p class="flash flash--error" role="alert" tabindex="-1"><c:out value="${errorMessage}"/></p>
 </c:if>
 
 <c:url var="lookupAction" value="/librarian/loans/return"/>
@@ -46,7 +50,8 @@
                 <input type="hidden" name="csrfToken"
                        value="<c:out value='${sessionScope.csrfToken}'/>">
                 <input type="hidden" name="loanId" value="<c:out value='${loan.loanId}'/>">
-                <button type="submit">Gửi yêu cầu trả</button>
+                <button type="submit"
+                        data-confirm="Gửi yêu cầu trả sách này? Bản sao sẽ chuyển sang chờ kiểm tra.">Gửi yêu cầu trả</button>
             </form>
         </c:if>
         <c:if test="${loan.pendingInspection}">

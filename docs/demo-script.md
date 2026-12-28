@@ -5,9 +5,9 @@ Mục tiêu: trong 7–10 phút, chứng minh đủ năm module chạy thật, c
 ## Chuẩn bị (làm trước, không tính vào thời gian demo)
 
 ```powershell
-# 1. Nạp lại CSDL sạch + dữ liệu mẫu
-mysql -h 127.0.0.1 -P 3307 -u root < src\main\resources\schema.sql
-mysql -h 127.0.0.1 -P 3307 -u root < docs\seed-data.sql
+# 1. Nạp lại CSDL sạch + dữ liệu mẫu (dùng cmd /c để giữ đúng UTF-8 trong PowerShell 5.1)
+cmd /c "mysql -h 127.0.0.1 -P 3307 -u root --default-character-set=utf8mb4 < src\main\resources\schema.sql"
+cmd /c "mysql -h 127.0.0.1 -P 3307 -u root --default-character-set=utf8mb4 < docs\seed-data.sql"
 
 # 2. Build và triển khai
 .\mvnw.cmd -B -DskipTests package
@@ -23,9 +23,10 @@ Tài khoản: `admin` / `librarian1` / `reader1` — mật khẩu chung `123456`
 
 1. Mở `http://localhost:8080/quanlythuvien/catalog` khi **chưa** đăng nhập.
 2. Gõ một phần nhan đề vào ô tìm kiếm, ví dụ `Java`.
-3. Mở chi tiết một tài liệu.
+3. Chọn loại tài liệu **Sách**, tick **Chỉ sách có sẵn** và đổi ô sắp xếp để thấy danh sách lọc lại, giữ nguyên tiêu chí khi bấm sang trang khác.
+4. Mở chi tiết một tài liệu.
 
-**Nói:** "Khách chưa đăng nhập vẫn tra cứu được. Trang chi tiết hiển thị số bản sao sẵn sàng đếm trực tiếp trên `document_copy`, còn vị trí kệ và ô kệ lấy từ view `v_copy_location`."
+**Nói:** "Khách chưa đăng nhập vẫn tra cứu được, lọc theo thể loại, loại tài liệu, chỉ sách còn bản và sắp xếp theo tên, năm xuất bản hoặc số bản sẵn có. Trang chi tiết hiển thị số bản sao sẵn sàng đếm trực tiếp trên `document_copy`, còn vị trí kệ và ô kệ lấy từ view `v_copy_location`."
 
 ## Bước 2 — Đăng nhập và xem dữ liệu cá nhân (TV3 + TV2)
 
@@ -93,4 +94,4 @@ Tài khoản: `admin` / `librarian1` / `reader1` — mật khẩu chung `123456`
 | Tomcat chưa lên | `C:\xampp\tomcat\bin\startup.bat`, đợi 10–15 giây, kiểm tra `logs\catalina.*.log` |
 | Sai mật khẩu liên tục | Tài khoản bị khoá tạm sau vài lần; dùng tài khoản khác hoặc nạp lại seed |
 | Dữ liệu demo bị lệch do đã thao tác nhiều | Nạp lại `schema.sql` + `seed-data.sql` (mất khoảng 5 giây) |
-| Muốn chứng minh kiểm thử thay vì bấm tay | `.\mvnw.cmd -B clean verify` (604 unit test) rồi `$env:DB_IT_URL=...; .\mvnw.cmd -B verify -Pit` (thêm 30 IT) |
+| Muốn chứng minh kiểm thử thay vì bấm tay | `.\mvnw.cmd -B clean verify` (645 unit test) rồi `$env:DB_IT_URL=...; .\mvnw.cmd -B verify -Pit` (thêm 30 IT) |

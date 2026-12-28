@@ -1,38 +1,37 @@
-/* Design Tokens - Quan Ly Thu Vien (light mode)
+/* Design Tokens - Quan Ly Thu Vien (light mode) - "Ban chi muc" / The Index Desk
    Nguon su that cho giao dien dang chay: src/main/webapp/assets/css/theme.css.
-   Chi dung font ho tro day du tieng Viet, khong tai web font / Google Fonts. */
+   Font Be Vietnam Pro tu host tai src/main/webapp/assets/fonts/ (latin, latin-ext, vietnamese). */
 
 /* === SEMANTIC === */
 :root {
-  --color-primary: #9A3412;
+  --color-primary: #1B2C63;
   --color-on-primary: #FFFFFF;
-  --color-accent: #1E4F3C;
-  --color-background: #FFFBEB;
+  --color-accent: #FFC53D;
+  --color-background: #F1F3EE;
   --color-card: #FFFFFF;
-  --color-foreground: #1F1A14;
-  --color-muted-foreground: #5A4E3F;
-  --color-border: #E7DBC4;
-  --color-destructive: #991B1B;
-  --color-on-destructive: #FFFFFF;
-  --color-ring: #9A3412;
+  --color-foreground: #161D2F;
+  --color-muted-foreground: #566178;
+  --color-border: #D9DFE8;
+  --color-destructive: #B42318;
+  --color-success: #0F7A4F;
 
-  /* reading-room extensions (theme.css) */
+  /* index-desk extensions (theme.css) */
   --ink: var(--color-foreground);
   --ink-muted: var(--color-muted-foreground);
   --paper: var(--color-background);
   --surface: var(--color-card);
-  --surface-tint: #FDF6E7;
+  --surface-tint: #F5F7FA;
+  --tint: #E8EEF8;
   --line: var(--color-border);
-  --line-strong: #D8C6A4;
-  --mahogany: var(--color-primary);
-  --mahogany-deep: #7C2D12;
-  --brass: #8A6A1F;
-  --brass-light: #C9A227;
-  --green: var(--color-accent);
+  --line-strong: #7F8DA6;
+  --navy-deep: #111D42;
+  --marigold: var(--color-accent);
   --danger: var(--color-destructive);
+  --success: var(--color-success);
 
-  --font-display: Cambria, "Times New Roman", "Segoe UI", Arial, serif;
-  --font-body: "Segoe UI", Tahoma, Verdana, Arial, sans-serif;
+  --font-display: "Be Vietnam Pro", "Segoe UI", Tahoma, Verdana, Arial, sans-serif;
+  --font-body: "Be Vietnam Pro", "Segoe UI", Tahoma, Verdana, Arial, sans-serif;
+  --font-mono: Consolas, "Courier New", monospace;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -43,13 +42,15 @@
   --space-7: 48px;
   --space-8: 64px;
 
-  --radius-sm: 3px;
-  --radius: 6px;
-  --radius-lg: 10px;
+  --radius-sm: 6px;
+  --radius: 9px;
+  --radius-lg: 14px;
 
-  --shadow-sm: 0 1px 2px rgba(63, 43, 20, .08);
-  --shadow: 0 2px 10px rgba(63, 43, 20, .08);
-  --shadow-lg: 0 12px 32px rgba(63, 43, 20, .14);
-  --ring: 0 0 0 3px rgba(154, 52, 18, .28);
-  --ease: cubic-bezier(.2, .7, .3, 1);
+  --shadow-sm: 0 1px 2px rgba(18, 29, 66, .10);
+  --shadow: 0 4px 14px rgba(18, 29, 66, .10);
+  --shadow-lg: 0 18px 48px rgba(18, 29, 66, .18);
+  --ring: 0 0 0 3px rgba(27, 44, 99, .16);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }

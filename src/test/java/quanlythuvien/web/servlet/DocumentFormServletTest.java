@@ -11,7 +11,6 @@ import quanlythuvien.dao.DocumentDao;
 import quanlythuvien.dao.DocumentWriteDao;
 import quanlythuvien.dao.ReferenceDao;
 import quanlythuvien.model.DocumentForm;
-import quanlythuvien.model.OptionRef;
 import quanlythuvien.model.Page;
 import quanlythuvien.service.CatalogAdminService;
 import quanlythuvien.service.CatalogService;
@@ -107,28 +106,17 @@ class DocumentFormServletTest {
     }
 
     @Test
-    @DisplayName("GET exposes author options to the form")
-    void get_ExposesAuthorOptions() throws Exception {
-        List<OptionRef> authors = List.of(new OptionRef("AU1", "Nguyễn Nhật Ánh"));
-        when(referenceDao.authors()).thenReturn(authors);
-
-        servlet().doGet(request, response);
-
-        verify(request).setAttribute("authors", authors);
-    }
-
-    @Test
-    @DisplayName("POST passes the selected author ids to the service")
-    void post_WithAuthors_PassesAuthorIds() throws Exception {
+    @DisplayName("POST passes the typed author names to the service")
+    void post_WithAuthors_PassesAuthorNames() throws Exception {
         stubValidDocumentParams();
-        when(request.getParameterValues("authorIds")).thenReturn(new String[]{"AU1", "AU2"});
+        when(request.getParameter("authors")).thenReturn("Nguyễn Văn A, Trần B");
         when(request.getSession(true)).thenReturn(session);
         ArgumentCaptor<DocumentForm> captor = ArgumentCaptor.forClass(DocumentForm.class);
         when(documentWriteDao.create(captor.capture())).thenReturn("DOC9");
 
         servlet().doPost(request, response);
 
-        assertThat(captor.getValue().getAuthorIds()).containsExactly("AU1", "AU2");
+        assertThat(captor.getValue().getAuthors()).isEqualTo("Nguyễn Văn A, Trần B");
     }
 
     @Test

@@ -5,15 +5,19 @@
 
 <c:choose>
     <c:when test="${readerView}">
-        <h1>Đặt trước của tôi</h1>
-        <p class="muted">Khi tài liệu hết bản, bạn có thể xếp hàng đặt trước. Thư viện giữ
-            sách 72 giờ kể từ lúc có bản và gửi thông báo cho bạn.</p>
+        <header class="page-head">
+            <div>
+                <h1>Đặt trước của tôi</h1>
+                <p>Khi tài liệu hết bản, bạn có thể xếp hàng đặt trước. Thư viện giữ
+                    sách 72 giờ kể từ lúc có bản và gửi thông báo cho bạn.</p>
+            </div>
+        </header>
 
         <c:if test="${not empty flashMessage}">
-            <p class="badge"><c:out value="${flashMessage}"/></p>
+            <p class="flash flash--success" role="status"><c:out value="${flashMessage}"/></p>
         </c:if>
         <c:if test="${not empty errorMessage}">
-            <p class="badge out"><c:out value="${errorMessage}"/></p>
+            <p class="flash flash--error" role="alert" tabindex="-1"><c:out value="${errorMessage}"/></p>
         </c:if>
 
         <c:choose>
@@ -71,15 +75,19 @@
         </c:choose>
     </c:when>
     <c:otherwise>
-        <h1>Quản lý đặt trước</h1>
-        <p class="muted">Theo dõi hàng đợi đặt trước, thời hạn giữ sách 72 giờ và huỷ các
-            đặt trước đang chờ khi cần.</p>
+        <header class="page-head">
+            <div>
+                <h1>Quản lý đặt trước</h1>
+                <p>Theo dõi hàng đợi đặt trước, thời hạn giữ sách 72 giờ và huỷ các
+                    đặt trước đang chờ khi cần.</p>
+            </div>
+        </header>
 
         <c:if test="${not empty flashMessage}">
-            <p class="badge"><c:out value="${flashMessage}"/></p>
+            <p class="flash flash--success" role="status"><c:out value="${flashMessage}"/></p>
         </c:if>
         <c:if test="${not empty errorMessage}">
-            <p class="badge out"><c:out value="${errorMessage}"/></p>
+            <p class="flash flash--error" role="alert" tabindex="-1"><c:out value="${errorMessage}"/></p>
         </c:if>
 
         <c:url var="listAction" value="/librarian/reservations"/>

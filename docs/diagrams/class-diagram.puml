@@ -1,9 +1,9 @@
 @startuml
 ' Biểu đồ lớp miền — chép tay từ src/main/java/quanlythuvien/model/*.java
-' 28 kiểu được vẽ: 18 record miền, 8 enum, 2 lớp biểu mẫu; gói model có 30 tệp (bỏ DeskReservation, DeskView của màn hình quầy). Gói không có abstract class/interface.
+' 30 kiểu được vẽ: 20 record miền, 8 enum, 2 lớp biểu mẫu; gói model có 33 tệp (bỏ DeskReservation, DeskView của màn hình quầy và NotificationItem). Gói không có abstract class/interface.
 ' Tham chiếu giữa các record là khoá (String id), không phải tham chiếu đối tượng.
 !pragma layout smetana
-title Biểu đồ lớp miền — gói quanlythuvien.model (28 kiểu)
+title Biểu đồ lớp miền — gói quanlythuvien.model (30 kiểu)
 skinparam shadowing false
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
@@ -23,6 +23,16 @@ class "AuditEntry" as AuditEntry <<record>> {
   +entityId : String
   +oldValue : String
   +newValue : String
+}
+class "Budget" as Budget <<record>> {
+  +id : String
+  +fiscalYear : int
+  +totalAmount : BigDecimal
+  +spentAmount : BigDecimal
+  +getRemainingAmount() : BigDecimal
+  +getTotalAmountLabel() : String
+  +getSpentAmountLabel() : String
+  +getRemainingAmountLabel() : String
 }
 class "CatalogStats" as CatalogStats <<record>> {
   +documentCount : long
@@ -166,6 +176,13 @@ class "SessionUser" as SessionUser <<record>> {
   +fullName : String
   +role : Role
 }
+class "Supplier" as Supplier <<record>> {
+  +id : String
+  +name : String
+  +contact : String
+  +address : String
+  +email : String
+}
 
 enum "CopyStatus" as CopyStatus {
   AVAILABLE
@@ -270,8 +287,9 @@ class "ReaderForm" as ReaderForm <<form>> {
 PurchaseOrder "1" *-- "0..*" PurchaseItem : items
 ReaderType ..> BorrowPolicy : policy()
 legend right
-  Nguồn: src/main/java/quanlythuvien/model/*.java — 28 kiểu vẽ:
-  18 record miền, 8 enum, 2 lớp biểu mẫu; gói có 30 tệp (bỏ DeskReservation, DeskView của quầy).
+  Nguồn: src/main/java/quanlythuvien/model/*.java — 30 kiểu vẽ:
+  20 record miền, 8 enum, 2 lớp biểu mẫu; gói có 33 tệp
+  (bỏ DeskReservation, DeskView của quầy và NotificationItem).
   Trường *Id / *By là khoá tham chiếu logic tới bảng khác
   (person, document_item, document_copy, loan, supplier…),
   không phải tham chiếu đối tượng trong Java.

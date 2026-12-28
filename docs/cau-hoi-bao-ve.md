@@ -82,11 +82,11 @@ Tài liệu dự phòng cho buổi bảo vệ. Mỗi câu gồm câu trả lời
 
 ---
 
-## Câu 10. Độ phủ chỉ 65,3 %, sao coi là đạt chất lượng?
+## Câu 10. Độ phủ chỉ 65,6 %, sao coi là đạt chất lượng?
 
 **Trả lời.** Ngưỡng trong build là 45 % dòng và 35 % nhánh, đặt ở mức khởi đầu có thể tăng dần; phần không được tính là JSP, mà JSP chiếm phần lớn mã giao diện. Điều quan trọng hơn con số là cách chặn hạ gate: ngưỡng nằm trong `pom.xml` và CI chạy cùng lệnh `verify`, nên muốn hạ phải sửa cấu hình và việc đó hiện trong diff. Phần chưa phủ chủ yếu là servlet và nhánh lỗi hiếm.
 
-**Dẫn chứng.** `pom.xml` (cấu hình JaCoCo `check`); `.github/workflows/ci.yml`; kết quả `.\mvnw.cmd verify` (unit): 604 test, phủ 3.832/5.866 dòng (65,3 %), 1.159/2.056 nhánh (56,4 %); 30 IT chạy thêm khi có `DB_IT_URL` (`.\mvnw.cmd verify -Pit`).
+**Dẫn chứng.** `pom.xml` (cấu hình JaCoCo `check`); `.github/workflows/ci.yml`; kết quả `.\mvnw.cmd verify` (unit): 645 test, phủ 4.218/6.431 dòng (65,6 %), 1.286/2.278 nhánh (56,5 %); 30 IT chạy thêm khi có `DB_IT_URL` (`.\mvnw.cmd verify -Pit`).
 
 **Hỏi sâu.** "Vậy làm sao biết servlet chạy đúng?" — Bằng 11 bước smoke test thủ công trên Tomcat (Bảng 6.5 trong báo cáo) và 30 integration test trên CSDL thật; phần giao diện tự động là việc còn thiếu, đã ghi ở mục 6.6.
 
@@ -94,9 +94,9 @@ Tài liệu dự phòng cho buổi bảo vệ. Mỗi câu gồm câu trả lời
 
 ## Câu 11. Vì sao không dùng Spring hay ORM?
 
-**Trả lời.** Quy mô đồ án là 27 bảng và các truy vấn cần khoá bi quan và thứ tự khoá tường minh. Viết JDBC thuần giúp thấy đúng câu SQL, đúng thời điểm commit, và giải thích được từng bước khi bảo vệ. Đánh đổi là phải tự viết ánh xạ `ResultSet`, và phần đó được cô lập trong 18 lớp `Jdbc*Dao`.
+**Trả lời.** Quy mô đồ án là 27 bảng và các truy vấn cần khoá bi quan và thứ tự khoá tường minh. Viết JDBC thuần giúp thấy đúng câu SQL, đúng thời điểm commit, và giải thích được từng bước khi bảo vệ. Đánh đổi là phải tự viết ánh xạ `ResultSet`, và phần đó được cô lập trong 19 lớp `Jdbc*Dao`.
 
-**Dẫn chứng.** `src/main/java/quanlythuvien/dao/` (18 lớp `Jdbc*Dao` trên 18 interface DAO); `pom.xml` chỉ có Servlet API, JSTL, HikariCP, SLF4J.
+**Dẫn chứng.** `src/main/java/quanlythuvien/dao/` (19 lớp `Jdbc*Dao` trên 19 interface DAO); `pom.xml` chỉ có Servlet API, JSTL, HikariCP, SLF4J.
 
 ---
 
@@ -110,7 +110,7 @@ Tài liệu dự phòng cho buổi bảo vệ. Mỗi câu gồm câu trả lời
 
 ## Câu 13. Hệ thống còn thiếu gì?
 
-**Trả lời.** Sáu điểm, đã ghi ở mục 7.2 của báo cáo: chưa gửi email thật (chỉ ghi `notification_log`), báo cáo chưa có biểu đồ và chưa lọc theo khoảng ngày tuỳ ý, chưa có kiểm thử giao diện và kiểm thử hiệu năng, chưa có màn hình cấu hình `loan_policy` (đổi hạn mức phải sửa CSDL trực tiếp), hậu kiểm chưa lưu ảnh minh chứng tình trạng sách, và chưa có màn hình CRUD riêng cho bảng `author` (tác giả chỉ được chọn từ danh sách có sẵn trong form tài liệu). Nêu rõ phần thiếu là để thấy giới hạn của kết quả, không phải để giảm nhẹ.
+**Trả lời.** Sáu điểm, đã ghi ở mục 7.2 của báo cáo: chưa gửi email thật (chỉ ghi `notification_log`), báo cáo chưa có biểu đồ và chưa lọc theo khoảng ngày tuỳ ý, chưa có kiểm thử giao diện và kiểm thử hiệu năng, chưa có màn hình cấu hình `loan_policy` (đổi hạn mức phải sửa CSDL trực tiếp), hậu kiểm chưa lưu ảnh minh chứng tình trạng sách, và chưa có màn hình sửa/xoá thông tin tác giả (form tài liệu cho nhập tên tự do và tự thêm `author` mới khi lưu). Nêu rõ phần thiếu là để thấy giới hạn của kết quả, không phải để giảm nhẹ.
 
 ---
 
@@ -142,7 +142,7 @@ Tài liệu dự phòng cho buổi bảo vệ. Mỗi câu gồm câu trả lời
 
 **Trả lời.** Hai câu hỏi khác nhau. Cột `doc_type` và bốn bảng `book_detail`/`magazine_detail`/`ebook_detail`/`research_report_detail` trả lời **lưu cái gì**: thuộc tính nào thuộc loại nào, không để cột rỗng ở bảng chính. Cây `DocumentType` trả lời **được làm gì**: ebook không có bản sao vật lý nên không mượn tại quầy, không đặt trước; chỉ sách in mới lưu ISBN và số trang. Trước khi tách lớp, ba câu trả lời đó nằm rải rác dưới dạng so sánh chuỗi `"EBOOK"` trong `CatalogAdminService`, `ReservationService` và JSP, nên thêm một loại tài liệu phải sửa từng chỗ và dễ sót. Nay mỗi câu hỏi là một phương thức của `DocumentType`, còn `DocumentTypes.of(code)` là nơi duy nhất đổi chuỗi thành đối tượng.
 
-**Dẫn chứng.** `service/doctype/DocumentType.java` (ba phương thức trừu tượng), bốn lớp con, `DocumentTypes.of` ném `LibraryException` với mã lạ; `DocumentTypesTest` (7 test) phủ ánh xạ mã, quyền tạo bản sao và câu mô tả; `DocumentDetailServlet` đặt `documentType`/`typeDescription` cho JSP.
+**Dẫn chứng.** `service/doctype/DocumentType.java` (ba phương thức trừu tượng), bốn lớp con, `DocumentTypes.of` ném `LibraryException` với mã lạ; `DocumentTypesTest` (8 test) phủ ánh xạ mã, quyền tạo bản sao, câu mô tả và nhãn hiển thị `labelOf`; `DocumentDetailServlet` đặt `documentType`/`typeDescription` cho JSP.
 
 **Hỏi sâu.** "Thêm loại 'luận văn' thì sửa bao nhiêu chỗ?" — Một lớp con mới, một nhánh `case` trong `DocumentTypes`, và (nếu cần cột riêng) một bảng chi tiết; form JSP tự có thêm lựa chọn vì đọc từ `DocumentTypes.all()`. Ngược lại, mã lạ trong CSDL không làm ứng dụng trả trang trắng: `of()` ném lỗi có thông báo hiển thị được.
 
@@ -152,9 +152,11 @@ Tài liệu dự phòng cho buổi bảo vệ. Mỗi câu gồm câu trả lời
 
 **Trả lời.** Từ khoá khớp **một trong ba** trường: tên tài liệu, mã phân loại Dewey/LoC của thể loại, hoặc ISBN của sách — nhờ vậy tra cứu được theo cách thư viện thật dùng (nhập "005.133" ra các sách cùng chủ đề). Cả ba so sánh dùng `LIKE ? ESCAPE '\'` với tham số, không nối chuỗi; ký tự `%`, `_` và `\` trong từ khoá người dùng được escape trước khi đưa vào tham số, nên nhập `%` không thành ký tự đại diện. `COUNT(*)` dùng đúng mệnh đề lọc đó nên số trang và danh sách không lệch nhau.
 
-**Dẫn chứng.** `JdbcDocumentDao` (`SEARCH_FILTER`, `COUNT_SQL`, `bindSearchFilters` — 6 tham số theo đúng thứ tự); `DocumentSearchIT` (5 test trên MariaDB thật: theo Dewey, theo ISBN, theo tiêu đề, chỉ lọc thể loại, và gộp nhiều tác giả mà vẫn một dòng); form tài liệu ghi `document_author` trong cùng transaction, trang chi tiết in ISBN, mã Dewey và tên tác giả để người đọc đối chiếu.
+**Dẫn chứng.** `JdbcDocumentDao` (`SEARCH_FILTER`, `COUNT_SQL`, `bindSearchFilters` — 9 tham số theo đúng thứ tự); `DocumentSearchIT` (5 test trên MariaDB thật: theo Dewey, theo ISBN, theo tiêu đề, chỉ lọc thể loại, và gộp nhiều tác giả mà vẫn một dòng); form tài liệu ghi `document_author` trong cùng transaction, trang chi tiết in ISBN, mã Dewey và tên tác giả để người đọc đối chiếu.
 
 **Hỏi sâu.** "`LIKE '%kw%'` có dùng được index không?" — Không, và đây là đánh đổi có ý thức: dữ liệu mẫu nhỏ, tìm chuỗi con là yêu cầu thật của người dùng. Nếu kho lớn, hướng đúng là full-text index của MariaDB hoặc cột `title_normalized` có index, không phải bỏ `LIKE`.
+
+**Hỏi sâu.** "Ngoài từ khoá, người dùng lọc và sắp xếp được gì?" — Trang tra cứu nhận thêm thể loại, loại tài liệu (`doc_type`), cờ "Chỉ sách có sẵn" (`EXISTS` bản sao `AVAILABLE`) và khoá sắp xếp (`title`/`newest`/`available`). Các tiêu chí gom vào record `DocumentSearch` để `CatalogService` chuẩn hoá một lần; thứ tự `ORDER BY` chọn từ ba hằng câu SQL cố định trong `prepareSearch`, còn giá trị sắp xếp lạ rơi về mặc định — không có chuỗi nào của người dùng ghép vào câu SQL. `COUNT(*)` và câu phân trang dùng chung `SEARCH_FILTER` nên số trang luôn khớp danh sách; các tham số được giữ khi chuyển trang.
 
 ---
 

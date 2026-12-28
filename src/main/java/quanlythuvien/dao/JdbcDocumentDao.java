@@ -56,10 +56,25 @@ public final class JdbcDocumentDao implements DocumentDao {
             "WHERE (? IS NULL OR d.title LIKE ? ESCAPE '\\\\' "
                     + "OR c.classification_code LIKE ? ESCAPE '\\\\' "
                     + "OR b.isbn LIKE ? ESCAPE '\\\\') "
-                    + "AND (? IS NULL OR d.category_id = ?) ";
+                    + "AND (? IS NULL OR d.category_id = ?) "
+                    + "AND (? IS NULL OR d.doc_type = ?) "
+                    + "AND (? = 0 OR EXISTS (SELECT 1 FROM document_copy av "
+                    + "WHERE av.document_id = d.id AND av.status = 'AVAILABLE')) ";
 
-    private static final String SEARCH_SQL =
-            SELECT_DOCUMENT + SEARCH_FILTER + GROUP_BY + "ORDER BY d.title LIMIT ? OFFSET ?";
+    private static final String ORDER_TITLE = " ORDER BY d.title, d.id LIMIT ? OFFSET ?";
+    private static final String ORDER_NEWEST =
+            " ORDER BY d.publish_year DESC, d.title, d.id LIMIT ? OFFSET ?";
+    private static final String ORDER_AVAILABLE =
+            " ORDER BY available_copies DESC, d.title, d.id LIMIT ? OFFSET ?";
+    private static final String SORT_NEWEST = "newest";
+    private static final String SORT_AVAILABLE = "available";
+
+    private static final String SEARCH_SQL_TITLE =
+            SELECT_DOCUMENT + SEARCH_FILTER + GROUP_BY + ORDER_TITLE;
+    private static final String SEARCH_SQL_NEWEST =
+            SELECT_DOCUMENT + SEARCH_FILTER + GROUP_BY + ORDER_NEWEST;
+    private static final String SEARCH_SQL_AVAILABLE =
+            SELECT_DOCUMENT + SEARCH_FILTER + GROUP_BY + ORDER_AVAILABLE;
 
     private static final String COUNT_SQL =
             "SELECT COUNT(*) FROM document_item d "
@@ -102,15 +117,16 @@ public final class JdbcDocumentDao implements DocumentDao {
     }
 
     @Override
-    public List<Document> search(String keyword, String categoryId, int page, int size) {
-        String pattern = likePattern(keyword);
+    public List<Document> search(DocumentSearch filter, int page, int size) {
+        String pattern = likePattern(filter.keyword());
         int pageNumber = Math.max(page, 1);
         int pageSize = Math.max(size, 1);
         long offset = (long) (pageNumber - 1) * pageSize;
         List<Document> documents = new ArrayList<>();
         try (Connection connection = connectionProvider.getConnection();
-             PreparedStatement statement = connection.prepareStatement(SEARCH_SQL)) {
-            int index = bindSearchFilters(statement, pattern, categoryId);
+             PreparedStatement statement = prepareSearch(connection, filter.sort())) {
+            int index = bindSearchFilters(statement, pattern, filter.categoryId(),
+                    filter.docType(), filter.availableOnly());
             statement.setInt(index, pageSize);
             statement.setLong(index + 1, offset);
             try (ResultSet resultSet = statement.executeQuery()) {
@@ -125,16 +141,28 @@ public final class JdbcDocumentDao implements DocumentDao {
     }
 
     @Override
-    public long count(String keyword, String categoryId) {
+    public long count(DocumentSearch filter) {
         try (Connection connection = connectionProvider.getConnection();
              PreparedStatement statement = connection.prepareStatement(COUNT_SQL)) {
-            bindSearchFilters(statement, likePattern(keyword), categoryId);
+            bindSearchFilters(statement, likePattern(filter.keyword()), filter.categoryId(),
+                    filter.docType(), filter.availableOnly());
             try (ResultSet resultSet = statement.executeQuery()) {
                 return resultSet.next() ? resultSet.getLong(1) : 0L;
             }
         } catch (SQLException e) {
             throw new DataAccessException("Không đếm được tài liệu phù hợp", e);
         }
+    }
+
+    private static PreparedStatement prepareSearch(Connection connection, String sort)
+            throws SQLException {
+        if (SORT_NEWEST.equals(sort)) {
+            return connection.prepareStatement(SEARCH_SQL_NEWEST);
+        }
+        if (SORT_AVAILABLE.equals(sort)) {
+            return connection.prepareStatement(SEARCH_SQL_AVAILABLE);
+        }
+        return connection.prepareStatement(SEARCH_SQL_TITLE);
     }
 
     @Override
@@ -244,7 +272,8 @@ public final class JdbcDocumentDao implements DocumentDao {
         return LIKE_PERCENT + escaped + LIKE_PERCENT;
     }
 
-    private static int bindSearchFilters(PreparedStatement statement, String pattern, String categoryId)
+    private static int bindSearchFilters(PreparedStatement statement, String pattern,
+                                         String categoryId, String docType, boolean availableOnly)
             throws SQLException {
         statement.setString(1, pattern);
         statement.setString(2, pattern);
@@ -252,7 +281,10 @@ public final class JdbcDocumentDao implements DocumentDao {
         statement.setString(4, pattern);
         statement.setString(5, categoryId);
         statement.setString(6, categoryId);
-        return 7;
+        statement.setString(7, docType);
+        statement.setString(8, docType);
+        statement.setInt(9, availableOnly ? 1 : 0);
+        return 10;
     }
 
     private long countRows(String sql, String errorMessage) {

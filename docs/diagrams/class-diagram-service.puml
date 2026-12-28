@@ -16,6 +16,8 @@ package "service" #EAF2FB {
   class LoanService
   class FineService
   class ProcurementService
+  class SupplierService
+  class BudgetService
   class CatalogService
   class CatalogAdminService
   class ReaderService

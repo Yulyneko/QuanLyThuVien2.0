@@ -16,6 +16,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * JDBC implementation of {@link DocumentWriteDao}.
@@ -48,8 +49,16 @@ public final class JdbcDocumentWriteDao implements DocumentWriteDao {
     private static final String INSERT_AUTHOR =
             "INSERT INTO document_author (document_id, author_id) VALUES (?, ?)";
 
-    private static final String SELECT_AUTHOR_IDS =
-            "SELECT author_id FROM document_author WHERE document_id = ? ORDER BY author_id";
+    private static final String SELECT_AUTHOR_NAMES =
+            "SELECT a.full_name FROM document_author da "
+                    + "JOIN author a ON a.id = da.author_id "
+                    + "WHERE da.document_id = ? ORDER BY a.full_name";
+
+    private static final String SELECT_AUTHOR_ID =
+            "SELECT id FROM author WHERE full_name = ? LIMIT 1";
+
+    private static final String INSERT_AUTHOR_ROW =
+            "INSERT INTO author (id, full_name) VALUES (?, ?)";
 
     private static final String SELECT_DOCUMENT_TYPE =
             "SELECT doc_type FROM document_item WHERE id = ?";
@@ -134,23 +143,23 @@ public final class JdbcDocumentWriteDao implements DocumentWriteDao {
     }
 
     @Override
-    public List<String> authorIdsOf(String documentId) {
+    public List<String> authorNamesOf(String documentId) {
         if (documentId == null || documentId.isBlank()) {
             return List.of();
         }
-        List<String> ids = new ArrayList<>();
+        List<String> names = new ArrayList<>();
         try (Connection connection = connectionProvider.getConnection();
-             PreparedStatement statement = connection.prepareStatement(SELECT_AUTHOR_IDS)) {
+             PreparedStatement statement = connection.prepareStatement(SELECT_AUTHOR_NAMES)) {
             statement.setString(1, documentId);
             try (ResultSet resultSet = statement.executeQuery()) {
                 while (resultSet.next()) {
-                    ids.add(resultSet.getString("author_id"));
+                    names.add(resultSet.getString("full_name"));
                 }
             }
         } catch (SQLException e) {
             throw new DataAccessException(READ_FAILED, e);
         }
-        return ids;
+        return names;
     }
 
     private static void requireTypeChangeAllowed(Connection connection, String documentId,
@@ -199,16 +208,46 @@ public final class JdbcDocumentWriteDao implements DocumentWriteDao {
             statement.setString(1, documentId);
             statement.executeUpdate();
         }
-        for (String authorId : new LinkedHashSet<>(form.getAuthorIds())) {
-            if (authorId == null || authorId.isBlank()) {
-                continue;
-            }
+        for (String name : splitAuthorNames(form.getAuthors())) {
+            String authorId = findOrCreateAuthor(connection, name);
             try (PreparedStatement statement = connection.prepareStatement(INSERT_AUTHOR)) {
                 statement.setString(1, documentId);
-                statement.setString(2, authorId.trim());
+                statement.setString(2, authorId);
                 statement.executeUpdate();
             }
         }
+    }
+
+    private static Set<String> splitAuthorNames(String rawAuthors) {
+        Set<String> names = new LinkedHashSet<>();
+        if (rawAuthors == null) {
+            return names;
+        }
+        for (String rawName : rawAuthors.split(",")) {
+            String name = rawName.trim();
+            if (!name.isEmpty()) {
+                names.add(name);
+            }
+        }
+        return names;
+    }
+
+    private static String findOrCreateAuthor(Connection connection, String name) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(SELECT_AUTHOR_ID)) {
+            statement.setString(1, name);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (resultSet.next()) {
+                    return resultSet.getString(1);
+                }
+            }
+        }
+        String authorId = GeneratedIds.authorId();
+        try (PreparedStatement statement = connection.prepareStatement(INSERT_AUTHOR_ROW)) {
+            statement.setString(1, authorId);
+            statement.setString(2, name);
+            statement.executeUpdate();
+        }
+        return authorId;
     }
 
     private static void setNullableInt(PreparedStatement statement, int index, Integer value)

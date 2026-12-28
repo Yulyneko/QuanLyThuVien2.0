@@ -3,8 +3,12 @@
 <c:set var="pageTitle" value="Tài liệu mượn nhiều"/>
 <%@ include file="/WEB-INF/views/layout/header.jsp" %>
 
-<h1>Tài liệu được mượn nhiều nhất</h1>
-<p class="muted">Xếp theo tổng lượt mượn của mọi bản sao.</p>
+<header class="page-head">
+    <div>
+        <h1>Tài liệu được mượn nhiều nhất</h1>
+        <p>Xếp theo tổng lượt mượn của mọi bản sao.</p>
+    </div>
+</header>
 
 <c:url var="csvUrl" value="/librarian/reports/top-books">
     <c:param name="format" value="csv"/>
@@ -16,6 +20,12 @@
         <p class="empty">Chưa có dữ liệu mượn.</p>
     </c:when>
     <c:otherwise>
+        <c:set var="maxLoans" value="${1}"/>
+        <c:forEach var="row" items="${result.items}">
+            <c:if test="${row.loanCount > maxLoans}">
+                <c:set var="maxLoans" value="${row.loanCount}"/>
+            </c:if>
+        </c:forEach>
         <table>
             <thead>
             <tr>
@@ -30,8 +40,16 @@
                 <tr>
                     <td><c:out value="${row.documentId}"/></td>
                     <td><c:out value="${row.title}"/></td>
-                    <td><c:out value="${row.docType}"/></td>
-                    <td><c:out value="${row.loanCount}"/></td>
+                    <td><c:out value="${row.docTypeLabel}"/></td>
+                    <td>
+                        <span class="share-cell">
+                            <span class="share-value"><c:out value="${row.loanCount}"/></span>
+                            <progress class="share-meter"
+                                      value="<c:out value='${row.loanCount}'/>"
+                                      max="<c:out value='${maxLoans}'/>"
+                                      aria-hidden="true"></progress>
+                        </span>
+                    </td>
                 </tr>
             </c:forEach>
             </tbody>

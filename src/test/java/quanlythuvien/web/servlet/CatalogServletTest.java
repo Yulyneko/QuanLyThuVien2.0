@@ -89,6 +89,29 @@ class CatalogServletTest {
     }
 
     @Test
+    @DisplayName("catalog list forwards the type, availability and sort filters")
+    void catalog_WithFacets_SetsFilterAttributesAndQueriesDao() throws Exception {
+        when(request.getParameter("docType")).thenReturn("ebook");
+        when(request.getParameter("available")).thenReturn("1");
+        when(request.getParameter("sort")).thenReturn("newest");
+        StubCatalogServlet servlet = new StubCatalogServlet(catalogService);
+        when(request.getRequestDispatcher(LIST_VIEW)).thenReturn(dispatcher);
+        quanlythuvien.dao.DocumentSearch filter = new quanlythuvien.dao.DocumentSearch(
+                null, null, "EBOOK", true, CatalogService.SORT_NEWEST);
+        when(documentDao.search(filter, 1, CatalogService.DEFAULT_PAGE_SIZE)).thenReturn(List.of());
+        when(documentDao.count(filter)).thenReturn(0L);
+        when(documentDao.categories()).thenReturn(List.of());
+
+        servlet.doGet(request, response);
+
+        verify(request).setAttribute("selectedDocType", "EBOOK");
+        verify(request).setAttribute("availableOnly", true);
+        verify(request).setAttribute("selectedSort", CatalogService.SORT_NEWEST);
+        verify(documentDao).search(filter, 1, CatalogService.DEFAULT_PAGE_SIZE);
+        verify(dispatcher).forward(request, response);
+    }
+
+    @Test
     @DisplayName("detail without id answers 400")
     void detail_WithoutId_SendsBadRequest() throws Exception {
         StubDetailServlet servlet = new StubDetailServlet(catalogService);

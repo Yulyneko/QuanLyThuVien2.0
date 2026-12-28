@@ -2,14 +2,18 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <c:set var="pageTitle" value="Quản lý độc giả"/>
 <%@ include file="/WEB-INF/views/layout/header.jsp" %>
-<h1>Quản lý độc giả</h1>
-<p class="muted">Tìm kiếm theo họ tên, mã thẻ hoặc tên đăng nhập; thêm, sửa và khoá thẻ.</p>
+<header class="page-head">
+    <div>
+        <h1>Quản lý độc giả</h1>
+        <p>Tìm kiếm theo họ tên, mã thẻ hoặc tên đăng nhập; thêm, sửa và khoá thẻ.</p>
+    </div>
+</header>
 
 <c:if test="${not empty flashMessage}">
-    <p class="badge"><c:out value="${flashMessage}"/></p>
+    <p class="flash flash--success" role="status"><c:out value="${flashMessage}"/></p>
 </c:if>
 <c:if test="${not empty errorMessage}">
-    <p class="badge out"><c:out value="${errorMessage}"/></p>
+    <p class="flash flash--error" role="alert" tabindex="-1"><c:out value="${errorMessage}"/></p>
 </c:if>
 
 <c:url var="searchAction" value="/librarian/readers"/>
@@ -65,24 +69,27 @@
                         </c:choose>
                     </td>
                     <td>
-                        <a href="<c:out value='${profileUrl}'/>">Hồ sơ</a>
-                        &middot; <a href="<c:out value='${editUrl}'/>">Sửa</a>
-                        <form method="post" action="<c:out value='${lockAction}'/>"
-                              class="inline-form">
-                            <input type="hidden" name="csrfToken"
-                                   value="<c:out value='${sessionScope.csrfToken}'/>">
-                            <input type="hidden" name="id" value="<c:out value='${reader.personId}'/>">
-                            <c:choose>
-                                <c:when test="${reader.active}">
-                                    <input type="hidden" name="locked" value="true">
-                                    <button type="submit">Khoá thẻ</button>
-                                </c:when>
-                                <c:otherwise>
-                                    <input type="hidden" name="locked" value="false">
-                                    <button type="submit">Mở khoá</button>
-                                </c:otherwise>
-                            </c:choose>
-                        </form>
+                        <div class="row-actions">
+                            <a href="<c:out value='${profileUrl}'/>">Hồ sơ</a>
+                            <a href="<c:out value='${editUrl}'/>">Sửa</a>
+                            <form method="post" action="<c:out value='${lockAction}'/>"
+                                  class="inline-form">
+                                <input type="hidden" name="csrfToken"
+                                       value="<c:out value='${sessionScope.csrfToken}'/>">
+                                <input type="hidden" name="id" value="<c:out value='${reader.personId}'/>">
+                                <c:choose>
+                                    <c:when test="${reader.active}">
+                                        <input type="hidden" name="locked" value="true">
+                                        <button type="submit" class="btn-danger"
+                                                data-confirm="Khoá thẻ độc giả này? Độc giả sẽ không thể mượn sách mới.">Khoá thẻ</button>
+                                    </c:when>
+                                    <c:otherwise>
+                                        <input type="hidden" name="locked" value="false">
+                                        <button type="submit">Mở khoá</button>
+                                    </c:otherwise>
+                                </c:choose>
+                            </form>
+                        </div>
                     </td>
                 </tr>
             </c:forEach>

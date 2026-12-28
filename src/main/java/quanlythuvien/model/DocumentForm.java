@@ -1,8 +1,6 @@
 package quanlythuvien.model;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Mutable input model for the librarian document form.
@@ -35,7 +33,7 @@ public class DocumentForm {
     private String downloadLink;
     private String institution;
     private String researchField;
-    private List<String> authorIds = new ArrayList<>();
+    private String authors;
 
     /** @return document primary key; {@code null} while creating */
     public String getDocumentId() {
@@ -228,21 +226,21 @@ public class DocumentForm {
     }
 
     /**
-     * Author ids ticked in the form; empty when the document has no author.
+     * Author names typed in the form, separated by commas.
      *
-     * @return immutable copy, never {@code null}
+     * @return author text as submitted, may be {@code null}
      */
-    public List<String> getAuthorIds() {
-        return List.copyOf(authorIds);
+    public String getAuthors() {
+        return authors;
     }
 
     /**
-     * Replaces the selected authors.
+     * Replaces the author text.
      *
-     * @param authorIds ids from {@code document_author}, {@code null} treated as empty
+     * @param authors author names separated by commas, {@code null} treated as blank
      */
-    public void setAuthorIds(List<String> authorIds) {
-        this.authorIds = authorIds == null ? new ArrayList<>() : new ArrayList<>(authorIds);
+    public void setAuthors(String authors) {
+        this.authors = authors;
     }
 
     /**

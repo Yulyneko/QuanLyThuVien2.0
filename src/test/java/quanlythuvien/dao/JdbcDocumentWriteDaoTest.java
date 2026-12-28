@@ -123,20 +123,25 @@ class JdbcDocumentWriteDaoTest {
     }
 
     @Test
-    @DisplayName("creating a document with authors inserts each distinct author")
+    @DisplayName("creating a document reuses existing authors and inserts new ones")
     void create_WithAuthors_WritesDocumentAuthorRows() {
         DocumentForm form = bookForm();
-        form.setAuthorIds(List.of("AU1", " AU2 ", "AU1", " "));
+        form.setAuthors("Nguyễn Văn A, Trần B, Nguyễn Văn A");
+        resultSet.sequence("next", false, true, false);
+        resultSet.sequence("getString", "AU001");
         statement.sequence("executeUpdate", 1);
 
         dao.create(form);
 
-        assertThat(statement.count("executeUpdate")).isEqualTo(5);
-        assertThat(preparedSql()).anyMatch(sql -> sql.contains("INSERT INTO document_author"));
+        assertThat(statement.count("executeUpdate")).isEqualTo(6);
+        assertThat(preparedSql()).anyMatch(sql -> sql.contains("SELECT id FROM author"));
+        assertThat(preparedSql()).anyMatch(sql -> sql.contains("INSERT INTO author"));
+        assertThat(preparedSql().stream().filter(sql -> sql.contains("INSERT INTO document_author")).count())
+                .isEqualTo(2);
         assertThat(statement.calls("setString")).anyMatch(args -> args.length == 2
-                && "AU1".equals(args[1]));
+                && "Nguyễn Văn A".equals(args[1]));
         assertThat(statement.calls("setString")).anyMatch(args -> args.length == 2
-                && "AU2".equals(args[1]));
+                && "AU001".equals(args[1]));
     }
 
     @Test
@@ -153,19 +158,19 @@ class JdbcDocumentWriteDaoTest {
     }
 
     @Test
-    @DisplayName("authorIdsOf maps rows in query order")
-    void authorIdsOf_WithRows_ReturnsIds() {
+    @DisplayName("authorNamesOf maps rows in query order")
+    void authorNamesOf_WithRows_ReturnsNames() {
         resultSet.sequence("next", true, true, false);
-        resultSet.sequence("getString", "AU1", "AU2");
+        resultSet.sequence("getString", "Nguyễn Văn A", "Trần B");
 
-        assertThat(dao.authorIdsOf("DOC1")).containsExactly("AU1", "AU2");
+        assertThat(dao.authorNamesOf("DOC1")).containsExactly("Nguyễn Văn A", "Trần B");
         assertThat(statement.calls("setString").get(0)).containsExactly(1, "DOC1");
     }
 
     @Test
-    @DisplayName("authorIdsOf skips blank ids without touching the pool")
-    void authorIdsOf_WithBlankId_ReturnsEmpty() {
-        assertThat(dao.authorIdsOf("  ")).isEmpty();
+    @DisplayName("authorNamesOf skips blank ids without touching the pool")
+    void authorNamesOf_WithBlankId_ReturnsEmpty() {
+        assertThat(dao.authorNamesOf("  ")).isEmpty();
         assertThat(connection.count("prepareStatement")).isZero();
     }
 

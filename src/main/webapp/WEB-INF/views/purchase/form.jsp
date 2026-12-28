@@ -3,15 +3,25 @@
 <c:set var="pageTitle" value="Lập đơn mua"/>
 <%@ include file="/WEB-INF/views/layout/header.jsp" %>
 
-<h1>Lập đơn mua</h1>
-<p class="muted">Chọn nhà cung cấp và các tài liệu cần mua. Đơn được lưu ở trạng thái
-    nháp, sau đó gửi duyệt. Chỉ dòng có chọn tài liệu mới được lưu.</p>
+<header class="page-head">
+    <div>
+        <h1>Lập đơn mua</h1>
+        <p>Chọn nhà cung cấp và các tài liệu cần mua. Đơn được lưu ở trạng thái
+            nháp, sau đó gửi duyệt. Chỉ dòng có chọn tài liệu mới được lưu.</p>
+    </div>
+</header>
 
 <c:if test="${not empty flashMessage}">
-    <p class="badge out"><c:out value="${flashMessage}"/></p>
+    <p class="flash flash--error" role="alert" tabindex="-1"><c:out value="${flashMessage}"/></p>
 </c:if>
 
 <c:url var="formAction" value="/librarian/purchases/form"/>
+<c:url var="newDocumentUrl" value="/librarian/documents"/>
+<p class="muted">
+    Chưa có tài liệu cần mua?
+    <a href="<c:out value='${newDocumentUrl}'/>" target="_blank" rel="noopener">Tạo tài liệu mới</a>
+    (mở tab mới), lưu tài liệu rồi tải lại trang này để chọn tài liệu vừa thêm.
+</p>
 <form method="post" action="<c:out value='${formAction}'/>">
     <input type="hidden" name="csrfToken"
            value="<c:out value='${sessionScope.csrfToken}'/>">

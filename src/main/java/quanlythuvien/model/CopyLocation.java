@@ -30,6 +30,21 @@ public record CopyLocation(String barcode, String status, String locationLabel) 
     }
 
     /**
+     * Vietnamese status label shown on the detail page, falling back to the raw
+     * stored value when it is not a known status.
+     *
+     * @return display label, never {@code null}
+     */
+    public String getStatusLabel() {
+        for (CopyStatus value : CopyStatus.values()) {
+            if (value.name().equals(status)) {
+                return value.getStatusLabel();
+            }
+        }
+        return status == null ? "" : status;
+    }
+
+    /**
      * Bean-style accessor so JSP EL can read the shelf address.
      *
      * @return zone, shelf, row and slot joined for display, may be {@code null}

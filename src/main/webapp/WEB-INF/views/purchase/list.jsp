@@ -3,40 +3,47 @@
 <c:set var="pageTitle" value="${adminView ? 'Duyệt đơn mua' : 'Mua sắm'}"/>
 <%@ include file="/WEB-INF/views/layout/header.jsp" %>
 
-<h1>${adminView ? 'Duyệt đơn mua' : 'Mua sắm'}</h1>
-<p class="muted">
-    <c:choose>
-        <c:when test="${adminView}">
-            Đơn đã gửi duyệt kèm chi phí và ngân sách năm. Chỉ quản trị viên duyệt được.
-        </c:when>
-        <c:otherwise>
-            Lập đơn mua, gửi duyệt và nhận hàng để sinh bản sao vào ô kệ.
-        </c:otherwise>
-    </c:choose>
-</p>
+<header class="page-head">
+    <div>
+        <h1>${adminView ? 'Duyệt đơn mua' : 'Mua sắm'}</h1>
+        <p>
+            <c:choose>
+                <c:when test="${adminView}">
+                    Đơn đã gửi duyệt kèm tổng chi phí. Chỉ quản trị viên duyệt được.
+                </c:when>
+                <c:otherwise>
+                    Lập đơn mua, gửi duyệt và nhận hàng để sinh bản sao vào ô kệ.
+                </c:otherwise>
+            </c:choose>
+        </p>
+    </div>
+</header>
 
 <c:if test="${not empty flashMessage}">
-    <p class="badge"><c:out value="${flashMessage}"/></p>
+    <p class="flash flash--success" role="status"><c:out value="${flashMessage}"/></p>
 </c:if>
 
 <c:url var="filterAction" value="${listPath}"/>
-<form class="filters" method="get" action="<c:out value='${filterAction}'/>">
-    <label for="status">Trạng thái</label>
-    <select id="status" name="status">
-        <option value="" <c:if test="${empty selectedStatus}">selected</c:if>>Tất cả</option>
-        <c:forEach var="state" items="${states}">
-            <option value="<c:out value='${state.id}'/>"
-                <c:if test="${state.id == selectedStatus}">selected</c:if>>
-                <c:out value="${state.label}"/>
-            </option>
-        </c:forEach>
-    </select>
-    <button type="submit">Lọc</button>
-    <c:if test="${not adminView}">
-        <c:url var="formUrl" value="/librarian/purchases/form"/>
-        <a href="<c:out value='${formUrl}'/>">Lập đơn mua</a>
-    </c:if>
-</form>
+<div class="toolbar-row">
+    <form class="filters filters--compact" method="get" action="<c:out value='${filterAction}'/>">
+        <label for="status">Trạng thái</label>
+        <select id="status" name="status">
+            <option value="" <c:if test="${empty selectedStatus}">selected</c:if>>Tất cả</option>
+            <c:forEach var="state" items="${states}">
+                <option value="<c:out value='${state.id}'/>"
+                    <c:if test="${state.id == selectedStatus}">selected</c:if>>
+                    <c:out value="${state.label}"/>
+                </option>
+            </c:forEach>
+        </select>
+        <button type="submit">Lọc</button>
+        <c:if test="${not adminView}">
+            <c:url var="formUrl" value="/librarian/purchases/form"/>
+            <a href="<c:out value='${formUrl}'/>">Lập đơn mua</a>
+        </c:if>
+    </form>
+    <p class="toolbar-meta">Tổng: <strong><c:out value="${orders.total}"/></strong> đơn mua</p>
+</div>
 
 <c:choose>
     <c:when test="${empty orders.items}">
@@ -111,7 +118,6 @@
             </c:forEach>
             </tbody>
         </table>
-        <p class="muted">Tổng cộng <c:out value="${orders.total}"/> đơn mua.</p>
 
         <c:if test="${totalPages > 1}">
             <c:set var="fromPage" value="${orders.page - 2 < 1 ? 1 : orders.page - 2}"/>

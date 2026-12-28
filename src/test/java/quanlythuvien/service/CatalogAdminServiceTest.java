@@ -371,49 +371,71 @@ class CatalogAdminServiceTest {
         when(categoryDao.findAll()).thenReturn(List.of(new CategoryRef("CNTT", "Công nghệ")));
         when(referenceDao.publishers()).thenReturn(List.of(new OptionRef("P1", "NXB Giáo dục")));
         when(referenceDao.loanPolicies()).thenReturn(List.of(new OptionRef("LP1", "Sinh viên")));
-        when(referenceDao.authors()).thenReturn(List.of(new OptionRef("AU1", "Nguyễn Nhật Ánh")));
         when(copyDao.slots()).thenReturn(List.of(new OptionRef(SLOT_ID, "Kệ A")));
 
         assertThat(service.categories()).extracting(CategoryRef::id).containsExactly("CNTT");
         assertThat(service.publishers()).extracting(OptionRef::id).containsExactly("P1");
         assertThat(service.loanPolicies()).extracting(OptionRef::id).containsExactly("LP1");
-        assertThat(service.authors()).extracting(OptionRef::id).containsExactly("AU1");
         assertThat(service.slots()).extracting(OptionRef::id).containsExactly(SLOT_ID);
     }
 
     @Test
-    @DisplayName("findDocument loads the linked author ids into the edit form")
-    void findDocument_WithKnownId_LoadsAuthorIds() {
+    @DisplayName("findDocument loads the linked author names into the edit form")
+    void findDocument_WithKnownId_LoadsAuthorNames() {
         DocumentForm form = validBook();
         when(documentWriteDao.findForm(DOCUMENT_ID)).thenReturn(Optional.of(form));
-        when(documentWriteDao.authorIdsOf(DOCUMENT_ID)).thenReturn(List.of("AU1", "AU2"));
+        when(documentWriteDao.authorNamesOf(DOCUMENT_ID)).thenReturn(List.of("Nguyễn Văn A", "Trần B"));
 
         assertThat(service.findDocument(" " + DOCUMENT_ID + " ")).contains(form);
-        assertThat(form.getAuthorIds()).containsExactly("AU1", "AU2");
+        assertThat(form.getAuthors()).isEqualTo("Nguyễn Văn A, Trần B");
     }
 
     @Test
-    @DisplayName("author ids are trimmed, de-duplicated and blanks dropped")
-    void createDocument_NormalizesAuthorIds() {
+    @DisplayName("author names are trimmed, de-duplicated and blanks dropped")
+    void createDocument_NormalizesAuthors() {
         DocumentForm form = validBook();
-        form.setAuthorIds(List.of(" AU1 ", "AU1", "  ", "AU2"));
+        form.setAuthors(" Nguyễn Văn A,  nguyễn văn a , , Trần  B ");
         when(documentWriteDao.create(any(DocumentForm.class))).thenReturn(DOCUMENT_ID);
 
         service.createDocument(form);
 
-        assertThat(form.getAuthorIds()).containsExactly("AU1", "AU2");
+        assertThat(form.getAuthors()).isEqualTo("Nguyễn Văn A, Trần B");
     }
 
     @Test
     @DisplayName("more than twenty authors are rejected")
     void createDocument_WithTooManyAuthors_ThrowsLibraryException() {
         DocumentForm form = validBook();
-        form.setAuthorIds(java.util.stream.IntStream.rangeClosed(1, 21)
-                .mapToObj(i -> "AU" + i).toList());
+        form.setAuthors(java.util.stream.IntStream.rangeClosed(1, 21)
+                .mapToObj(i -> "Tác giả " + i)
+                .collect(java.util.stream.Collectors.joining(", ")));
 
         assertThatThrownBy(() -> service.createDocument(form))
                 .isInstanceOf(LibraryException.class)
                 .hasMessage("Tối đa 20 tác giả");
+    }
+
+    @Test
+    @DisplayName("an author name longer than 150 characters is rejected")
+    void createDocument_WithTooLongAuthorName_ThrowsLibraryException() {
+        DocumentForm form = validBook();
+        form.setAuthors("A".repeat(151));
+
+        assertThatThrownBy(() -> service.createDocument(form))
+                .isInstanceOf(LibraryException.class)
+                .hasMessage("Tên tác giả tối đa 150 ký tự");
+    }
+
+    @Test
+    @DisplayName("blank author separators normalize to no author")
+    void createDocument_WithBlankAuthors_ClearsAuthors() {
+        DocumentForm form = validBook();
+        form.setAuthors("  ,  ");
+        when(documentWriteDao.create(any(DocumentForm.class))).thenReturn(DOCUMENT_ID);
+
+        service.createDocument(form);
+
+        assertThat(form.getAuthors()).isNull();
     }
 
     @Test

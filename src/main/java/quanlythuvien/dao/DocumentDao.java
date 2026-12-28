@@ -25,7 +25,9 @@ public interface DocumentDao {
      * @param size       maximum rows on the page
      * @return matching documents, empty when none
      */
-    List<Document> search(String keyword, String categoryId, int page, int size);
+    default List<Document> search(String keyword, String categoryId, int page, int size) {
+        return search(new DocumentSearch(keyword, categoryId, null, false, null), page, size);
+    }
 
     /**
      * Counts documents matching the same filters as {@link #search}.
@@ -34,7 +36,27 @@ public interface DocumentDao {
      * @param categoryId category filter, may be {@code null}
      * @return total number of matching documents
      */
-    long count(String keyword, String categoryId);
+    default long count(String keyword, String categoryId) {
+        return count(new DocumentSearch(keyword, categoryId, null, false, null));
+    }
+
+    /**
+     * Returns one page of matching documents with the catalog facets applied.
+     *
+     * @param filter search facets, must not be {@code null}
+     * @param page   1-based page number
+     * @param size   maximum rows on the page
+     * @return matching documents, empty when none
+     */
+    List<Document> search(DocumentSearch filter, int page, int size);
+
+    /**
+     * Counts documents matching the same filters as the filtered search.
+     *
+     * @param filter search facets, must not be {@code null}
+     * @return total number of matching documents
+     */
+    long count(DocumentSearch filter);
 
     /**
      * Loads a single document with its availability and ebook link.

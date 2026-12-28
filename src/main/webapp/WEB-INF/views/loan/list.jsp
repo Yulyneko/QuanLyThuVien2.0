@@ -5,17 +5,21 @@
 
 <c:choose>
     <c:when test="${readerView}">
-        <h1>Phiếu mượn của tôi</h1>
-        <p class="muted">Các phiếu đang mượn hoặc đang chờ kiểm tra. Gửi yêu cầu trả khi
-            mang sách đến quầy.</p>
+        <header class="page-head">
+            <div>
+                <h1>Phiếu mượn của tôi</h1>
+                <p>Các phiếu đang mượn hoặc đang chờ kiểm tra. Gửi yêu cầu trả khi
+                    mang sách đến quầy.</p>
+            </div>
+        </header>
         <c:url var="myFinesUrl" value="/reader/fines"/>
         <p><a href="<c:out value='${myFinesUrl}'/>">Xem phạt của tôi</a></p>
 
         <c:if test="${not empty flashMessage}">
-            <p class="badge"><c:out value="${flashMessage}"/></p>
+            <p class="flash flash--success" role="status"><c:out value="${flashMessage}"/></p>
         </c:if>
         <c:if test="${not empty errorMessage}">
-            <p class="badge out"><c:out value="${errorMessage}"/></p>
+            <p class="flash flash--error" role="alert" tabindex="-1"><c:out value="${errorMessage}"/></p>
         </c:if>
 
         <c:choose>
@@ -50,32 +54,35 @@
                             <td><c:out value="${loan.dueDate}"/></td>
                             <td><c:out value="${loan.statusLabel}"/></td>
                             <td>
-                                <c:choose>
-                                    <c:when test="${loan.status == 'BORROWED' or loan.status == 'OVERDUE'}">
-                                        <form method="post" action="<c:out value='${returnAction}'/>"
+                                <div class="row-actions">
+                                    <c:choose>
+                                        <c:when test="${loan.status == 'BORROWED' or loan.status == 'OVERDUE'}">
+                                            <form method="post" action="<c:out value='${returnAction}'/>"
+                                                  class="inline-form">
+                                                <input type="hidden" name="csrfToken"
+                                                       value="<c:out value='${sessionScope.csrfToken}'/>">
+                                                <input type="hidden" name="loanId"
+                                                       value="<c:out value='${loan.loanId}'/>">
+                                                <button type="submit"
+                                                        data-confirm="Gửi yêu cầu trả sách này? Bản sao sẽ chuyển sang chờ kiểm tra.">Gửi yêu cầu trả</button>
+                                            </form>
+                                        </c:when>
+                                        <c:otherwise>
+                                            <span class="muted">Đang chờ thủ thư kiểm tra</span>
+                                        </c:otherwise>
+                                    </c:choose>
+                                    <c:if test="${loan.status == 'BORROWED'}">
+                                        <form method="post" action="<c:out value='${renewAction}'/>"
                                               class="inline-form">
                                             <input type="hidden" name="csrfToken"
                                                    value="<c:out value='${sessionScope.csrfToken}'/>">
                                             <input type="hidden" name="loanId"
                                                    value="<c:out value='${loan.loanId}'/>">
-                                            <button type="submit">Gửi yêu cầu trả</button>
+                                            <input type="hidden" name="action" value="renew">
+                                            <button type="submit">Gia hạn</button>
                                         </form>
-                                    </c:when>
-                                    <c:otherwise>
-                                        <span class="muted">Đang chờ thủ thư kiểm tra</span>
-                                    </c:otherwise>
-                                </c:choose>
-                                <c:if test="${loan.status == 'BORROWED'}">
-                                    <form method="post" action="<c:out value='${renewAction}'/>"
-                                          class="inline-form">
-                                        <input type="hidden" name="csrfToken"
-                                               value="<c:out value='${sessionScope.csrfToken}'/>">
-                                        <input type="hidden" name="loanId"
-                                               value="<c:out value='${loan.loanId}'/>">
-                                        <input type="hidden" name="action" value="renew">
-                                        <button type="submit">Gia hạn</button>
-                                    </form>
-                                </c:if>
+                                    </c:if>
+                                </div>
                             </td>
                         </tr>
                     </c:forEach>
@@ -85,37 +92,44 @@
         </c:choose>
     </c:when>
     <c:otherwise>
-        <h1>Quản lý mượn trả</h1>
-        <p class="muted">Tra cứu phiếu mượn theo trạng thái, gửi yêu cầu trả và kiểm tra
-            sách sau khi nhận lại.</p>
+        <header class="page-head">
+            <div>
+                <h1>Quản lý mượn trả</h1>
+                <p>Tra cứu phiếu mượn theo trạng thái, gửi yêu cầu trả và kiểm tra
+                    sách sau khi nhận lại.</p>
+            </div>
+        </header>
 
         <c:if test="${not empty flashMessage}">
-            <p class="badge"><c:out value="${flashMessage}"/></p>
+            <p class="flash flash--success" role="status"><c:out value="${flashMessage}"/></p>
         </c:if>
         <c:if test="${not empty errorMessage}">
-            <p class="badge out"><c:out value="${errorMessage}"/></p>
+            <p class="flash flash--error" role="alert" tabindex="-1"><c:out value="${errorMessage}"/></p>
         </c:if>
 
         <c:url var="listAction" value="/librarian/loans"/>
         <c:url var="checkoutUrl" value="/librarian/loans/checkout"/>
         <c:url var="inspectQueueUrl" value="/librarian/loans/inspect"/>
         <c:url var="finesUrl" value="/librarian/fines"/>
-        <form class="filters" method="get" action="<c:out value='${listAction}'/>">
-            <label for="status">Trạng thái</label>
-            <select id="status" name="status">
-                <option value="">Tất cả</option>
-                <c:forEach var="option" items="${statuses}">
-                    <option value="<c:out value='${option.id}'/>"
-                        <c:if test="${option.id == selectedStatus}">selected</c:if>>
-                        <c:out value="${option.label}"/>
-                    </option>
-                </c:forEach>
-            </select>
-            <button type="submit">Lọc</button>
-            <a href="<c:out value='${checkoutUrl}'/>">Quầy giao nhận sách</a>
-            <a href="<c:out value='${inspectQueueUrl}'/>">Hàng chờ kiểm tra</a>
-            <a href="<c:out value='${finesUrl}'/>">Quản lý phạt</a>
-        </form>
+        <div class="toolbar-row">
+            <form class="filters filters--compact" method="get" action="<c:out value='${listAction}'/>">
+                <label for="status">Trạng thái</label>
+                <select id="status" name="status">
+                    <option value="">Tất cả</option>
+                    <c:forEach var="option" items="${statuses}">
+                        <option value="<c:out value='${option.id}'/>"
+                            <c:if test="${option.id == selectedStatus}">selected</c:if>>
+                            <c:out value="${option.label}"/>
+                        </option>
+                    </c:forEach>
+                </select>
+                <button type="submit">Lọc</button>
+                <a href="<c:out value='${checkoutUrl}'/>">Quầy giao nhận sách</a>
+                <a href="<c:out value='${inspectQueueUrl}'/>">Hàng chờ kiểm tra</a>
+                <a href="<c:out value='${finesUrl}'/>">Quản lý phạt</a>
+            </form>
+            <p class="toolbar-meta">Tổng: <strong><c:out value="${loans.total}"/></strong> phiếu mượn</p>
+        </div>
 
         <c:choose>
             <c:when test="${empty loans.items}">
@@ -138,7 +152,6 @@
                     <tbody>
                     <c:forEach var="loan" items="${loans.items}">
                         <c:url var="returnAction" value="/librarian/loans/return"/>
-                        <c:url var="inspectAction" value="/librarian/loans/inspect"/>
                         <c:url var="renewAction" value="/librarian/loans"/>
                         <c:url var="detailUrl" value="/librarian/loans/detail">
                             <c:param name="loanId" value="${loan.loanId}"/>
@@ -155,53 +168,38 @@
                             <td><c:out value="${loan.dueDate}"/></td>
                             <td><c:out value="${loan.statusLabel}"/></td>
                             <td>
-                                <c:if test="${loan.status == 'BORROWED' or loan.status == 'OVERDUE'}">
-                                    <form method="post" action="<c:out value='${returnAction}'/>"
-                                          class="inline-form">
-                                        <input type="hidden" name="csrfToken"
-                                               value="<c:out value='${sessionScope.csrfToken}'/>">
-                                        <input type="hidden" name="loanId"
-                                               value="<c:out value='${loan.loanId}'/>">
-                                        <button type="submit">Gửi trả</button>
-                                    </form>
-                                </c:if>
-                                <c:if test="${loan.pendingInspection}">
-                                    <form method="post" action="<c:out value='${inspectAction}'/>"
-                                          class="inline-form">
-                                        <input type="hidden" name="csrfToken"
-                                               value="<c:out value='${sessionScope.csrfToken}'/>">
-                                        <input type="hidden" name="loanId"
-                                               value="<c:out value='${loan.loanId}'/>">
-                                        <label class="muted"
-                                               for="<c:out value='damage-${loan.loanId}'/>">Mức độ</label>
-                                        <select id="<c:out value='damage-${loan.loanId}'/>"
-                                                name="damageLevel">
-                                            <option value="NONE">Không hỏng</option>
-                                            <option value="LIGHT">Hỏng nhẹ (20%)</option>
-                                            <option value="HEAVY">Hỏng nặng (50%)</option>
-                                            <option value="UNUSABLE">Không dùng được</option>
-                                            <option value="LOST">Mất sách (đền 200%)</option>
-                                        </select>
-                                        <button type="submit">Kiểm tra</button>
-                                    </form>
-                                </c:if>
-                                <c:if test="${loan.status == 'BORROWED'}">
-                                    <form method="post" action="<c:out value='${renewAction}'/>"
-                                          class="inline-form">
-                                        <input type="hidden" name="csrfToken"
-                                               value="<c:out value='${sessionScope.csrfToken}'/>">
-                                        <input type="hidden" name="loanId"
-                                               value="<c:out value='${loan.loanId}'/>">
-                                        <input type="hidden" name="action" value="renew">
-                                        <button type="submit">Gia hạn</button>
-                                    </form>
-                                </c:if>
+                                <div class="row-actions">
+                                    <c:if test="${loan.status == 'BORROWED' or loan.status == 'OVERDUE'}">
+                                        <form method="post" action="<c:out value='${returnAction}'/>"
+                                              class="inline-form">
+                                            <input type="hidden" name="csrfToken"
+                                                   value="<c:out value='${sessionScope.csrfToken}'/>">
+                                            <input type="hidden" name="loanId"
+                                                   value="<c:out value='${loan.loanId}'/>">
+                                            <button type="submit"
+                                                    data-confirm="Ghi nhận gửi trả phiếu này? Bản sao sẽ chuyển sang chờ kiểm tra.">Gửi trả</button>
+                                        </form>
+                                    </c:if>
+                                    <c:if test="${loan.pendingInspection}">
+                                        <a class="btn btn-secondary" href="<c:out value='${inspectQueueUrl}'/>">Kiểm tra</a>
+                                    </c:if>
+                                    <c:if test="${loan.status == 'BORROWED'}">
+                                        <form method="post" action="<c:out value='${renewAction}'/>"
+                                              class="inline-form">
+                                            <input type="hidden" name="csrfToken"
+                                                   value="<c:out value='${sessionScope.csrfToken}'/>">
+                                            <input type="hidden" name="loanId"
+                                                   value="<c:out value='${loan.loanId}'/>">
+                                            <input type="hidden" name="action" value="renew">
+                                            <button type="submit">Gia hạn</button>
+                                        </form>
+                                    </c:if>
+                                </div>
                             </td>
                         </tr>
                     </c:forEach>
                     </tbody>
                 </table>
-                <p class="muted">Tổng cộng <c:out value="${loans.total}"/> phiếu mượn.</p>
 
                 <c:if test="${totalPages > 1}">
                     <c:set var="fromPage" value="${loans.page - 2 < 1 ? 1 : loans.page - 2}"/>

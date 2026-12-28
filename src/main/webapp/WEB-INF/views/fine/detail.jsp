@@ -2,10 +2,14 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <c:set var="pageTitle" value="Chi tiết phiếu phạt"/>
 <%@ include file="/WEB-INF/views/layout/header.jsp" %>
-<h1>Chi tiết phiếu phạt</h1>
+<header class="page-head">
+    <div>
+        <h1>Chi tiết phiếu phạt</h1>
+    </div>
+</header>
 
 <c:if test="${not empty flashMessage}">
-    <p class="badge"><c:out value="${flashMessage}"/></p>
+    <p class="flash flash--success" role="status"><c:out value="${flashMessage}"/></p>
 </c:if>
 
 <c:choose>

@@ -3,8 +3,12 @@
 <c:set var="pageTitle" value="Tồn kho bản sao"/>
 <%@ include file="/WEB-INF/views/layout/header.jsp" %>
 
-<h1>Tồn kho bản sao</h1>
-<p class="muted">Số bản sao vật lý theo từng tài liệu.</p>
+<header class="page-head">
+    <div>
+        <h1>Tồn kho bản sao</h1>
+        <p>Số bản sao vật lý theo từng tài liệu.</p>
+    </div>
+</header>
 
 <c:url var="csvUrl" value="/librarian/reports/inventory">
     <c:param name="format" value="csv"/>
@@ -32,7 +36,7 @@
                 <tr>
                     <td><c:out value="${row.documentId}"/></td>
                     <td><c:out value="${row.title}"/></td>
-                    <td><c:out value="${row.docType}"/></td>
+                    <td><c:out value="${row.docTypeLabel}"/></td>
                     <td><c:out value="${row.totalCopies}"/></td>
                     <td><c:out value="${row.availableCopies}"/></td>
                     <td><c:out value="${row.onLoanCopies}"/></td>

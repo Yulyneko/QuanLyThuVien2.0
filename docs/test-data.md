@@ -1,8 +1,8 @@
 # Bộ dữ liệu kiểm thử
 
-Tài liệu này liệt kê 14 ca kiểm thử chính của đồ án (trích chọn từ 604 unit
+Tài liệu này liệt kê 17 ca kiểm thử chính của đồ án (trích chọn từ 645 unit
 test và 30 integration test), dữ liệu đầu vào, kết quả kỳ vọng và kết quả thực
-tế. Các ca `TC-IT-*` chạy trên MariaDB thật qua `DB_IT_URL`; hai ca `TC-UT-*`
+tế. Các ca `TC-IT-*` chạy trên MariaDB thật qua `DB_IT_URL`; năm ca `TC-UT-*`
 cuối là unit test thuần.
 
 ## Cách chạy
@@ -37,6 +37,9 @@ không đụng `LIB1`, `DOC1`, `CP1`, `CP2`.
 | TC-IT-12 | `DeskServiceIT.borrowAtDesk_AvailableCopy_CreatesLoan` và `borrowAtDesk_UnavailableCopy_IsRejected` | Bản sao `AVAILABLE`; sau đó mượn lại chính bản sao đã cho mượn | Tạo phiếu, bản sao `ON_LOAN`; lần hai bị từ chối "không sẵn sàng", vẫn 1 phiếu | PASS |
 | TC-UT-01 | `ProcurementServiceTest.createDraft_PriceAboveCap_Rejected` và `createDraft_QuantityAboveCap_Rejected` | Đơn giá 100.000.000đ; số lượng 10.000 | Cả hai bị `LibraryException`; không gọi `insertOrder` | PASS |
 | TC-UT-02 | `PurchaseWebTest.readItems_AtCap_IsAccepted` và `readItems_OverCap_IsRejected` | Form 50 dòng và 51 dòng | 50 dòng được nhận; 51 dòng bị `LibraryException` chứa "50" | PASS |
+| TC-UT-03 | `SupplierServiceTest.delete_WithOrders_Rejected` | Nhà cung cấp `SUP1` còn 2 đơn mua | `LibraryException` chứa "đang có đơn mua"; không gọi `delete` | PASS |
+| TC-UT-04 | `BudgetServiceTest.create_DuplicateYear_Rejected` | Đã có ngân sách năm 2026 (50.000.000đ) | `LibraryException` chứa "đã tồn tại"; không gọi `insert` | PASS |
+| TC-UT-05 | `BudgetServiceTest.updateTotal_BelowSpentPlusCommitted_Rejected` | Năm 2026: tổng 50.000.000đ, đã chi 10.000.000đ, đơn `APPROVED` chưa nhận 20.000.000đ | `LibraryException` chứa "chưa nhận"; không gọi `updateTotal` | PASS |
 
 ## Ghi chú dữ liệu
 
@@ -49,7 +52,7 @@ không đụng `LIB1`, `DOC1`, `CP1`, `CP2`.
 - Bộ dữ liệu demo (`docs/seed-data.sql`) có 7 tài khoản, 73 tài liệu (70 đầu sách
   `BOOK`, 10 đầu sách cho mỗi thể loại trong 7 thể loại), 173 tác giả, 20 nhà xuất
   bản, 152 bản sao, 10 phiếu mượn, 2 đặt trước, 4 khoản phạt, 3 nhà
-  cung cấp, 4 đơn mua và 2 ngân sách — đủ để đi hết kịch bản trong `docs/demo-script.md`.
+  cung cấp, 4 đơn mua và 3 ngân sách — đủ để đi hết kịch bản trong `docs/demo-script.md`.
   Kiểm tra nhanh số đầu sách theo thể loại:
   `SELECT c.id, COUNT(DISTINCT d.id) FROM thuvien.category c LEFT JOIN thuvien.document_item d ON d.category_id = c.id AND d.doc_type = 'BOOK' GROUP BY c.id;` (kỳ vọng 10 mỗi thể loại).
 - Mô tả 73 tài liệu trong `document_item.description` là câu giới thiệu ngắn

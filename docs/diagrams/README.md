@@ -4,12 +4,12 @@ Nguồn nội dung: đặc tả nghiệp vụ bản v4.1 (mục 3, 5, 7, 8, 10) 
 
 | Tệp | Nội dung | Kích thước PNG |
 |---|---|---|
-| `class-diagram.puml` / `.png` | 28 kiểu được vẽ: 18 record miền, 8 enum, 2 lớp biểu mẫu; gói `quanlythuvien.model` hiện có 31 tệp (21 record, 8 enum, 2 lớp biểu mẫu), ba record (`DeskReservation`, `DeskView` của màn hình quầy và `NotificationItem` thêm sau) không vẽ trong hình. Hai quan hệ thật: `PurchaseOrder` → `PurchaseItem`, `ReaderType` → `BorrowPolicy` | 1089×1576 |
-| `class-diagram-service.puml` / `.png` | Tầng nghiệp vụ: 13 lớp `service`, `BorrowPolicy` + 3 chính sách độc giả, `FineStrategy` + `PerDayFineStrategy`, `LibraryObserver` + `NotificationLogObserver`; quan hệ dùng/implement thật, không vẽ DAO | 1598×536 |
+| `class-diagram.puml` / `.png` | 30 kiểu được vẽ: 20 record miền, 8 enum, 2 lớp biểu mẫu; gói `quanlythuvien.model` hiện có 33 tệp (23 record, 8 enum, 2 lớp biểu mẫu), ba record (`DeskReservation`, `DeskView` của màn hình quầy và `NotificationItem`) không vẽ trong hình. Hai quan hệ thật: `PurchaseOrder` → `PurchaseItem`, `ReaderType` → `BorrowPolicy` | 1254×1595 |
+| `class-diagram-service.puml` / `.png` | Tầng nghiệp vụ: 15 lớp `service`, `BorrowPolicy` + 3 chính sách độc giả, `FineStrategy` + `PerDayFineStrategy`, `LibraryObserver` + `NotificationLogObserver`; quan hệ dùng/implement thật, không vẽ DAO | 1595×536 |
 | `usecase-workflow.html` / `.png` | 28 use case, 5 lane, 6 chặng; UC-16 nhận sách đặt trước tại quầy, UC-18 hết hạn giữ, UC-19 huỷ đặt trước | 2480×2509 |
 | `activity-checkout.html` / `.png` | Luồng hoạt động giao sách đặt trước tại quầy: 4 lane (quầy, web+nghiệp vụ, CSDL, nhánh từ chối), 8 bước, khoá độc giả → khoá đặt trước/bản sao | 2480×1792 |
 | `sequence-checkout.html` / `.png` | Tuần tự `CheckoutServlet` → `DeskService.handoverReserved` → `JdbcDeskDao`/`JdbcLoanDao` → khoá độc giả → đặt trước → bản sao → commit | 2480×1799 |
-| `component.html` / `.png` | Thành phần N-Tier: trình duyệt, filter chain (Encoding→SecurityHeaders→Auth→NotificationBadge→Role→Csrf), JSP, servlet, lớp `service`, `Jdbc*Dao`, MariaDB (hình vẽ trước khi thêm `NotificationServlet`/`JdbcNotificationDao`/`SecurityHeadersFilter`/`NotificationBadgeFilter`; mã hiện tại: 18 servlet, 28 lớp trực tiếp trong `service`, 18 `Jdbc*Dao`, 6 filter) | 3000×1333 |
+| `component.html` / `.png` | Thành phần N-Tier: trình duyệt, filter chain (Encoding→SecurityHeaders→Auth→NotificationBadge→Role→Csrf), JSP, servlet, lớp `service`, `Jdbc*Dao`, MariaDB (hình vẽ trước khi thêm `NotificationServlet`/`JdbcNotificationDao`/`SecurityHeadersFilter`/`NotificationBadgeFilter`; mã hiện tại: 20 servlet, 30 lớp trực tiếp trong `service`, 19 `Jdbc*Dao`, 6 filter) | 3000×1333 |
 | `deployment.html` / `.png` | Triển khai: máy khách → Tomcat 8.5 (JDK 17, WAR, HikariCP) → MariaDB; nhánh CI dùng MariaDB service container | 2600×1720 |
 | `lifecycle-document-copy.html` / `.png` | `CopyStatus`: 8 trạng thái, bản `RESERVED` giao tại quầy cho đúng chủ | 2480×1182 |
 | `lifecycle-loan.html` / `.png` | `LoanStatus`: BORROWED → OVERDUE → PENDING_INSPECTION → RETURNED, nhánh LOST; phạt 0,5%/ngày, trần 100% | 2507×847 |

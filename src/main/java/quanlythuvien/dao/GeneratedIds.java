@@ -18,6 +18,9 @@ final class GeneratedIds {
     private static final String FINE_PREFIX = "F";
     private static final String PURCHASE_ORDER_PREFIX = "PO";
     private static final String PURCHASE_ITEM_PREFIX = "POI";
+    private static final String SUPPLIER_PREFIX = "SUP";
+    private static final String BUDGET_PREFIX = "B";
+    private static final String AUTHOR_PREFIX = "AU";
 
     private GeneratedIds() {
     }
@@ -76,6 +79,27 @@ final class GeneratedIds {
      */
     static String purchaseItemId() {
         return PURCHASE_ITEM_PREFIX + randomSuffix();
+    }
+
+    /**
+     * @return a new supplier id such as {@code SUP1A2B3C4D}
+     */
+    static String supplierId() {
+        return SUPPLIER_PREFIX + randomSuffix();
+    }
+
+    /**
+     * @return a new budget id such as {@code B1A2B3C4D}
+     */
+    static String budgetId() {
+        return BUDGET_PREFIX + randomSuffix();
+    }
+
+    /**
+     * @return a new author id such as {@code AU1A2B3C4D}
+     */
+    static String authorId() {
+        return AUTHOR_PREFIX + randomSuffix();
     }
 
     private static String randomSuffix() {

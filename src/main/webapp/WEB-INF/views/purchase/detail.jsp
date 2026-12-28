@@ -3,13 +3,17 @@
 <c:set var="pageTitle" value="Chi tiết đơn mua"/>
 <%@ include file="/WEB-INF/views/layout/header.jsp" %>
 
-<h1>Đơn mua <c:out value="${order.id}"/></h1>
-<p class="muted">Nhà cung cấp <c:out value="${order.supplierName}"/> &middot;
-    ngày đặt <c:out value="${order.orderDate}"/> &middot;
-    trạng thái <strong><c:out value="${order.statusLabel}"/></strong></p>
+<header class="page-head">
+    <div>
+        <h1>Đơn mua <c:out value="${order.id}"/></h1>
+        <p>Nhà cung cấp <c:out value="${order.supplierName}"/> &middot;
+            ngày đặt <c:out value="${order.orderDate}"/> &middot;
+            trạng thái <strong><c:out value="${order.statusLabel}"/></strong></p>
+    </div>
+</header>
 
 <c:if test="${not empty flashMessage}">
-    <p class="badge"><c:out value="${flashMessage}"/></p>
+    <p class="flash flash--success" role="status"><c:out value="${flashMessage}"/></p>
 </c:if>
 
 <div class="detail">

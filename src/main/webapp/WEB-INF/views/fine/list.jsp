@@ -5,26 +5,30 @@
 
 <c:choose>
     <c:when test="${readerView}">
-        <h1>Phạt của tôi</h1>
-        <p class="muted">Các khoản phạt trễ hạn hoặc hư hỏng trên phiếu mượn của bạn.
-            Liên hệ thủ thư để thanh toán.</p>
+        <header class="page-head">
+            <div>
+                <h1>Phạt của tôi</h1>
+                <p>Các khoản phạt trễ hạn hoặc hư hỏng trên phiếu mượn của bạn.
+                    Liên hệ thủ thư để thanh toán.</p>
+            </div>
+        </header>
 
         <c:if test="${not empty flashMessage}">
-            <p class="badge"><c:out value="${flashMessage}"/></p>
+            <p class="flash flash--success" role="status"><c:out value="${flashMessage}"/></p>
         </c:if>
 
-        <div class="cards">
-            <div class="card">
-                <span class="num"><c:out value="${totals.unpaidCount}"/></span>
-                <span class="label">Khoản chưa thanh toán</span>
+        <div class="stat-strip">
+            <div class="stat">
+                <span class="stat-num"><c:out value="${totals.unpaidCount}"/></span>
+                <span class="stat-label">Khoản chưa thanh toán</span>
             </div>
-            <div class="card">
-                <span class="num"><c:out value="${totals.unpaidAmountLabel}"/> đ</span>
-                <span class="label">Tổng tiền còn nợ</span>
+            <div class="stat">
+                <span class="stat-num"><c:out value="${totals.unpaidAmountLabel}"/> đ</span>
+                <span class="stat-label">Tổng tiền còn nợ</span>
             </div>
-            <div class="card">
-                <span class="num"><c:out value="${totals.count}"/></span>
-                <span class="label">Tổng số phiếu phạt</span>
+            <div class="stat">
+                <span class="stat-num"><c:out value="${totals.count}"/></span>
+                <span class="stat-label">Tổng số phiếu phạt</span>
             </div>
         </div>
 
@@ -89,40 +93,47 @@
         </c:choose>
     </c:when>
     <c:otherwise>
-        <h1>Quản lý phạt</h1>
-        <p class="muted">Theo dõi phạt trễ hạn và hư hỏng, thu tiền tại quầy. Quản trị viên
-            có thể miễn phạt kèm lý do.</p>
+        <header class="page-head">
+            <div>
+                <h1>Quản lý phạt</h1>
+                <p>Theo dõi phạt trễ hạn và hư hỏng, thu tiền tại quầy. Quản trị viên
+                    có thể miễn phạt kèm lý do.</p>
+            </div>
+        </header>
 
         <c:if test="${not empty flashMessage}">
-            <p class="badge"><c:out value="${flashMessage}"/></p>
+            <p class="flash flash--success" role="status"><c:out value="${flashMessage}"/></p>
         </c:if>
 
         <c:url var="listAction" value="/librarian/fines"/>
         <c:url var="loansUrl" value="/librarian/loans"/>
-        <form class="filters" method="get" action="<c:out value='${listAction}'/>">
-            <label for="paid">Trạng thái</label>
-            <select id="paid" name="paid">
-                <option value="" <c:if test="${empty selectedPaid}">selected</c:if>>Tất cả</option>
-                <option value="unpaid" <c:if test="${selectedPaid == 'unpaid'}">selected</c:if>>
-                    Chưa thu
-                </option>
-                <option value="paid" <c:if test="${selectedPaid == 'paid'}">selected</c:if>>
-                    Đã thu
-                </option>
-            </select>
-            <label for="type">Loại phạt</label>
-            <select id="type" name="type">
-                <option value="">Tất cả</option>
-                <c:forEach var="option" items="${types}">
-                    <option value="<c:out value='${option.id}'/>"
-                        <c:if test="${option.id == selectedType}">selected</c:if>>
-                        <c:out value="${option.label}"/>
+        <div class="toolbar-row">
+            <form class="filters filters--compact" method="get" action="<c:out value='${listAction}'/>">
+                <label for="paid">Trạng thái</label>
+                <select id="paid" name="paid">
+                    <option value="" <c:if test="${empty selectedPaid}">selected</c:if>>Tất cả</option>
+                    <option value="unpaid" <c:if test="${selectedPaid == 'unpaid'}">selected</c:if>>
+                        Chưa thu
                     </option>
-                </c:forEach>
-            </select>
-            <button type="submit">Lọc</button>
-            <a href="<c:out value='${loansUrl}'/>">Mượn / trả sách</a>
-        </form>
+                    <option value="paid" <c:if test="${selectedPaid == 'paid'}">selected</c:if>>
+                        Đã thu
+                    </option>
+                </select>
+                <label for="type">Loại phạt</label>
+                <select id="type" name="type">
+                    <option value="">Tất cả</option>
+                    <c:forEach var="option" items="${types}">
+                        <option value="<c:out value='${option.id}'/>"
+                            <c:if test="${option.id == selectedType}">selected</c:if>>
+                            <c:out value="${option.label}"/>
+                        </option>
+                    </c:forEach>
+                </select>
+                <button type="submit">Lọc</button>
+                <a href="<c:out value='${loansUrl}'/>">Mượn / trả sách</a>
+            </form>
+            <p class="toolbar-meta">Tổng: <strong><c:out value="${fines.total}"/></strong> phiếu phạt</p>
+        </div>
 
         <c:choose>
             <c:when test="${empty fines.items}">
@@ -212,7 +223,6 @@
                     </c:forEach>
                     </tbody>
                 </table>
-                <p class="muted">Tổng cộng <c:out value="${fines.total}"/> phiếu phạt.</p>
 
                 <c:if test="${totalPages > 1}">
                     <c:set var="fromPage" value="${fines.page - 2 < 1 ? 1 : fines.page - 2}"/>

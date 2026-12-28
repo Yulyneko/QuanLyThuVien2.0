@@ -11,6 +11,8 @@
 -- Luu y: cac hash mau dung 210000 vong (PasswordHasher.verify doc so vong tu
 -- chuoi hash; hash moi do ung dung tao dung 600000 vong).
 -- =====================================================================
+-- Bảo đảm client gửi/nhận UTF-8 đúng khi nạp file (tránh chữ có dấu thành '?').
+SET NAMES utf8mb4;
 
 USE thuvien;
 
@@ -755,15 +757,16 @@ INSERT INTO purchase_order (id, supplier_id, order_date, status, total_cost, cre
 ('PO004', 'SUP002', '2026-11-10', 'SUBMITTED', 1600000, 'P005', NULL, NULL, NULL, NULL);
 
 INSERT INTO purchase_order_item (id, purchase_order_id, document_id, document_title, quantity, unit_price) VALUES
-('POI001', 'PO001', NULL,     'Refactoring - Martin Fowler', 5, 250000),
-('POI002', 'PO001', NULL,     'So do - Vu Trong Phung', 10, 85000),
+('POI001', 'PO001', 'DOC073', 'Refactoring - Martin Fowler', 5, 250000),
+('POI002', 'PO001', 'DOC089', 'So do - Vu Trong Phung', 10, 85000),
 ('POI003', 'PO002', 'DOC009', 'Giao trinh Lap trinh Java', 10, 180000),
 ('POI004', 'PO003', NULL,     'Design Patterns (ban giay)', 2, 450000),
 ('POI005', 'PO004', 'DOC010', 'Sapiens: Luoc su loai nguoi', 5, 320000);
 
 INSERT INTO budget (id, fiscal_year, total_amount, spent_amount) VALUES
-('B001', 2026, 50000000, 2100000),
-('B002', 2025, 30000000, 30000000);
+('B001', 2026, 50000000, 0),
+('B002', 2025, 30000000, 30000000),
+('B003', 2027, 50000000, 0);
 
 -- ---------- TV5: Thong bao ----------
 INSERT INTO notification_log (event_type, target_person_id, title, message, is_read, read_at, created_at) VALUES
@@ -781,8 +784,7 @@ INSERT INTO audit_log (actor_id, action, entity_type, entity_id, old_value, new_
 ('P006', 'APPROVE_PURCHASE_ORDER', 'PURCHASE_ORDER', 'PO001', 'status=SUBMITTED', 'status=APPROVED', '2026-08-21 10:00:00'),
 ('P005', 'CANCEL_PURCHASE_ORDER',  'PURCHASE_ORDER', 'PO003', 'status=APPROVED', 'status=CANCELLED; reason=Nha cung cap het hang', '2026-07-05 14:00:00'),
 ('P005', 'CREATE_DOCUMENT',        'DOCUMENT', 'DOC009', NULL, 'title=Giao trinh Lap trinh Java; price=180000', '2025-09-01 09:00:00'),
-('P006', 'LOCK_READER_CARD',       'READER', 'P007', 'active=TRUE', 'active=FALSE', '2026-10-10 11:00:00'),
-('P006', 'UPDATE_BUDGET',          'BUDGET', 'B001', 'spent_amount=0', 'spent_amount=2100000', '2026-08-21 10:05:00');
+('P006', 'LOCK_READER_CARD',       'READER', 'P007', 'active=TRUE', 'active=FALSE', '2026-10-10 11:00:00');
 
 -- =====================================================================
 -- KIEM TRA NHANH (chay tay neu can)

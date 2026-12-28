@@ -8,14 +8,16 @@ import java.util.Set;
  * Allowed edges match the {@code trg_copy_state_guard} trigger in schema.sql.
  */
 public enum CopyStatus {
-    AVAILABLE,
-    RESERVED,
-    ON_LOAN,
-    PENDING_INSPECTION,
-    DAMAGED,
-    LOST,
-    MAINTENANCE,
-    DISCARDED;
+    AVAILABLE("Sẵn sàng"),
+    RESERVED("Đã đặt trước"),
+    ON_LOAN("Đang mượn"),
+    PENDING_INSPECTION("Chờ kiểm tra"),
+    DAMAGED("Hư hỏng"),
+    LOST("Mất"),
+    MAINTENANCE("Bảo trì"),
+    DISCARDED("Thanh lý");
+
+    private final String statusLabel;
 
     private static final Set<CopyStatus> FROM_AVAILABLE =
             EnumSet.of(RESERVED, ON_LOAN, MAINTENANCE, DISCARDED);
@@ -32,6 +34,19 @@ public enum CopyStatus {
     private static final Set<CopyStatus> FROM_LOST =
             EnumSet.of(AVAILABLE, DISCARDED);
     private static final Set<CopyStatus> FROM_DISCARDED = EnumSet.noneOf(CopyStatus.class);
+
+    CopyStatus(String statusLabel) {
+        this.statusLabel = statusLabel;
+    }
+
+    /**
+     * Vietnamese label shown on catalog and desk screens.
+     *
+     * @return display label
+     */
+    public String getStatusLabel() {
+        return statusLabel;
+    }
 
     /**
      * Tells whether this status may become {@code target}.

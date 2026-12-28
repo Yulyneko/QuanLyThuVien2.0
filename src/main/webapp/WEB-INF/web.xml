@@ -127,6 +127,14 @@
         <servlet-class>quanlythuvien.web.servlet.ReportServlet</servlet-class>
     </servlet>
     <servlet>
+        <servlet-name>supplierServlet</servlet-name>
+        <servlet-class>quanlythuvien.web.servlet.SupplierServlet</servlet-class>
+    </servlet>
+    <servlet>
+        <servlet-name>budgetServlet</servlet-name>
+        <servlet-class>quanlythuvien.web.servlet.BudgetServlet</servlet-class>
+    </servlet>
+    <servlet>
         <servlet-name>healthServlet</servlet-name>
         <servlet-class>quanlythuvien.web.servlet.HealthServlet</servlet-class>
     </servlet>
@@ -270,6 +278,22 @@
     <servlet-mapping>
         <servlet-name>reportServlet</servlet-name>
         <url-pattern>/librarian/reports/*</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>supplierServlet</servlet-name>
+        <url-pattern>/librarian/suppliers</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>supplierServlet</servlet-name>
+        <url-pattern>/librarian/suppliers/*</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>budgetServlet</servlet-name>
+        <url-pattern>/admin/budgets</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>budgetServlet</servlet-name>
+        <url-pattern>/admin/budgets/*</url-pattern>
     </servlet-mapping>
     <servlet-mapping>
         <servlet-name>healthServlet</servlet-name>

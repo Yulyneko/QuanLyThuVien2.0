@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import quanlythuvien.dao.DocumentDao;
+import quanlythuvien.dao.DocumentSearch;
 import quanlythuvien.model.CopyLocation;
 import quanlythuvien.model.Document;
 import quanlythuvien.model.Page;
@@ -72,6 +73,9 @@ class CatalogServiceTest {
         when(documentDao.locations("DOC-001")).thenReturn(List.of(row));
 
         assertThat(catalogService.locations(" DOC-001 ")).containsExactly(row);
+        assertThat(row.getStatusLabel()).isEqualTo("Sẵn sàng");
+        assertThat(new CopyLocation("CP002", "WEIRD", null).getStatusLabel()).isEqualTo("WEIRD");
+        assertThat(new CopyLocation("CP003", null, null).getStatusLabel()).isEmpty();
     }
 
     @Test
@@ -114,6 +118,34 @@ class CatalogServiceTest {
         assertThat(page.page()).isEqualTo(CatalogService.MAX_PAGE);
         assertThat(page.size()).isEqualTo(CatalogService.MAX_PAGE_SIZE);
         verify(documentDao).search(null, null, CatalogService.MAX_PAGE, CatalogService.MAX_PAGE_SIZE);
+    }
+
+    @Test
+    @DisplayName("page with facets normalizes type and sort then uses the filtered DAO query")
+    void page_WithFacets_UsesFilteredDaoQuery() {
+        DocumentSearch filter = new DocumentSearch("java", "CNTT", "EBOOK", true,
+                CatalogService.SORT_NEWEST);
+        when(documentDao.search(filter, 2, PAGE_SIZE)).thenReturn(List.of());
+        when(documentDao.count(filter)).thenReturn(4L);
+
+        Page<Document> page = catalogService.page(" java ", "CNTT", " ebook ", true,
+                " NEWEST ", 2, PAGE_SIZE);
+
+        assertThat(page.total()).isEqualTo(4L);
+        verify(documentDao).search(filter, 2, PAGE_SIZE);
+        verify(documentDao).count(filter);
+    }
+
+    @Test
+    @DisplayName("unknown type and sort fall back to the legacy title query")
+    void page_WithUnknownFacets_FallsBackToDefaultQuery() {
+        when(documentDao.search("java", null, 1, PAGE_SIZE)).thenReturn(List.of());
+        when(documentDao.count("java", null)).thenReturn(0L);
+
+        catalogService.page("java", null, "COMIC", false, "bogus", 1, PAGE_SIZE);
+
+        verify(documentDao).search("java", null, 1, PAGE_SIZE);
+        verify(documentDao).count("java", null);
     }
 
     @Test

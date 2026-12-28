@@ -7,8 +7,11 @@ import quanlythuvien.service.doctype.DocumentTypes;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Validates and normalizes the librarian document form.
@@ -23,7 +26,7 @@ final class DocumentFormValidator {
     static final int MIN_PUBLISH_YEAR = 1500;
 
     private static final int MAX_TITLE_LENGTH = 255;
-    private static final int MAX_ISBN_LENGTH = 20;
+    private static final int MAX_AUTHOR_NAME_LENGTH = 150;
     private static final int MAX_PRICE_SCALE = 2;
     private static final int MAX_AUTHORS = 20;
     private static final BigDecimal MAX_PRICE = new BigDecimal("9999999999.99");
@@ -63,7 +66,7 @@ final class DocumentFormValidator {
         form.setPublisherId(optionalText(form.getPublisherId()));
         form.setDescription(optionalText(form.getDescription()));
         DocumentDetailsValidator.normalize(form, type);
-        form.setAuthorIds(normalizeAuthorIds(form.getAuthorIds()));
+        form.setAuthors(normalizeAuthors(form.getAuthors()));
     }
 
     /**
@@ -147,24 +150,28 @@ final class DocumentFormValidator {
         return String.valueOf(year);
     }
 
-    private static List<String> normalizeAuthorIds(List<String> rawIds) {
-        List<String> ids = new ArrayList<>();
-        if (rawIds == null) {
-            return ids;
+    private static String normalizeAuthors(String rawAuthors) {
+        String text = optionalText(rawAuthors);
+        if (text == null) {
+            return null;
         }
-        for (String rawId : rawIds) {
-            String id = optionalText(rawId);
-            if (id == null || ids.contains(id)) {
+        List<String> names = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (String rawName : text.split(",")) {
+            String name = rawName.trim().replaceAll("\\s+", " ");
+            if (name.isEmpty()) {
                 continue;
             }
-            if (id.length() > MAX_ISBN_LENGTH) {
-                throw new LibraryException("Mã tác giả không hợp lệ");
+            if (name.length() > MAX_AUTHOR_NAME_LENGTH) {
+                throw new LibraryException("Tên tác giả tối đa " + MAX_AUTHOR_NAME_LENGTH + " ký tự");
             }
-            ids.add(id);
+            if (seen.add(name.toLowerCase(Locale.ROOT))) {
+                names.add(name);
+            }
         }
-        if (ids.size() > MAX_AUTHORS) {
+        if (names.size() > MAX_AUTHORS) {
             throw new LibraryException("Tối đa " + MAX_AUTHORS + " tác giả");
         }
-        return ids;
+        return names.isEmpty() ? null : String.join(", ", names);
     }
 }

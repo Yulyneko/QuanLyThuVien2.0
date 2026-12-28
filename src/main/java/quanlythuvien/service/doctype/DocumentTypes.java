@@ -55,4 +55,22 @@ public final class DocumentTypes {
     public static List<DocumentType> all() {
         return List.of(new BookType(), new MagazineType(), new EbookType(), new ResearchReportType());
     }
+
+    /**
+     * Vietnamese name for a stored code, for labels in reports and lists.
+     *
+     * @param code value of {@code document_item.doc_type}, may be {@code null}
+     * @return display label; the trimmed code when unknown, or an empty string
+     *         when blank
+     */
+    public static String labelOf(String code) {
+        if (code == null || code.isBlank()) {
+            return "";
+        }
+        try {
+            return of(code).getLabel();
+        } catch (LibraryException e) {
+            return code.trim();
+        }
+    }
 }

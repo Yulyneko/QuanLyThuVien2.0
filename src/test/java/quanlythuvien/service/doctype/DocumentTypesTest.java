@@ -83,6 +83,16 @@ class DocumentTypesTest {
     }
 
     @Test
+    @DisplayName("labelOf maps stored codes and keeps unknown or blank values safe")
+    void labelOf_MapsKnownCodesAndFallsBack() {
+        assertThat(DocumentTypes.labelOf(" BOOK ")).isEqualTo("Sách in");
+        assertThat(DocumentTypes.labelOf("EBOOK")).isEqualTo("Tài liệu điện tử");
+        assertThat(DocumentTypes.labelOf(" comic ")).isEqualTo("comic");
+        assertThat(DocumentTypes.labelOf("   ")).isEmpty();
+        assertThat(DocumentTypes.labelOf(null)).isEmpty();
+    }
+
+    @Test
     @DisplayName("all returns the four kinds in form order")
     void all_ReturnsFourKinds() {
         List<DocumentType> types = DocumentTypes.all();

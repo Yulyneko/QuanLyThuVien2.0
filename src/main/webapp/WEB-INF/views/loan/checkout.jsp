@@ -2,16 +2,20 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <c:set var="pageTitle" value="Quầy giao nhận sách"/>
 <%@ include file="/WEB-INF/views/layout/header.jsp" %>
-<h1>Quầy giao nhận sách</h1>
-<p class="muted">Nhập mã độc giả 8 ký tự do độc giả cung cấp để xem tài khoản, sách đã
-    đặt trước và sách đang mượn. Cho mượn sách có bản sẵn bằng mã bản sao, xác nhận giao
-    sách đã tick hoặc nhận trả sách kèm tình trạng.</p>
+<header class="page-head">
+    <div>
+        <h1>Quầy giao nhận sách</h1>
+        <p>Nhập mã độc giả 8 ký tự do độc giả cung cấp để xem tài khoản, sách đã
+            đặt trước và sách đang mượn. Cho mượn sách có bản sẵn bằng mã bản sao, xác nhận giao
+            sách đã tick hoặc nhận trả sách kèm tình trạng.</p>
+    </div>
+</header>
 
 <c:if test="${not empty flashMessage}">
-    <p class="badge"><c:out value="${flashMessage}"/></p>
+    <p class="flash flash--success" role="status"><c:out value="${flashMessage}"/></p>
 </c:if>
 <c:if test="${not empty errorMessage}">
-    <p class="badge out"><c:out value="${errorMessage}"/></p>
+    <p class="flash flash--error" role="alert" tabindex="-1"><c:out value="${errorMessage}"/></p>
 </c:if>
 
 <c:url var="deskAction" value="/librarian/loans/checkout"/>
@@ -25,18 +29,18 @@
 </form>
 
 <c:if test="${not empty desk}">
-    <div class="cards">
-        <div class="card">
-            <span class="num"><c:out value="${desk.currentLoans}"/></span>
-            <span class="label">Phiếu đang mượn</span>
+    <div class="stat-strip">
+        <div class="stat">
+            <span class="stat-num"><c:out value="${desk.currentLoans}"/></span>
+            <span class="stat-label">Phiếu đang mượn</span>
         </div>
-        <div class="card">
-            <span class="num"><c:out value="${desk.remainingQuota}"/></span>
-            <span class="label">Còn được mượn</span>
+        <div class="stat">
+            <span class="stat-num"><c:out value="${desk.remainingQuota}"/></span>
+            <span class="stat-label">Còn được mượn</span>
         </div>
-        <div class="card">
-            <span class="num"><c:out value="${desk.profile.maxBooksAllowed}"/></span>
-            <span class="label">Hạn mức thẻ</span>
+        <div class="stat">
+            <span class="stat-num"><c:out value="${desk.profile.maxBooksAllowed}"/></span>
+            <span class="stat-label">Hạn mức thẻ</span>
         </div>
     </div>
 

@@ -6,50 +6,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
     <title>Không có quyền truy cập - Quản lý thư viện</title>
-    <c:url var="themeCss" value="/assets/css/theme.css"/>
+    <c:url var="themeCss" value="/assets/css/theme.css">
+        <c:param name="v" value="20261228-1"/>
+    </c:url>
     <link rel="stylesheet" href="<c:out value='${themeCss}'/>">
-    <c:url var="deniedBg" value="/assets/img/reading-room-graz.jpg"/>
-    <style>
-        body {
-            min-height: 100vh;
-            display: grid;
-            place-items: center;
-            padding: var(--space-5) var(--space-4);
-            background: #2A1508 url("<c:out value='${deniedBg}'/>") center / cover no-repeat fixed;
-        }
-        body::before {
-            content: "";
-            position: fixed;
-            inset: 0;
-            background: linear-gradient(180deg, rgba(22, 10, 4, .52) 0%, rgba(22, 10, 4, .76) 100%);
-            pointer-events: none;
-        }
-        .denied {
-            position: relative;
-            z-index: 1;
-            max-width: 520px;
-            padding: 40px;
-            background: rgba(255, 251, 235, .96);
-            border: 1px solid var(--line);
-            border-top: 3px solid var(--mahogany);
-            border-radius: 10px;
-            box-shadow: var(--shadow-lg);
-            text-align: center;
-        }
-        .denied .code {
-            font-family: var(--font-display);
-            font-size: 3.4rem;
-            line-height: 1;
-            color: var(--mahogany);
-            margin: 0 0 8px;
-        }
-        .denied h1 { font-size: 1.5rem; margin-bottom: 12px; }
-        .denied p { color: var(--ink-muted); }
-        .denied a.btn { margin-top: 12px; text-decoration: none; }
-    </style>
+    <c:url var="favicon" value="/assets/img/favicon.png"/>
+    <link rel="icon" type="image/png" href="<c:out value='${favicon}'/>">
 </head>
-<body>
+<body class="error-page">
 <main class="denied">
     <p class="code">403</p>
     <h1>Không có quyền truy cập</h1>

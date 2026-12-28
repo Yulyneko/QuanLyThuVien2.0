@@ -1,6 +1,7 @@
 package quanlythuvien.dao;
 
 import quanlythuvien.model.LoanStatus;
+import quanlythuvien.service.doctype.DocumentTypes;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -118,6 +119,11 @@ public interface ReportDao {
             return docType;
         }
 
+        /** @return Vietnamese document type label, exposed as {@code docTypeLabel} to EL */
+        public String getDocTypeLabel() {
+            return DocumentTypes.labelOf(docType);
+        }
+
         /** @return number of loans, exposed as {@code loanCount} to EL */
         public long getLoanCount() {
             return loanCount;
@@ -179,6 +185,11 @@ public interface ReportDao {
         /** @return loan status, exposed as {@code status} to EL */
         public LoanStatus getStatus() {
             return status;
+        }
+
+        /** @return Vietnamese loan status label, exposed as {@code statusLabel} to EL */
+        public String getStatusLabel() {
+            return status == null ? "" : status.label();
         }
 
         /** @return whole days late, exposed as {@code daysLate} to EL */
@@ -244,6 +255,11 @@ public interface ReportDao {
         /** @return document type, exposed as {@code docType} to EL */
         public String getDocType() {
             return docType;
+        }
+
+        /** @return Vietnamese document type label, exposed as {@code docTypeLabel} to EL */
+        public String getDocTypeLabel() {
+            return DocumentTypes.labelOf(docType);
         }
 
         /** @return number of physical copies, exposed as {@code totalCopies} to EL */

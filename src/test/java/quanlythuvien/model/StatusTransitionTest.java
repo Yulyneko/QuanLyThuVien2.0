@@ -59,6 +59,17 @@ class StatusTransitionTest {
     }
 
     @Test
+    @DisplayName("copy status labels are Vietnamese for every value")
+    void copyStatusLabelsAreVietnamese() {
+        assertThat(CopyStatus.AVAILABLE.getStatusLabel()).isEqualTo("Sẵn sàng");
+        assertThat(CopyStatus.PENDING_INSPECTION.getStatusLabel()).isEqualTo("Chờ kiểm tra");
+        assertThat(CopyStatus.ON_LOAN.getStatusLabel()).isEqualTo("Đang mượn");
+        for (CopyStatus status : CopyStatus.values()) {
+            assertThat(status.getStatusLabel()).isNotBlank().doesNotContain("_");
+        }
+    }
+
+    @Test
     @DisplayName("same-status transition is a valid no-op")
     void selfTransitionIsNoOp() {
         assertThat(LoanStatus.BORROWED.canTransitionTo(LoanStatus.BORROWED)).isTrue();

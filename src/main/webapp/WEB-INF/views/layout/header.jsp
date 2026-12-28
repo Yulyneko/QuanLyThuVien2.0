@@ -10,7 +10,7 @@
     <meta name="color-scheme" content="light">
     <title><c:out value="${empty pageTitle ? 'Thư viện' : pageTitle}"/> - Quản lý thư viện</title>
     <c:url var="themeCss" value="/assets/css/theme.css">
-        <c:param name="v" value="20261225"/>
+        <c:param name="v" value="20261228-1"/>
     </c:url>
     <link rel="stylesheet" href="<c:out value='${themeCss}'/>">
     <c:url var="favicon" value="/assets/img/favicon.png"/>
@@ -20,15 +20,26 @@
 <a class="skip-link" href="#main-content">Bỏ qua điều hướng</a>
 <header class="topbar">
     <c:url var="catalogHome" value="/catalog"/>
-    <c:url var="logoUrl" value="/assets/img/logo.png"/>
     <a class="brand" href="<c:out value='${catalogHome}'/>">
-        <img class="brand-logo" src="<c:out value='${logoUrl}'/>" alt="" width="33" height="36">
-        <span>Quản lý thư viện</span>
+        <span class="brand-mark" aria-hidden="true">TL</span>
+        <span class="brand-text">
+            <span>Quản lý thư viện</span>
+            <small>Hệ thống quản lý</small>
+        </span>
     </a>
     <div class="user">
         <c:choose>
             <c:when test="${not empty currentUser}">
-                <span><c:out value="${currentUser.fullName}"/></span>
+                <span class="user-meta">
+                    <span class="user-name"><c:out value="${currentUser.fullName}"/></span>
+                    <span class="user-role">
+                        <c:choose>
+                            <c:when test="${currentUser.role == 'ADMIN'}">Quản trị viên</c:when>
+                            <c:when test="${currentUser.role == 'LIBRARIAN'}">Thủ thư</c:when>
+                            <c:otherwise>Độc giả</c:otherwise>
+                        </c:choose>
+                    </span>
+                </span>
                 <c:url var="logoutUrl" value="/logout"/>
                 <form method="post" action="<c:out value='${logoutUrl}'/>" class="inline-form">
                     <input type="hidden" name="csrfToken"
