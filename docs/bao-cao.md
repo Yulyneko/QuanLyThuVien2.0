@@ -1,16 +1,20 @@
 <!-- COVER-START -->
-%TRƯỜNG ĐẠI HỌC ....................................................
-%KHOA ................................................................
-!
+%TRƯỜNG ĐẠI HỌC XÂY DỰNG HÀ NỘI
+%KHOA CÔNG NGHỆ THÔNG TIN
+!LOGO cover/logo-dhxd.png
 !BÁO CÁO ĐỒ ÁN
 %HỆ THỐNG QUẢN LÝ THƯ VIỆN
 %Xây dựng ứng dụng web Java với Servlet, JSP và MariaDB
 !
-%Môn học: ............................................................
-%Giảng viên hướng dẫn: ...............................................
-%Sinh viên thực hiện: ................................................
-%Mã số sinh viên: ....................................................
-%Lớp: ................................................................
+%INFO | Môn học | Lập trình hướng đối tượng
+%INFO | Giảng viên hướng dẫn | Trần Văn Thọ
+%INFO | Lớp / Nhóm | ................................................
+!
+%TV1 | Nguyễn Thành Trung | 1127470 | Tài liệu, danh mục, vị trí kệ, tìm kiếm | cover/tv1.jpg
+%TV2 | Nguyễn Quý Việt | 1018870 | Mượn, trả, gia hạn, đặt trước, mã quầy, tính phạt | cover/tv2.jpg
+%TV3 | Lê Minh Tuyên | 1257570 | Độc giả và hạn mức mượn | cover/tv3.jpg
+%TV4 | Trần Anh Tuấn | 1337270 | Mua sắm, nhà cung cấp, ngân sách, duyệt đơn; bảo mật, kiểm thử | cover/tv4.jpg
+%TV5 | Đặng Văn Bách | 1212470 | Dashboard, báo cáo, thông báo | cover/tv5.jpg
 !
 %Tháng 12 năm 2026
 <!-- COVER-END -->
@@ -994,8 +998,10 @@ CREATE TABLE fine_record (
 
 | Thành viên | Công việc | Tỷ lệ |
 |---|---|---|
-| Thành viên 1 | TV1 — tài liệu, danh mục, vị trí kệ, tìm kiếm theo Dewey/ISBN; TV5 — dashboard, báo cáo, thông báo | — |
-| Thành viên 2 | TV2 — mượn, trả, gia hạn, hậu kiểm, đặt trước, mã độc giả tại quầy, tính phạt | — |
-| Thành viên 3 | TV3 — độc giả và hạn mức mượn; TV4 — mua sắm, nhà cung cấp, ngân sách, duyệt đơn; bảo mật và kiểm thử | — |
+| TV1 — Nguyễn Thành Trung (1127470) | Tài liệu, danh mục, vị trí kệ, tìm kiếm theo Dewey/ISBN | — |
+| TV2 — Nguyễn Quý Việt (1018870) | Mượn, trả, gia hạn, hậu kiểm, đặt trước, mã độc giả tại quầy, tính phạt | — |
+| TV3 — Lê Minh Tuyên (1257570) | Độc giả và hạn mức mượn | — |
+| TV4 — Trần Anh Tuấn (1337270) | Mua sắm, nhà cung cấp, ngân sách, duyệt đơn; bảo mật và kiểm thử | — |
+| TV5 — Đặng Văn Bách (1212470) | Dashboard, báo cáo, thông báo | — |
 
-Ba dòng trên là khung phân công theo năm module của đồ án (TV1–TV5). Nhóm điền họ tên, mã số sinh viên và tỷ lệ đóng góp của từng thành viên trước khi nộp; cột **Tỷ lệ** để trống vì ba người chưa chốt con số cuối.
+Bảng phân công ghi họ tên và mã số sinh viên của năm thành viên theo nhóm TV1–TV5; cột **Tỷ lệ** để trống chờ nhóm chốt con số đóng góp cuối cùng.
