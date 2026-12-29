@@ -63,7 +63,8 @@
                                         <input type="hidden" name="action" value="cancel">
                                         <input type="hidden" name="reservationId"
                                                value="<c:out value='${reservation.reservationId}'/>">
-                                        <button type="submit">Huỷ đặt trước</button>
+                                        <button type="submit" class="btn-danger"
+                                                data-confirm="Huỷ đặt trước này? Bạn đọc sẽ mất chỗ trong hàng chờ đặt trước.">Huỷ đặt trước</button>
                                     </form>
                                 </c:if>
                             </td>
@@ -162,7 +163,8 @@
                                         <input type="hidden" name="action" value="cancel">
                                         <input type="hidden" name="reservationId"
                                                value="<c:out value='${reservation.reservationId}'/>">
-                                        <button type="submit">Huỷ</button>
+                                        <button type="submit" class="btn-danger"
+                                                data-confirm="Huỷ đặt trước này? Bạn đọc sẽ mất chỗ trong hàng chờ đặt trước.">Huỷ</button>
                                     </form>
                                 </c:if>
                             </td>

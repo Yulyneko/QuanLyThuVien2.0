@@ -27,9 +27,6 @@
 
     // Chặn gửi trùng bằng một cờ trên form; không tắt nút submit để giá trị
     // của nút được gửi đi đầy đủ. Chỉ áp dụng cho biểu mẫu POST.
-    // Trước khi gửi, hỏi lại các thao tác nguy hiểm gắn data-confirm trên
-    // form hoặc nút submit (không dùng onclick để hợp lệ với CSP script-src 'self').
-    // Chọn "Mất sách" ở form kiểm tra cũng hỏi lại vì khoản đền lên tới 200%.
     var LOST_CONFIRM = "Đánh dấu mất sách? Hệ thống sẽ ghi nhận khoản đền 200% giá bìa.";
     var forms = document.querySelectorAll("form");
     Array.prototype.forEach.call(forms, function (form) {
@@ -41,6 +38,9 @@
                 event.preventDefault();
                 return;
             }
+            // Trước khi gửi, hỏi lại các thao tác nguy hiểm gắn data-confirm trên
+            // form hoặc nút submit (không dùng onclick để hợp lệ với CSP script-src 'self').
+            // Chọn "Mất sách" ở form kiểm tra cũng hỏi lại vì khoản đền lên tới 200%.
             var submitter = event.submitter || null;
             var message = (submitter && submitter.getAttribute("data-confirm"))
                 || form.getAttribute("data-confirm");
@@ -70,6 +70,86 @@
             form.removeAttribute("aria-busy");
         });
     });
+
+    // Dải điều hướng ngang trên di động: thêm dấu mờ ở mép còn nội dung
+    // để người dùng biết còn mục phải cuộn sang.
+    var sidebar = document.querySelector(".sidebar");
+    if (sidebar) {
+        var syncNavFade = function () {
+            var maxScroll = sidebar.scrollWidth - sidebar.clientWidth;
+            sidebar.classList.toggle("nav-fade-left", maxScroll > 1 && sidebar.scrollLeft > 1);
+            sidebar.classList.toggle("nav-fade-right",
+                maxScroll > 1 && sidebar.scrollLeft < maxScroll - 1);
+        };
+        sidebar.addEventListener("scroll", syncNavFade, { passive: true });
+        window.addEventListener("resize", syncNavFade);
+        syncNavFade();
+    }
+
+    // Form lập đơn mua: trước khi mở tab tạo tài liệu mới, lưu nháp các dòng
+    // đã nhập vào sessionStorage; tải lại trang thì khôi phục rồi xoá nháp.
+    var purchaseForm = document.querySelector("form[data-purchase-draft]");
+    if (purchaseForm) {
+        var draftKey = "purchase-draft:" + (window.location.pathname || "");
+        var newDocLink = document.querySelector("[data-purchase-new-doc]");
+        if (newDocLink) {
+            newDocLink.addEventListener("click", function () {
+                var draft = { supplierId: "", rows: [] };
+                var supplierField = purchaseForm.querySelector('[name="supplierId"]');
+                draft.supplierId = supplierField ? supplierField.value : "";
+                var selects = purchaseForm.querySelectorAll('select[name="documentId"]');
+                Array.prototype.forEach.call(selects, function (select) {
+                    var row = select.closest("tr");
+                    var qty = row && row.querySelector('[name="quantity"]');
+                    var price = row && row.querySelector('[name="unitPrice"]');
+                    draft.rows.push({
+                        documentId: select.value,
+                        quantity: qty ? qty.value : "",
+                        unitPrice: price ? price.value : ""
+                    });
+                });
+                try {
+                    window.sessionStorage.setItem(draftKey, JSON.stringify(draft));
+                } catch (e) {
+                    // Trình duyệt chặn sessionStorage: bỏ qua, form vẫn dùng bình thường.
+                }
+            });
+        }
+        try {
+            var savedDraft = window.sessionStorage.getItem(draftKey);
+            if (savedDraft) {
+                window.sessionStorage.removeItem(draftKey);
+                var draft = JSON.parse(savedDraft);
+                var supplierField = purchaseForm.querySelector('[name="supplierId"]');
+                if (supplierField && draft.supplierId) {
+                    supplierField.value = draft.supplierId;
+                }
+                var selects = purchaseForm.querySelectorAll('select[name="documentId"]');
+                if (Array.isArray(draft.rows)) {
+                    Array.prototype.forEach.call(selects, function (select, index) {
+                        var row = draft.rows[index];
+                        if (!row) {
+                            return;
+                        }
+                        if (row.documentId) {
+                            select.value = row.documentId;
+                        }
+                        var tr = select.closest("tr");
+                        var qty = tr && tr.querySelector('[name="quantity"]');
+                        var price = tr && tr.querySelector('[name="unitPrice"]');
+                        if (qty && row.quantity !== "") {
+                            qty.value = row.quantity;
+                        }
+                        if (price && row.unitPrice !== "") {
+                            price.value = row.unitPrice;
+                        }
+                    });
+                }
+            }
+        } catch (e) {
+            // Nháp hỏng hoặc sessionStorage bị chặn: bỏ qua, form vẫn dùng bình thường.
+        }
+    }
 
     // Form tài liệu: chỉ hiện nhóm trường riêng của loại đang chọn.
     // Thiếu JS thì mọi trường vẫn hiện và máy chủ tự bỏ qua trường không khớp loại.

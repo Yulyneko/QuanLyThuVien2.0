@@ -82,11 +82,11 @@ Tài liệu dự phòng cho buổi bảo vệ. Mỗi câu gồm câu trả lời
 
 ---
 
-## Câu 10. Độ phủ chỉ 65,6 %, sao coi là đạt chất lượng?
+## Câu 10. Độ phủ chỉ 63,2 %, sao coi là đạt chất lượng?
 
 **Trả lời.** Ngưỡng trong build là 45 % dòng và 35 % nhánh, đặt ở mức khởi đầu có thể tăng dần; phần không được tính là JSP, mà JSP chiếm phần lớn mã giao diện. Điều quan trọng hơn con số là cách chặn hạ gate: ngưỡng nằm trong `pom.xml` và CI chạy cùng lệnh `verify`, nên muốn hạ phải sửa cấu hình và việc đó hiện trong diff. Phần chưa phủ chủ yếu là servlet và nhánh lỗi hiếm.
 
-**Dẫn chứng.** `pom.xml` (cấu hình JaCoCo `check`); `.github/workflows/ci.yml`; kết quả `.\mvnw.cmd verify` (unit): 645 test, phủ 4.218/6.431 dòng (65,6 %), 1.286/2.278 nhánh (56,5 %); 30 IT chạy thêm khi có `DB_IT_URL` (`.\mvnw.cmd verify -Pit`).
+**Dẫn chứng.** `pom.xml` (cấu hình JaCoCo `check`); `.github/workflows/ci.yml`; kết quả `.\mvnw.cmd verify` (unit): 645 test, phủ 4.068/6.432 dòng (63,2 %), 1.256/2.278 nhánh (55,1 %); 30 IT chạy thêm khi có `DB_IT_URL` (`.\mvnw.cmd verify -Pit`).
 
 **Hỏi sâu.** "Vậy làm sao biết servlet chạy đúng?" — Bằng 11 bước smoke test thủ công trên Tomcat (Bảng 6.5 trong báo cáo) và 30 integration test trên CSDL thật; phần giao diện tự động là việc còn thiếu, đã ghi ở mục 6.6.
 

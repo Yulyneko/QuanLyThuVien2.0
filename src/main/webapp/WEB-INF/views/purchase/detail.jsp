@@ -95,7 +95,8 @@
                value="<c:out value='${sessionScope.csrfToken}'/>">
         <input type="hidden" name="id" value="<c:out value='${order.id}'/>">
         <input type="hidden" name="action" value="approve">
-        <button type="submit">Duyệt đơn</button>
+        <button type="submit"
+                data-confirm="Duyệt đơn này? Ngân sách năm sẽ bị trừ khi nhận hàng.">Duyệt đơn</button>
     </form>
 </c:if>
 
@@ -106,7 +107,8 @@
                value="<c:out value='${sessionScope.csrfToken}'/>">
         <input type="hidden" name="id" value="<c:out value='${order.id}'/>">
         <input type="hidden" name="action" value="receive">
-        <button type="submit">Nhận hàng</button>
+        <button type="submit"
+                data-confirm="Nhận hàng cho đơn này? Bản sao sẽ được thêm vào kho và ngân sách năm bị trừ.">Nhận hàng</button>
     </form>
 </c:if>
 
@@ -120,7 +122,8 @@
         <input type="hidden" name="action" value="cancel">
         <label class="muted" for="reason">Lý do huỷ</label>
         <input id="reason" type="text" name="reason" required maxlength="255">
-        <button type="submit">Huỷ đơn</button>
+        <button type="submit" class="btn-danger"
+                data-confirm="Huỷ đơn mua này? Đơn đã huỷ không thể khôi phục.">Huỷ đơn</button>
     </form>
 </c:if>
 

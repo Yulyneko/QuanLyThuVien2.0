@@ -50,8 +50,7 @@
                 <input type="hidden" name="csrfToken"
                        value="<c:out value='${sessionScope.csrfToken}'/>">
                 <input type="hidden" name="loanId" value="<c:out value='${loan.loanId}'/>">
-                <button type="submit"
-                        data-confirm="Gửi yêu cầu trả sách này? Bản sao sẽ chuyển sang chờ kiểm tra.">Gửi yêu cầu trả</button>
+                <button type="submit">Gửi yêu cầu trả</button>
             </form>
         </c:if>
         <c:if test="${loan.pendingInspection}">

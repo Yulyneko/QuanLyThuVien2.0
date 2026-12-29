@@ -12,7 +12,7 @@
 </header>
 
 <form class="filters search-desk" method="get" action="<c:out value='${searchAction}'/>" role="search">
-    <input type="search" name="q" placeholder="Tên tài liệu, ISBN hoặc mã phân loại"
+    <input type="search" name="q" placeholder="Tên, ISBN hoặc mã phân loại"
            value="<c:out value='${query}'/>" aria-label="Từ khoá tìm kiếm">
     <select name="category" aria-label="Thể loại">
         <option value="">Tất cả thể loại</option>

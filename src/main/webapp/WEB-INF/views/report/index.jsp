@@ -14,36 +14,20 @@
 <c:url var="overdueUrl" value="/librarian/reports/overdue"/>
 <c:url var="readersUrl" value="/librarian/reports/active-readers"/>
 <c:url var="inventoryUrl" value="/librarian/reports/inventory"/>
-<div class="report-top">
-    <div class="stat-strip">
-        <div class="stat">
-            <span class="stat-num"><c:out value="${overdueCount}"/></span>
-            <span class="stat-label">Phiếu quá hạn chưa trả</span>
-        </div>
-    </div>
-    <div class="report-nav-grid">
-        <a class="report-card" href="<c:out value='${topBooksUrl}'/>">
-            Tài liệu mượn nhiều
-            <span class="report-open">Xem báo cáo</span>
-        </a>
-        <a class="report-card" href="<c:out value='${overdueUrl}'/>">
-            Phiếu mượn quá hạn
-            <span class="report-open">Xem báo cáo</span>
-        </a>
-        <a class="report-card" href="<c:out value='${readersUrl}'/>">
-            Độc giả tích cực
-            <span class="report-open">Xem báo cáo</span>
-        </a>
-        <a class="report-card" href="<c:out value='${inventoryUrl}'/>">
-            Tồn kho bản sao
-            <span class="report-open">Xem báo cáo</span>
-        </a>
+<div class="stat-strip">
+    <div class="stat">
+        <span class="stat-num"><c:out value="${overdueCount}"/></span>
+        <span class="stat-label">Phiếu quá hạn chưa trả</span>
+        <a class="stat-link" href="<c:out value='${overdueUrl}'/>">Xem phiếu quá hạn</a>
     </div>
 </div>
 
 <div class="report-tables">
     <section aria-labelledby="top-books-title">
-        <h2 id="top-books-title">Tài liệu mượn nhiều</h2>
+        <div class="report-section-head">
+            <h2 id="top-books-title">Tài liệu mượn nhiều</h2>
+            <a href="<c:out value='${topBooksUrl}'/>">Xem báo cáo</a>
+        </div>
         <c:choose>
             <c:when test="${empty topBooks}">
                 <p class="empty">Chưa có dữ liệu mượn.</p>
@@ -88,7 +72,10 @@
     </section>
 
     <section aria-labelledby="active-readers-title">
-        <h2 id="active-readers-title">Độc giả tích cực</h2>
+        <div class="report-section-head">
+            <h2 id="active-readers-title">Độc giả tích cực</h2>
+            <a href="<c:out value='${readersUrl}'/>">Xem báo cáo</a>
+        </div>
         <c:choose>
             <c:when test="${empty activeReaders}">
                 <p class="empty">Chưa có dữ liệu độc giả.</p>
@@ -132,5 +119,7 @@
         </c:choose>
     </section>
 </div>
+
+<p><a href="<c:out value='${inventoryUrl}'/>">Xem báo cáo tồn kho bản sao</a></p>
 
 <%@ include file="/WEB-INF/views/layout/footer.jsp" %>

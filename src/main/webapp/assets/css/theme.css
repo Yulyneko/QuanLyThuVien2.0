@@ -1225,27 +1225,11 @@ form.is-submitting button[type="submit"] { opacity: .65; cursor: progress; }
 .budget-meter.is-full .budget-percent { color: var(--danger); }
 
 /* ---------- danh sach bao cao ---------- */
-.report-top {
-    display: grid;
-    grid-template-columns: minmax(220px, .7fr) minmax(0, 1.3fr);
-    gap: 18px;
-    align-items: stretch;
-    margin: 0 0 var(--space-6);
-}
-.report-top .stat-strip {
-    grid-template-columns: 1fr;
-    margin: 0;
-}
-.report-top .stat {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    height: 100%;
-}
-.report-nav-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+.stat-link {
+    display: inline-block;
+    margin-top: 6px;
+    font-size: .85rem;
+    font-weight: 600;
 }
 .report-tables {
     display: grid;
@@ -1254,7 +1238,16 @@ form.is-submitting button[type="submit"] { opacity: .65; cursor: progress; }
     margin-top: 24px;
 }
 .report-tables > section { min-width: 0; }
-.report-tables h2 { margin-top: 0; }
+.report-section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin-bottom: 12px;
+}
+.report-section-head h2 { margin: 0; font-size: 1.08rem; }
+.report-section-head a { font-size: .88rem; font-weight: 600; white-space: nowrap; }
 .report-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -1286,27 +1279,6 @@ form.is-submitting button[type="submit"] { opacity: .65; cursor: progress; }
 .share-meter::-webkit-progress-bar { background: #E3E8F0; border-radius: 999px; }
 .share-meter::-webkit-progress-value { background: var(--color-primary); border-radius: 999px; }
 .share-meter::-moz-progress-bar { background: var(--color-primary); border-radius: 999px; }
-.report-card {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 6px;
-    min-height: 84px;
-    padding: 16px 18px;
-    color: var(--ink);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
-    font-weight: 600;
-    transition: background-color 140ms ease, border-color 140ms ease;
-}
-.report-card:hover {
-    color: var(--color-primary);
-    background: var(--surface-tint);
-    border-color: var(--color-primary);
-    text-decoration: none;
-}
-.report-card .report-open { color: var(--ink-muted); font-size: .8rem; font-weight: 500; }
 
 /* ---------- detail panel ---------- */
 .detail > :first-child { margin-top: 0; }
@@ -1700,7 +1672,6 @@ body.auth-page {
 /* ---------- responsive ---------- */
 @media (max-width: 1020px) {
     .overview,
-    .report-top,
     .report-tables { grid-template-columns: 1fr; }
 }
 
@@ -1718,6 +1689,21 @@ body.auth-page {
         overflow-y: hidden;
         padding: 8px 12px;
         border-bottom: 1px solid rgba(255, 255, 255, .14);
+        scrollbar-width: thin;
+    }
+    .sidebar.nav-fade-right:not(.nav-fade-left) {
+        -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%);
+        mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%);
+    }
+    .sidebar.nav-fade-left:not(.nav-fade-right) {
+        -webkit-mask-image: linear-gradient(to right, transparent 0, #000 28px, #000 100%);
+        mask-image: linear-gradient(to right, transparent 0, #000 28px, #000 100%);
+    }
+    .sidebar.nav-fade-left.nav-fade-right {
+        -webkit-mask-image: linear-gradient(to right, transparent 0, #000 28px,
+                #000 calc(100% - 28px), transparent 100%);
+        mask-image: linear-gradient(to right, transparent 0, #000 28px,
+                #000 calc(100% - 28px), transparent 100%);
     }
     .sidebar .nav-group { display: none; }
     .sidebar a {
@@ -1835,5 +1821,5 @@ body.auth-page {
     .topbar, .sidebar, .filters, .pager { display: none; }
     .content { max-width: none; padding: 0; overflow: visible; }
     .table-scroll { overflow: visible; }
-    .catalog-panel, .book-sheet, .detail, table, .table-scroll, .stat-strip, .report-card { border-color: #CCCCCC; box-shadow: none; }
+    .catalog-panel, .book-sheet, .detail, table, .table-scroll, .stat-strip { border-color: #CCCCCC; box-shadow: none; }
 }

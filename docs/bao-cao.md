@@ -31,7 +31,7 @@ Thư viện của một trường đại học hiện quản lý sổ mượn gi
 
 Module phạt và mua sắm có thêm màn hình quản lý nhà cung cấp (`/librarian/suppliers`), quản lý ngân sách theo năm (`/admin/budgets`) và liên kết tạo tài liệu mới ngay trong form lập đơn mua.
 
-Điểm được đầu tư nhiều nhất là tính nhất quán dữ liệu: mọi luồng thay đổi trạng thái bản sao chạy trong một transaction có khoá bi quan theo thứ tự tài liệu-trước cố định (và tự thử lại tối đa 3 lần khi MariaDB báo deadlock), còn cơ sở dữ liệu giữ vai trò lớp bảo vệ thứ hai bằng 12 trigger và các ràng buộc `CHECK`. Kết quả kiểm chứng gồm 645 lượt unit test và 30 integration test trên MariaDB thật, độ phủ dòng 65,6 % trên bộ unit, không vi phạm Checkstyle, SpotBugs hay PMD; bài kiểm thử hai luồng mượn đồng thời chứng minh chỉ một yêu cầu thành công, và bài kiểm thử bốn luồng song song (giao sách, huỷ đặt trước, nhận trả, quét hết hạn) trên cùng tài liệu chứng minh không deadlock và bất biến `RESERVED ≤ PENDING` được giữ. Hệ thống còn thiếu gửi thông báo ra ngoài ứng dụng, biểu đồ thống kê và kiểm thử giao diện tự động.
+Điểm được đầu tư nhiều nhất là tính nhất quán dữ liệu: mọi luồng thay đổi trạng thái bản sao chạy trong một transaction có khoá bi quan theo thứ tự tài liệu-trước cố định (và tự thử lại tối đa 3 lần khi MariaDB báo deadlock), còn cơ sở dữ liệu giữ vai trò lớp bảo vệ thứ hai bằng 12 trigger và các ràng buộc `CHECK`. Kết quả kiểm chứng gồm 645 lượt unit test và 30 integration test trên MariaDB thật, độ phủ dòng 63,2 % trên bộ unit, không vi phạm Checkstyle, SpotBugs hay PMD; bài kiểm thử hai luồng mượn đồng thời chứng minh chỉ một yêu cầu thành công, và bài kiểm thử bốn luồng song song (giao sách, huỷ đặt trước, nhận trả, quét hết hạn) trên cùng tài liệu chứng minh không deadlock và bất biến `RESERVED ≤ PENDING` được giữ. Hệ thống còn thiếu gửi thông báo ra ngoài ứng dụng, biểu đồ thống kê và kiểm thử giao diện tự động.
 
 # MỤC LỤC
 
@@ -196,7 +196,7 @@ Một điểm kỹ thuật quan trọng là bộ lọc (filter). Filter chạy t
 
 Một giao dịch (transaction) phải thoả bốn tính chất ACID. Trong bài toán thư viện, tính cô lập là điểm khó nhất: hai thủ thư có thể đọc cùng một bản sao ở trạng thái `AVAILABLE` rồi cùng ghi phiếu mượn. Cách kiểm tra "đọc rồi mới ghi" không đủ, vì giữa hai bước đó dữ liệu có thể bị người khác sửa.
 
-Đồ án dùng **khoá bi quan** bằng `SELECT ... FOR UPDATE` [3]: dòng bị khoá ngay khi đọc, giao dịch thứ hai phải chờ tới khi giao dịch thứ nhất commit hoặc rollback. Khi một luồng cần khoá nhiều bảng, thứ tự khoá phải cố định ở mọi luồng; nếu luồng A khoá bản sao rồi khoá bạn đọc còn luồng B làm ngược lại thì có thể xảy ra chờ vòng (deadlock). Đồ án chọn quy ước chung **tài liệu trước**: mọi luồng chạm tới tài liệu đều khoá dòng `document_item` trước (theo `id` tăng dần khi có nhiều tài liệu), rồi mới tới bạn đọc, đặt trước và bản sao; riêng luồng nhận trả khoá phiếu trước rồi mới khoá tài liệu. Mỗi transaction còn đi qua `TransactionSupport` để tự thử lại khi MariaDB báo deadlock.
+Đồ án dùng **khoá bi quan** bằng `SELECT ... FOR UPDATE` [3]: dòng bị khoá ngay khi đọc, giao dịch thứ hai phải chờ tới khi giao dịch thứ nhất commit hoặc rollback. Khi một luồng cần khoá nhiều bảng, thứ tự khoá phải cố định ở mọi luồng; nếu luồng A khoá bản sao rồi khoá bạn đọc còn luồng B làm ngược lại thì có thể xảy ra chờ vòng (deadlock). Đồ án chọn quy ước chung **tài liệu trước**: mọi luồng chạm tới tài liệu đều khoá dòng `document_item` trước (theo `id` tăng dần khi có nhiều tài liệu), rồi mới tới bạn đọc, đặt trước và bản sao; riêng luồng nhận trả khoá phiếu trước rồi mới khoá tài liệu. Các câu đọc dùng để ra quyết định ghi ngay sau đó — số đặt trước đang chờ (`LOCK IN SHARE MODE`) và bản sao sắp giao (`FOR UPDATE`) — cũng là đọc có khoá để không lấy ảnh chụp cũ trong mức cô lập REPEATABLE READ. Mỗi transaction còn đi qua `TransactionSupport` để tự thử lại khi MariaDB báo deadlock.
 
 ## 2.3. Ràng buộc và trigger như lớp bảo vệ thứ hai
 
@@ -828,8 +828,8 @@ Mọi IT tự tạo dữ liệu với tiền tố riêng (`ITL*`, `ITF*`, `ITR*`
 |----------|---------|
 | `.\mvnw.cmd clean verify` (unit) | 645 test, 0 lỗi, 0 bỏ qua — BUILD SUCCESS |
 | `.\mvnw.cmd verify -Pit` (unit + IT) | 645 unit + 30 IT — cần MariaDB thật (`DB_IT_URL`) |
-| Phủ dòng (JaCoCo, unit) | 65,6 % (4.218/6.431 dòng) — ngưỡng yêu cầu 45 % |
-| Phủ nhánh (JaCoCo, unit) | 56,5 % (1.286/2.278 nhánh) — ngưỡng yêu cầu 35 % |
+| Phủ dòng (JaCoCo, unit) | 63,2 % (4.068/6.432 dòng) — ngưỡng yêu cầu 45 % |
+| Phủ nhánh (JaCoCo, unit) | 55,1 % (1.256/2.278 nhánh) — ngưỡng yêu cầu 35 % |
 | Checkstyle | 0 vi phạm |
 | SpotBugs (effort Max) | 0 cảnh báo |
 | PMD | 0 vi phạm |
@@ -903,14 +903,14 @@ Ngoài kiểm thử tự động, đồ án có một lượt smoke test trên T
 | M1. Ứng dụng chạy được, bao phủ một vòng nghiệp vụ | 5 module, 20 servlet, 37 tệp JSP, smoke test 11 bước trên Tomcat | Đạt |
 | M2. Nhất quán khi thao tác đồng thời | `DeskServiceIT.borrowAtDesk_Concurrent_OneWinsAndOneIsRejected` hai luồng mượn chỉ một thành công; `handoverCancelReturnSweep_ConcurrentOnOneDocument_StayConsistent` bốn thao tác song song không deadlock và giữ bất biến `RESERVED ≤ PENDING`; khoá bi quan tài liệu-trước + retry trong `TransactionSupport` | Đạt |
 | M3. Ràng buộc hai lớp | 12 trigger, 22 ràng buộc `CHECK`, 34 khoá ngoại; `TC-IT-02` rollback khi ô kệ đầy | Đạt |
-| M4. Chất lượng mã có kiểm chứng | 645 lượt unit test, 30 IT, phủ 65,6 % dòng (unit), 0 vi phạm Checkstyle/SpotBugs/PMD | Đạt |
+| M4. Chất lượng mã có kiểm chứng | 645 lượt unit test, 30 IT, phủ 63,2 % dòng (unit), 0 vi phạm Checkstyle/SpotBugs/PMD | Đạt |
 
 ## 6.6. Hạn chế của phần kiểm thử
 
 - Chưa đo độ trễ và tải thực tế; chưa có kiểm thử hiệu năng, nên yêu cầu "dưới 2 giây" ở Bảng 3.3 mới chỉ quan sát trên dữ liệu mẫu.
 - Giao diện chưa có kiểm thử tự động, nên một thay đổi JSP có thể làm hỏng hiển thị mà test vẫn xanh. Lượt rà soát cuối là ví dụ thật: hai record thiếu getter khiến biểu thức EL ném `PropertyNotFoundException`, dashboard và trang chi tiết trả 500 trong khi 592 unit test vẫn xanh; lỗi chỉ lộ khi mở trang thật. Tương tự, `NotificationItem` thiếu getter JavaBean khiến `/notifications` trả 500 khi tài khoản có ít nhất một thông báo; đã bổ sung getter và thêm `NotificationItemTest` chặn hồi quy ở mức bean property.
 - CI chưa chạy trên repository thật (đồ án nộp offline), nên cấu hình CI mới được kiểm chứng bằng cách chạy lặp lại các lệnh tương đương ở máy cục bộ.
-- Độ phủ 65,6 % dòng (đo trên bộ unit) là mức khởi đầu; phần chưa phủ chủ yếu là các servlet và nhánh xử lý lỗi hiếm gặp.
+- Độ phủ 63,2 % dòng (đo trên bộ unit) là mức khởi đầu; phần chưa phủ chủ yếu là các servlet và nhánh xử lý lỗi hiếm gặp.
 
 # Chương 7. Kết luận
 
@@ -919,7 +919,7 @@ Ngoài kiểm thử tự động, đồ án có một lượt smoke test trên T
 - Hoàn thành năm module với luồng chính chạy được từ giao diện tới CSDL, không có chức năng nào chỉ là giao diện rỗng.
 - Cài đặt đầy đủ bốn loại biểu đồ phân tích (use case, lớp, hoạt động, tuần tự), hai biểu đồ thiết kế (thành phần, triển khai), ba biểu đồ trạng thái và một ERD; tên lớp, tên bảng trong sơ đồ đối chiếu được với mã nguồn.
 - Kiểm soát được tranh chấp dữ liệu: bài kiểm thử hai luồng mượn đồng thời chứng minh chỉ một yêu cầu thành công.
-- Duy trì kỷ luật chất lượng: 645 lượt unit test, 30 integration test, độ phủ dòng 65,6 % (unit), không vi phạm Checkstyle, SpotBugs, PMD.
+- Duy trì kỷ luật chất lượng: 645 lượt unit test, 30 integration test, độ phủ dòng 63,2 % (unit), không vi phạm Checkstyle, SpotBugs, PMD.
 - Các ràng buộc nghiệp vụ quan trọng được bảo vệ hai lớp (service và CSDL), nên dữ liệu vẫn đúng khi có công cụ khác ghi trực tiếp.
 
 ## 7.2. Hạn chế

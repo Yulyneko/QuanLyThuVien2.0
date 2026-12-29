@@ -20,6 +20,12 @@
         <p class="empty">Không có phiếu quá hạn.</p>
     </c:when>
     <c:otherwise>
+        <c:set var="maxDaysLate" value="${1}"/>
+        <c:forEach var="row" items="${result.items}">
+            <c:if test="${row.daysLate > maxDaysLate}">
+                <c:set var="maxDaysLate" value="${row.daysLate}"/>
+            </c:if>
+        </c:forEach>
         <table>
             <thead>
             <tr>
@@ -44,7 +50,15 @@
                     <td><c:out value="${row.barcode}"/></td>
                     <td><c:out value="${row.dueDate}"/></td>
                     <td><c:out value="${row.statusLabel}"/></td>
-                    <td><c:out value="${row.daysLate}"/></td>
+                    <td>
+                        <span class="share-cell">
+                            <span class="share-value"><c:out value="${row.daysLate}"/></span>
+                            <progress class="share-meter"
+                                      value="<c:out value='${row.daysLate}'/>"
+                                      max="<c:out value='${maxDaysLate}'/>"
+                                      aria-hidden="true"></progress>
+                        </span>
+                    </td>
                 </tr>
             </c:forEach>
             </tbody>

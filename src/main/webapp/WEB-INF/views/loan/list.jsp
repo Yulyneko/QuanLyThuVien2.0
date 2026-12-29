@@ -52,7 +52,22 @@
                             <td><c:out value="${loan.barcode}"/></td>
                             <td><c:out value="${loan.borrowDate}"/></td>
                             <td><c:out value="${loan.dueDate}"/></td>
-                            <td><c:out value="${loan.statusLabel}"/></td>
+                            <td>
+                                <c:choose>
+                                    <c:when test="${loan.status == 'OVERDUE' or loan.status == 'LOST'}">
+                                        <span class="badge out"><c:out value="${loan.statusLabel}"/></span>
+                                    </c:when>
+                                    <c:when test="${loan.status == 'BORROWED'}">
+                                        <span class="badge info"><c:out value="${loan.statusLabel}"/></span>
+                                    </c:when>
+                                    <c:when test="${loan.status == 'PENDING_INSPECTION'}">
+                                        <span class="badge warn"><c:out value="${loan.statusLabel}"/></span>
+                                    </c:when>
+                                    <c:otherwise>
+                                        <span class="badge"><c:out value="${loan.statusLabel}"/></span>
+                                    </c:otherwise>
+                                </c:choose>
+                            </td>
                             <td>
                                 <div class="row-actions">
                                     <c:choose>
@@ -63,8 +78,7 @@
                                                        value="<c:out value='${sessionScope.csrfToken}'/>">
                                                 <input type="hidden" name="loanId"
                                                        value="<c:out value='${loan.loanId}'/>">
-                                                <button type="submit"
-                                                        data-confirm="Gửi yêu cầu trả sách này? Bản sao sẽ chuyển sang chờ kiểm tra.">Gửi yêu cầu trả</button>
+                                                <button type="submit">Gửi yêu cầu trả</button>
                                             </form>
                                         </c:when>
                                         <c:otherwise>
@@ -166,7 +180,22 @@
                             <td><c:out value="${loan.documentTitle}"/></td>
                             <td><c:out value="${loan.borrowDate}"/></td>
                             <td><c:out value="${loan.dueDate}"/></td>
-                            <td><c:out value="${loan.statusLabel}"/></td>
+                            <td>
+                                <c:choose>
+                                    <c:when test="${loan.status == 'OVERDUE' or loan.status == 'LOST'}">
+                                        <span class="badge out"><c:out value="${loan.statusLabel}"/></span>
+                                    </c:when>
+                                    <c:when test="${loan.status == 'BORROWED'}">
+                                        <span class="badge info"><c:out value="${loan.statusLabel}"/></span>
+                                    </c:when>
+                                    <c:when test="${loan.status == 'PENDING_INSPECTION'}">
+                                        <span class="badge warn"><c:out value="${loan.statusLabel}"/></span>
+                                    </c:when>
+                                    <c:otherwise>
+                                        <span class="badge"><c:out value="${loan.statusLabel}"/></span>
+                                    </c:otherwise>
+                                </c:choose>
+                            </td>
                             <td>
                                 <div class="row-actions">
                                     <c:if test="${loan.status == 'BORROWED' or loan.status == 'OVERDUE'}">

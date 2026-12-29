@@ -38,7 +38,15 @@
                     <td><c:out value="${row.title}"/></td>
                     <td><c:out value="${row.docTypeLabel}"/></td>
                     <td><c:out value="${row.totalCopies}"/></td>
-                    <td><c:out value="${row.availableCopies}"/></td>
+                    <td>
+                        <span class="share-cell">
+                            <span class="share-value"><c:out value="${row.availableCopies}"/></span>
+                            <progress class="share-meter"
+                                      value="<c:out value='${row.availableCopies}'/>"
+                                      max="<c:out value='${row.totalCopies > 0 ? row.totalCopies : 1}'/>"
+                                      aria-hidden="true"></progress>
+                        </span>
+                    </td>
                     <td><c:out value="${row.onLoanCopies}"/></td>
                 </tr>
             </c:forEach>

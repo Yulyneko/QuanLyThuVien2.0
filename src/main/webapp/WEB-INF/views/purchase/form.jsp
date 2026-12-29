@@ -19,15 +19,17 @@
 <c:url var="newDocumentUrl" value="/librarian/documents"/>
 <p class="muted">
     Chưa có tài liệu cần mua?
-    <a href="<c:out value='${newDocumentUrl}'/>" target="_blank" rel="noopener">Tạo tài liệu mới</a>
-    (mở tab mới), lưu tài liệu rồi tải lại trang này để chọn tài liệu vừa thêm.
+    <a href="<c:out value='${newDocumentUrl}'/>" target="_blank" rel="noopener"
+       data-purchase-new-doc>Tạo tài liệu mới</a>
+    (mở tab mới) rồi tải lại trang này để chọn tài liệu vừa thêm; các dòng đang nhập sẽ được giữ lại.
 </p>
-<form method="post" action="<c:out value='${formAction}'/>">
+<form class="form-page form-page--grid" method="post" action="<c:out value='${formAction}'/>"
+      data-purchase-draft>
     <input type="hidden" name="csrfToken"
            value="<c:out value='${sessionScope.csrfToken}'/>">
 
-    <div class="filters">
-        <label for="supplierId">Nhà cung cấp</label>
+    <div class="form-field">
+        <label for="supplierId">Nhà cung cấp *</label>
         <select id="supplierId" name="supplierId" required>
             <option value="">-- Chọn nhà cung cấp --</option>
             <c:forEach var="supplier" items="${suppliers}">
@@ -38,42 +40,44 @@
         </select>
     </div>
 
-    <table>
-        <thead>
-        <tr>
-            <th scope="col">Tài liệu</th>
-            <th scope="col">Số lượng</th>
-            <th scope="col">Đơn giá (đ)</th>
-        </tr>
-        </thead>
-        <tbody>
-        <c:forEach var="row" begin="1" end="${rowCount}">
+    <div class="form-field form-field--wide">
+        <table>
+            <thead>
             <tr>
-                <td>
-                    <label class="muted" for="documentId-<c:out value='${row}'/>">
-                        Dòng <c:out value="${row}"/>
-                    </label>
-                    <select id="documentId-<c:out value='${row}'/>" name="documentId">
-                        <option value="">-- Không chọn --</option>
-                        <c:forEach var="document" items="${documents}">
-                            <option value="<c:out value='${document.id}'/>">
-                                <c:out value="${document.title}"/> (<c:out value="${document.id}"/>)
-                            </option>
-                        </c:forEach>
-                    </select>
-                </td>
-                <td>
-                    <input type="number" name="quantity" min="1" step="1"
-                           aria-label="Số lượng dòng <c:out value='${row}'/>">
-                </td>
-                <td>
-                    <input type="number" name="unitPrice" min="0.01" step="any"
-                           aria-label="Đơn giá dòng <c:out value='${row}'/>">
-                </td>
+                <th scope="col">Tài liệu</th>
+                <th scope="col">Số lượng</th>
+                <th scope="col">Đơn giá (đ)</th>
             </tr>
-        </c:forEach>
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+            <c:forEach var="row" begin="1" end="${rowCount}">
+                <tr>
+                    <td>
+                        <label class="muted" for="documentId-<c:out value='${row}'/>">
+                            Dòng <c:out value="${row}"/>
+                        </label>
+                        <select id="documentId-<c:out value='${row}'/>" name="documentId">
+                            <option value="">-- Không chọn --</option>
+                            <c:forEach var="document" items="${documents}">
+                                <option value="<c:out value='${document.id}'/>">
+                                    <c:out value="${document.title}"/> (<c:out value="${document.id}"/>)
+                                </option>
+                            </c:forEach>
+                        </select>
+                    </td>
+                    <td>
+                        <input type="number" name="quantity" min="1" step="1"
+                               aria-label="Số lượng dòng <c:out value='${row}'/>">
+                    </td>
+                    <td>
+                        <input type="number" name="unitPrice" min="0.01" step="any"
+                               aria-label="Đơn giá dòng <c:out value='${row}'/>">
+                    </td>
+                </tr>
+            </c:forEach>
+            </tbody>
+        </table>
+    </div>
 
     <p>
         <button type="submit">Lưu nháp</button>

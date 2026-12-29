@@ -70,8 +70,8 @@
                     </td>
                     <td>
                         <div class="row-actions">
-                            <a href="<c:out value='${profileUrl}'/>">Hồ sơ</a>
-                            <a href="<c:out value='${editUrl}'/>">Sửa</a>
+                            <a class="btn btn-secondary" href="<c:out value='${profileUrl}'/>">Hồ sơ</a>
+                            <a class="btn btn-secondary" href="<c:out value='${editUrl}'/>">Sửa</a>
                             <form method="post" action="<c:out value='${lockAction}'/>"
                                   class="inline-form">
                                 <input type="hidden" name="csrfToken"
