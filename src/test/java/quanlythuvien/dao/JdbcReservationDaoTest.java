@@ -220,7 +220,7 @@ class JdbcReservationDaoTest {
         assertThat(released).isEqualTo(1);
         assertThat(preparedSql()).containsExactly(
                 "SELECT COUNT(*) FROM reservation "
-                        + "WHERE document_id = ? AND status = 'PENDING'",
+                        + "WHERE document_id = ? AND status = 'PENDING' LOCK IN SHARE MODE",
                 "SELECT id FROM document_copy WHERE document_id = ? AND status = 'RESERVED' "
                         + "ORDER BY id FOR UPDATE",
                 "UPDATE document_copy SET status = 'AVAILABLE' "

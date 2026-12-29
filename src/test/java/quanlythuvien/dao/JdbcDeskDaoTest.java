@@ -101,8 +101,10 @@ class JdbcDeskDaoTest {
                 connection.proxy(Connection.class), "DOC1", true);
 
         assertThat(copy).contains("CP-RESERVED");
-        assertThat(preparedSql()).singleElement().satisfies(sql ->
-                assertThat(sql).contains("status = 'RESERVED'"));
+        assertThat(preparedSql()).singleElement().satisfies(sql -> {
+            assertThat(sql).contains("status = 'RESERVED'");
+            assertThat(sql).endsWith("FOR UPDATE");
+        });
     }
 
     @Test
@@ -116,7 +118,9 @@ class JdbcDeskDaoTest {
 
         assertThat(copy).contains("CP-FREE");
         assertThat(preparedSql()).hasSize(2);
-        assertThat(preparedSql().get(1)).contains("status = 'AVAILABLE'");
+        assertThat(preparedSql().get(1))
+                .contains("status = 'AVAILABLE'")
+                .endsWith("FOR UPDATE");
     }
 
     @Test
@@ -130,7 +134,7 @@ class JdbcDeskDaoTest {
 
         assertThat(copy).contains("CP-FREE");
         assertThat(preparedSql()).singleElement().satisfies(sql -> {
-            assertThat(sql).contains("status = 'AVAILABLE'");
+            assertThat(sql).contains("status = 'AVAILABLE'").endsWith("FOR UPDATE");
             assertThat(sql).doesNotContain("RESERVED");
         });
     }

@@ -34,11 +34,11 @@ public class JdbcDeskDao extends JdbcLoanDao implements DeskDao {
 
     private static final String FIND_RESERVED_COPY =
             "SELECT id FROM document_copy "
-                    + "WHERE document_id = ? AND status = 'RESERVED' ORDER BY id LIMIT 1";
+                    + "WHERE document_id = ? AND status = 'RESERVED' ORDER BY id LIMIT 1 FOR UPDATE";
 
     private static final String FIND_AVAILABLE_COPY =
             "SELECT id FROM document_copy "
-                    + "WHERE document_id = ? AND status = 'AVAILABLE' ORDER BY id LIMIT 1";
+                    + "WHERE document_id = ? AND status = 'AVAILABLE' ORDER BY id LIMIT 1 FOR UPDATE";
 
     private final ReservationDao reservations;
 

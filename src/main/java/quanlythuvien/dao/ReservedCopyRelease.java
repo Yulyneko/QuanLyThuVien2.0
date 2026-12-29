@@ -15,7 +15,8 @@ import java.util.List;
 final class ReservedCopyRelease {
 
     private static final String COUNT_PENDING_FOR_DOCUMENT =
-            "SELECT COUNT(*) FROM reservation WHERE document_id = ? AND status = 'PENDING'";
+            "SELECT COUNT(*) FROM reservation WHERE document_id = ? AND status = 'PENDING' "
+                    + "LOCK IN SHARE MODE";
 
     private static final String LOCK_RESERVED_COPIES =
             "SELECT id FROM document_copy WHERE document_id = ? AND status = 'RESERVED' "
