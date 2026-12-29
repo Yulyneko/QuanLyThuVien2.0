@@ -127,7 +127,7 @@ jobs:
 
       - name: Load canonical schema
         run: >-
-          mysql --host=127.0.0.1 --port=3306 --user=root --password=root
+          mysql --host=127.0.0.1 --port=3306 --user=root --password=root --skip-ssl
           < src/main/resources/schema.sql
 
       - name: Run Tests with Coverage and Integration Tests
@@ -207,13 +207,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-          cache: maven
-
       - name: OWASP Dependency Check
         uses: dependency-check/Dependency-Check_Action@75ba02d6183445fe0761d26e836bde58b1560600 # v1.1.0
         id: depcheck
@@ -221,10 +214,7 @@ jobs:
           project: "QuanLyThuVien"
           path: "."
           format: "HTML"
-          out: "reports"
-          args: >
-            --failOnCVSS 7
-            --suppressionFile "${{ github.workspace }}/.github/dependency-check-suppressions.xml"
+          others: "--failOnCVSS=7"
 
       - name: Upload Dependency Check Report
         if: always()
