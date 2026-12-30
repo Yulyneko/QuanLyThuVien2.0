@@ -70,6 +70,7 @@
                 </div>
                 <button type="submit">Đăng nhập</button>
             </form>
+            <p class="auth-guest"><a href="<c:out value='${catalogHome}'/>">Tài khoản khách</a> — vào tra cứu không cần đăng nhập</p>
             <p class="auth-foot">Tài khoản demo: <strong>reader1</strong>, <strong>librarian1</strong>, <strong>admin</strong>. Mật khẩu: <strong>123456</strong>.</p>
         </div>
     </section>

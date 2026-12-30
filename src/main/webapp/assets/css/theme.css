@@ -1651,6 +1651,13 @@ body.auth-page {
 .auth-form h2 { margin: 0 0 6px; font-size: 1.6rem; letter-spacing: -.025em; }
 .auth-form .muted { margin-bottom: 24px; color: var(--ink-muted); font-size: .92rem; }
 .auth-form button { width: 100%; min-height: 48px; margin-top: 4px; }
+.auth-guest {
+    margin: 14px 0 0;
+    font-size: .84rem;
+    line-height: 1.5;
+    color: var(--ink-muted);
+}
+.auth-guest a { font-weight: 600; color: var(--color-accent); }
 .auth-foot {
     margin: 26px 0 0;
     padding-top: 16px;
